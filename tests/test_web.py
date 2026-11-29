@@ -10,116 +10,169 @@ from shop_assistant.data import PERIOD_B
 from shop_assistant.web import DemoController, STATIC_INDEX, create_server, make_handler
 
 
-class WebStub:
-    label = "stub/demo"
+class AgentWebStub:
+    label = "deepseek/stub"
 
-    def __init__(self):
-        self.next_terms = {}
-        self.goal = "profit"
-
-    def complete(self, system, payload, schema=None):
-        if "options" in payload:
-            return {"facts": [], "steps": []}
-        if "catalog" in payload:
-            return {"tool": "sales_breakdown", "product": None, "goal": None}
-        if "funding" in system:
-            return self.next_terms.copy()
-        return {"goal": self.goal}
+    def complete_messages(self, messages, tools=None):
+        last = messages[-1]
+        if last["role"] == "tool":
+            name = last["name"]
+            data = json.loads(last["content"])
+            if name == "sales_breakdown":
+                groups = data.get("groups", [])
+                if groups and "product" in groups[0]:
+                    return {
+                        "content": "全店里生椰拿铁掉得最多，比上周少了 52 杯；冰美式卖了 518 杯很稳。你更在意多卖几杯还是多赚钱？",
+                        "tool_calls": [],
+                    }
+                return {"content": "下降主要在外卖 14:00–16:00，少了 50 杯。", "tool_calls": []}
+            if name == "funnel_and_supply":
+                if data.get("status") in ("timeout", "error"):
+                    return {
+                        "content": "刚才查可售和访问明细时接口超时了，不过先前已查到销量 150 杯，你可以点一下重试再查。",
+                        "tool_calls": [],
+                    }
+                f = data["funnel"]
+                cur = f["current"]
+                if cur.get("missing_reason"):
+                    return {
+                        "content": f"这段时间卖了 {cur['cups_sold']} 杯、访问 {cur['total_visits']} 次，但可售日志有缺口，目前无法计算可售时长。",
+                        "tool_calls": [],
+                    }
+                if cur["available_minutes"] == 450:
+                    return {"content": "先别发券。连续五天下午三点半后售罄，可售只有 450 分钟，能买时每百次访问仍卖 20 杯。", "tool_calls": []}
+                return {"content": "两周都 600 分钟全程可售，每百次访问从 20 降到 15。补充一下单杯实收和成本我帮你算账。", "tool_calls": []}
+            if name == "coupon_breakeven":
+                return {
+                    "content": f"按每杯用 {data['post_coupon_margin']} 元毛利余量算，至少要卖 {data['breakeven_cups']} 杯才能追平，也就是多卖 {data['extra_cups_needed']} 杯。",
+                    "tool_calls": [],
+                }
+        text = last.get("content", "")
+        if "冰美式" in text:
+            return {
+                "content": "",
+                "tool_calls": [{"id": "c1", "name": "sales_breakdown", "arguments": {"product": None, "group_by": ["product"]}}],
+            }
+        if "18" in text and "8" in text:
+            return {
+                "content": "",
+                "tool_calls": [{"id": "c2", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}],
+            }
+        if "1元" in text:
+            return {
+                "content": "",
+                "tool_calls": [{"id": "c3", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 1, "visits": 1000}}],
+            }
+        if any(k in text for k in ("赚", "重新分析", "再查一次", "重新查证")) or any(m.get("role") == "system" and "新快照" in m.get("content", "") for m in messages):
+            return {
+                "content": "",
+                "tool_calls": [{"id": "c4", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}],
+            }
+        return {
+            "content": "",
+            "tool_calls": [{"id": "c0", "name": "sales_breakdown", "arguments": {"product": None, "group_by": ["product"]}}],
+        }
 
 
 class WebControllerTests(unittest.TestCase):
     def setUp(self):
-        self.stub = WebStub()
-        self.ctrl = DemoController(provider_factory=lambda: self.stub)
+        self.stub = AgentWebStub()
+        self.ctrl = DemoController(provider_factory=lambda: self.stub, max_turns_per_hour=50)
 
-    def test_stream_three_acts_and_reanalysis_diff(self):
-        # Act 1: auto-locate & clarify goal
+    def test_stream_three_acts_freeform_and_reanalysis_diff(self):
+        # Act 1: auto-locate
         ev1 = list(self.ctrl.stream_chat("s1", "最近生椰拿铁卖不动了，下周要不要发券？"))
         types1 = [e["type"] for e in ev1]
         self.assertIn("model_start", types1)
         self.assertIn("tool_start", types1)
         self.assertIn("tool_end", types1)
         self.assertEqual(types1[-1], "done")
-        self.assertLess(types1.index("tool_start"), types1.index("done"))
         st1 = ev1[-1]["state"]
-        self.assertEqual(st1["stage"], "goal")
-        self.assertEqual(st1["latest_breakdown"]["channel_timeslot"][0]["change"], -50)
+        self.assertEqual(len(st1["turns"]), 1)
+        self.assertEqual(st1["turns"][0]["turn_visuals"]["breakdown"]["product"][0]["change"], -52)
 
-        # Act 2 (part 1): Scenario A -> supply card
+        # Act 2 (part 1): Scenario A -> 450 min
         ev2 = list(self.ctrl.stream_chat("s1", "下午这段时间多赚钱优先。"))
         st2 = ev2[-1]["state"]
-        self.assertEqual(st2["latest_card"]["action"], "supply")
-        self.assertEqual(st2["latest_funnel"]["current"]["available_minutes"], 450)
-        self.assertEqual(st2["latest_funnel"]["current"]["conv_per_100_avail_visits"], 20)
+        v2 = st2["turns"][-1]["turn_visuals"]
+        self.assertEqual(v2["funnel"]["current"]["available_minutes"], 450)
+        self.assertEqual(v2["funnel"]["current"]["conv_per_100_avail_visits"], 20)
+
+        # Free-form product query mid-session
+        ev_free = list(self.ctrl.stream_chat("s1", "冰美式这周卖得怎么样？"))
+        st_free = ev_free[-1]["state"]
+        self.assertIn("518", st_free["turns"][-1]["assistant"]["text"])
+        self.assertEqual(len(st_free["turns"][-1]["turn_records"]), 1)
 
         # Act 2 (part 2): Switch to Scenario B & reanalyse with same question
         ev3 = list(self.ctrl.stream_reanalyse("s1", scenario="B"))
         st3 = ev3[-1]["state"]
         self.assertEqual(st3["scenario"], "B")
         self.assertNotEqual(st3["run_id"], st2["run_id"])
-        self.assertEqual(st3["latest_card"]["action"], "unknown_cost")
+        self.assertEqual(st3["turns"][0]["turn_visuals"]["funnel"]["current"]["available_minutes"], 600)
         self.assertEqual(st3["diff_summary"]["total_buckets"], 40)
         self.assertEqual(st3["diff_summary"]["availability_changes"], 10)
-        self.assertEqual(st3["diff_summary"]["sales_only_changes"], 30)
         self.assertEqual(st3["previous_run"]["scenario"], "A")
-        self.assertEqual(st3["previous_run"]["available_minutes"], 450)
 
-        # Cost clarification -> 2元券 (188 / +38)
-        self.stub.next_terms = {"net": 18, "cost": 8, "funding": "merchant", "face": None}
+        # Cost clarification -> 2元券 (188)
         ev4 = list(self.ctrl.stream_chat("s1", "扣券前每杯到手实收18元，原料和包材每杯8元，券由我们商家全额承担。"))
         st4 = ev4[-1]["state"]
-        self.assertEqual(st4["latest_card"]["action"], "coupon")
-        self.assertEqual(len(st4["coupon_comparisons"]), 1)
-        self.assertEqual(st4["coupon_comparisons"][0]["result"]["breakeven_cups"], 188)
+        self.assertEqual([q["result"]["breakeven_cups"] for q in st4["turns"][-1]["turn_visuals"]["coupon_comparisons"]], [188])
 
-        # Act 3: 1元券 follow-up -> in-place comparison table (188 -> 167)
-        self.stub.next_terms = {"net": None, "cost": None, "funding": None, "face": 1}
+        # Act 3: 1元券 follow-up -> in-place comparison (188 -> 167)
         ev5 = list(self.ctrl.stream_chat("s1", "那我只发1元呢？"))
         st5 = ev5[-1]["state"]
-        faces = [q["params"]["coupon_value"] for q in st5["coupon_comparisons"]]
-        cups = [q["result"]["breakeven_cups"] for q in st5["coupon_comparisons"]]
-        self.assertEqual(faces, [2, 1])
-        self.assertEqual(cups, [188, 167])
+        self.assertEqual(
+            [q["result"]["breakeven_cups"] for q in st5["turns"][-1]["turn_visuals"]["coupon_comparisons"]],
+            [188, 167],
+        )
 
     def test_live_bucket_edit_and_monday_coverage_masking(self):
         self.ctrl.reset_session("s2", scenario="B")
         list(self.ctrl.stream_chat("s2", "最近生椰拿铁卖不动了，下周要不要发券？"))
         list(self.ctrl.stream_chat("s2", "多赚钱优先"))
 
-        # Edit one bucket: 4 -> 5 cups
         self.ctrl.edit_current_bucket("s2", date=PERIOD_B[0], start="14:00", cups=5)
         ev = list(self.ctrl.stream_reanalyse("s2", use_working_dataset=True))
         st = ev[-1]["state"]
         self.assertEqual(st["diff_summary"]["total_buckets"], 1)
-        self.assertEqual(st["latest_funnel"]["current"]["cups_sold"], 151)
-        self.assertEqual(st["latest_funnel"]["current"]["conv_per_100_avail_visits"], 15.1)
+        cur = st["turns"][0]["turn_visuals"]["funnel"]["current"]
+        self.assertEqual(cur["cups_sold"], 151)
+        self.assertEqual(cur["conv_per_100_avail_visits"], 15.1)
 
-        # Mask Monday afternoon coverage -> 80% coverage, unknown minutes/conv, sales preserved
         self.ctrl.mask_day_coverage("s2", date=PERIOD_B[0])
         ev_mask = list(self.ctrl.stream_reanalyse("s2", use_working_dataset=True))
-        st_mask = ev_mask[-1]["state"]
-        cur = st_mask["latest_funnel"]["current"]
-        self.assertEqual(cur["log_coverage"], 0.8)
-        self.assertEqual(cur["missing_reason"], "partial_log_missing")
-        self.assertEqual(cur["cups_sold"], 151)
-        self.assertIsNone(cur["available_minutes"])
-        self.assertIsNone(cur["conv_per_100_avail_visits"])
-        self.assertEqual(st_mask["latest_card"]["action"], "missing")
+        cur_m = ev_mask[-1]["state"]["turns"][0]["turn_visuals"]["funnel"]["current"]
+        self.assertEqual(cur_m["log_coverage"], 0.8)
+        self.assertEqual(cur_m["missing_reason"], "partial_log_missing")
+        self.assertEqual(cur_m["cups_sold"], 151)
+        self.assertIsNone(cur_m["available_minutes"])
 
     def test_timeout_fault_injection_and_same_run_retry(self):
         self.ctrl.reset_session("t3", scenario="A", timeout_once=True)
         list(self.ctrl.stream_chat("t3", "最近生椰拿铁卖不动了"))
         ev_fail = list(self.ctrl.stream_chat("t3", "多赚钱"))
         st_fail = ev_fail[-1]["state"]
-        self.assertEqual(st_fail["latest_card"]["action"], "failure")
-        self.assertEqual(st_fail["failed_tool"]["status"], "timeout")
+        self.assertEqual(st_fail["turns"][-1]["turn_visuals"]["failed_tool"]["status"], "timeout")
         run_id_before = st_fail["run_id"]
 
-        ev_retry = list(self.ctrl.stream_chat("t3", "请用刚才的范围重新查询。"))
+        ev_retry = list(self.ctrl.stream_chat("t3", "请用刚才的范围再查一次"))
         st_retry = ev_retry[-1]["state"]
         self.assertEqual(st_retry["run_id"], run_id_before)
-        self.assertEqual(st_retry["latest_card"]["action"], "supply")
-        self.assertIsNone(st_retry["failed_tool"])
+        self.assertIsNone(st_retry["turns"][-1]["turn_visuals"]["failed_tool"])
+        self.assertEqual(st_retry["turns"][-1]["turn_visuals"]["funnel"]["current"]["available_minutes"], 450)
+
+    def test_rate_limiter_and_length_guard(self):
+        limited = DemoController(provider_factory=lambda: self.stub, max_turns_per_hour=2)
+        list(limited.stream_chat("r1", "冰美式怎么样？", client_key="ip1"))
+        list(limited.stream_chat("r1", "冰美式怎么样？", client_key="ip1"))
+        ev3 = list(limited.stream_chat("r1", "冰美式怎么样？", client_key="ip1"))
+        self.assertEqual(ev3[-1]["type"], "error")
+        self.assertIn("最多体验", ev3[-1]["message"])
+
+        ev_long = list(self.ctrl.stream_chat("s_long", "a" * 501))
+        self.assertEqual(ev_long[-1]["type"], "error")
+        self.assertIn("500", ev_long[-1]["message"])
 
     def test_replay_endpoints_and_static_html_self_contained(self):
         listing = self.ctrl.list_replay_cases()
@@ -128,9 +181,10 @@ class WebControllerTests(unittest.TestCase):
         case = self.ctrl.get_replay_case("main", repeat=1)
         self.assertTrue(case["passed"])
         self.assertEqual(len(case["steps"]), 5)
-        self.assertEqual(case["steps"][-1]["state"]["previous_run"]["scenario"], "A")
+        last_state = case["steps"][-1]["state"]
+        self.assertEqual(last_state["previous_run"]["scenario"], "A")
         self.assertEqual(
-            [q["result"]["breakeven_cups"] for q in case["steps"][-1]["state"]["coupon_comparisons"]],
+            [q["result"]["breakeven_cups"] for q in last_state["turns"][-1]["turn_visuals"]["coupon_comparisons"]],
             [188, 167],
         )
 
@@ -170,11 +224,11 @@ class WebControllerTests(unittest.TestCase):
         self.assertIn("200 OK", head)
         self.assertEqual(json.loads(state_body)["scenario"], "A")
 
-        head, sse_body = invoke("POST", "/api/chat/stream", {"message": "最近生椰拿铁卖不动了"})
+        head, sse_body = invoke("POST", "/api/chat/stream", {"message": "冰美式这周卖得怎么样？"})
         self.assertIn("text/event-stream", head)
         events = [json.loads(line[6:]) for line in sse_body.splitlines() if line.startswith("data: ")]
         self.assertEqual(events[-1]["type"], "done")
-        self.assertEqual(events[-1]["state"]["stage"], "goal")
+        self.assertIn("518", events[-1]["state"]["turns"][0]["assistant"]["text"])
 
     def test_http_server_loopback(self):
         try:

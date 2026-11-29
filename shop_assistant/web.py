@@ -1,31 +1,33 @@
-"""Zero-dependency HTTP/SSE backend and controller for the Phase 3 web demo."""
+"""Zero-dependency HTTP/SSE backend and controller for the conversation-first web demo."""
 
 import argparse
+from collections import defaultdict, deque
 from copy import deepcopy
-from functools import partial
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import queue
 import threading
+import time
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
+from .agent import ShopAgent
 from .data import (
     AFTERNOON, PERIOD_A, PERIOD_B, PRODUCT, STORE,
     build_dataset, diff_snapshots, edit_bucket, remove_coverage,
 )
-from .dialogue import Dialogue
-from .providers import ModelError, from_env
+from .providers import ModelError, agent_provider_from_env
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
 RETEST_PATH = ROOT_DIR / "验收" / "第二阶段复测.json"
-INITIAL_TEST_PATH = ROOT_DIR / "验收" / "第二阶段初测.json"
 
+MAX_MESSAGE_CHARS = 500
 CASE_LABELS = {
     "main": "主线演示（A → B → 1元券追问）",
     "T1": "T1 诉求模糊（先全店定位再问目标）",
@@ -33,6 +35,14 @@ CASE_LABELS = {
     "T3": "T3 工具失败（超时后同轮重试）",
     "T4": "T4 店主先入为主（坚持打八折）",
     "T5": "T5 混合原因（售罄 + 转化双下降）",
+}
+
+_ACTION_LABELS = {
+    "check_unavailable_reason": "暂缓发券，先查下架原因",
+    "check_conversion_context": "转化走弱，先核实客流与券门槛",
+    "request_missing_records": "可售日志有缺口，待补齐",
+    "check_traffic_change": "访问下降，先查入口曝光",
+    "monitor": "指标平稳，继续观察",
 }
 
 
@@ -53,16 +63,15 @@ def _summarize_diff(raw_diff):
     }
 
 
-def _extract_derived(records, turns, stage="start", last_action=None):
+def _extract_turn_visuals(turn_records, all_records_up_to_end):
     product_bd = None
     channel_bd = None
     funnel = None
     assessment = None
-    coupon_map = {}
-    coupon_order = []
     failed_tool = None
+    has_coupon_in_turn = False
 
-    for rec in records:
+    for rec in turn_records:
         name = rec.get("name")
         status = rec.get("status")
         if name == "sales_breakdown" and status in ("success", "partial") and rec.get("result"):
@@ -81,81 +90,117 @@ def _extract_derived(records, turns, stage="start", last_action=None):
                     "error": rec.get("error"),
                 }
         elif name == "assess_funnel" and status in ("success", "partial"):
-            assessment = rec.get("result")
+            assessment = rec["result"]
         elif name == "coupon_breakeven" and status in ("success", "partial") and rec.get("result"):
-            face = rec["params"].get("coupon_value")
-            if face not in coupon_map:
-                coupon_order.append(face)
-            coupon_map[face] = {
-                "params": rec["params"],
-                "result": rec["result"],
-                "status": status,
-            }
+            has_coupon_in_turn = True
 
-    latest_card = None
-    latest_reply = turns[-1]["assistant"] if turns else None
-    for turn in reversed(turns):
-        assistant = turn.get("assistant") or {}
-        if assistant.get("kind") == "card" and assistant.get("card"):
-            latest_card = assistant["card"]
-            break
-
-    if stage == "start":
-        quick = [
-            "最近生椰拿铁卖不动了，下周要不要发券？",
-            "最近生意不行，怎么办？",
-        ]
-    elif stage == "goal":
-        quick = [
-            "下午这段时间多赚钱优先。",
-            "先尽量多卖几杯。",
-        ]
-    elif stage == "cost":
-        quick = [
-            "扣券前每杯到手实收18元，原料和包材每杯8元，券由我们商家全额承担。",
-        ]
-    elif stage == "quote":
-        quick = [
-            "那我只发1元呢？",
-            "那我发3元呢？",
-        ]
-    elif stage == "retry":
-        quick = ["请用刚才的范围重新查询。"]
-    elif stage == "followup" and last_action in ("supply", "mixed"):
-        quick = ["肯定是太贵了，直接打八折吧？"]
-    else:
-        quick = []
+    coupon_comparisons = []
+    if has_coupon_in_turn:
+        coupon_map = {}
+        coupon_order = []
+        for rec in all_records_up_to_end:
+            if rec.get("name") == "coupon_breakeven" and rec.get("status") in ("success", "partial") and rec.get("result"):
+                face = rec["params"].get("coupon_value")
+                if face not in coupon_map:
+                    coupon_order.append(face)
+                coupon_map[face] = {
+                    "params": rec["params"],
+                    "result": rec["result"],
+                    "status": rec.get("status"),
+                }
+        coupon_comparisons = [coupon_map[f] for f in coupon_order]
 
     return {
-        "latest_reply": latest_reply,
-        "latest_card": latest_card,
-        "latest_breakdown": {
+        "breakdown": {
             "product": (product_bd or {}).get("groups", []),
             "channel_timeslot": (channel_bd or {}).get("groups", []),
         },
-        "latest_funnel": funnel,
-        "latest_assessment": assessment,
+        "funnel": funnel,
+        "assessment": assessment,
         "failed_tool": failed_tool,
-        "coupon_comparisons": [coupon_map[f] for f in coupon_order],
-        "quick_replies": quick,
+        "coupon_comparisons": coupon_comparisons,
     }
 
 
-def _run_summary(dialogue, scenario):
-    derived = _extract_derived(dialogue.run.records, dialogue.turns, dialogue.stage, dialogue.last_action)
-    funnel = derived["latest_funnel"] or {}
-    current = funnel.get("current") or {}
-    card = derived["latest_card"] or {}
+def _enrich_turns(turns, all_records):
+    enriched = []
+    for turn in turns:
+        r_start = turn.get("record_start", 0)
+        r_end = turn.get("record_end", len(all_records))
+        t_records = all_records[r_start:r_end]
+        visuals = _extract_turn_visuals(t_records, all_records[:r_end])
+        item = deepcopy(turn)
+        item["turn_records"] = deepcopy(t_records)
+        item["turn_visuals"] = visuals
+        enriched.append(item)
+    return enriched
+
+
+def _suggest_quick_replies(turns, all_records):
+    if not turns:
+        return [
+            "最近生椰拿铁卖不动了，下周要不要发券？",
+            "冰美式和燕麦拿铁这周卖得怎么样？",
+            "最近生意不行，帮我看看哪块掉了",
+        ]
+    last_visuals = turns[-1].get("turn_visuals") or {}
+    if last_visuals.get("failed_tool"):
+        return ["请用刚才的范围再查一次"]
+
+    latest_funnel = None
+    latest_assessment = None
+    coupon_faces = []
+    for rec in all_records:
+        if rec.get("name") == "funnel_and_supply" and rec.get("status") in ("success", "partial"):
+            latest_funnel = rec.get("result")
+        elif rec.get("name") == "assess_funnel" and rec.get("status") in ("success", "partial"):
+            latest_assessment = rec.get("result")
+        elif rec.get("name") == "coupon_breakeven" and rec.get("status") in ("success", "partial"):
+            coupon_faces.append(rec["params"].get("coupon_value"))
+
+    if latest_funnel and latest_funnel.get("current", {}).get("missing_reason"):
+        return ["已知销量和访问还能说明什么？下一步该怎么补记录？"]
+    if coupon_faces:
+        if 1 not in coupon_faces:
+            return ["那我只发1元呢？", "如果发3元券呢？"]
+        return ["试券三天之后怎么判断该留还是该停？", "堂食全天的销量有没有受影响？"]
+    if latest_assessment:
+        anomalies = latest_assessment.get("anomalies", [])
+        if anomalies == ["conversion"]:
+            return ["扣券前每杯到手实收18元，原料和包材每杯8元，券由我们商家全额承担。"]
+        if "supply" in anomalies:
+            return ["肯定是太贵了，直接打八折吧？", "顺便帮我看看冰美式这周卖得怎么样？"]
+    if len(turns) == 1:
+        return ["下午这段时间多赚钱优先。", "先尽量多卖几杯。"]
+    return ["冰美式和燕麦拿铁这周卖得怎么样？", "堂食的销量有变化吗？"]
+
+
+def _run_summary(agent, scenario):
+    records = agent.run.records if hasattr(agent, "run") else []
+    funnel = None
+    assessment = None
+    coupon_cups = None
+    for rec in records:
+        if rec.get("name") == "funnel_and_supply" and rec.get("status") in ("success", "partial"):
+            funnel = rec.get("result")
+        elif rec.get("name") == "assess_funnel" and rec.get("status") in ("success", "partial"):
+            assessment = rec.get("result")
+        elif rec.get("name") == "coupon_breakeven" and rec.get("status") in ("success", "partial"):
+            coupon_cups = (rec.get("result") or {}).get("breakeven_cups")
+
+    current = (funnel or {}).get("current") or {}
+    action_key = (assessment or {}).get("next_action")
+    headline = _ACTION_LABELS.get(action_key, "已完成本轮查证")
+    if coupon_cups is not None:
+        headline = f"算清发券门槛（需 {coupon_cups} 杯追平）"
     return {
         "scenario": scenario,
-        "run_id": dialogue.run.run_id,
-        "title": card.get("title"),
-        "action": card.get("action"),
+        "run_id": agent.run.run_id,
+        "headline": headline,
         "cups_sold": current.get("cups_sold"),
         "total_visits": current.get("total_visits"),
         "available_minutes": current.get("available_minutes"),
         "conv_per_100_avail_visits": current.get("conv_per_100_avail_visits"),
-        "sold_out_windows": current.get("sold_out_windows"),
     }
 
 
@@ -189,7 +234,7 @@ class _Session:
         self.working_dataset = self.dataset
         self.working_label = scenario
         faults = {"funnel_and_supply": "timeout"} if self.timeout_once else None
-        self.dialogue = Dialogue(provider, scenario, faults=faults, dataset=self.dataset)
+        self.agent = ShopAgent(provider, scenario, faults=faults, dataset=self.dataset)
         self.previous_run = None
         self.diff_summary = None
         self.lock = threading.Lock()
@@ -198,12 +243,37 @@ class _Session:
 class DemoController:
     """In-process controller powering both the HTTP server and integration tests."""
 
-    def __init__(self, provider_factory=from_env, replay_path=RETEST_PATH):
+    def __init__(self, provider_factory=agent_provider_from_env, replay_path=RETEST_PATH, max_turns_per_hour=None):
         self._provider_factory = provider_factory
         self._replay_path = Path(replay_path)
+        self._max_turns_per_hour = max_turns_per_hour
         self._sessions = {}
         self._sessions_lock = threading.Lock()
+        self._rate_buckets = defaultdict(deque)
+        self._rate_lock = threading.Lock()
         self._replay_cache = None
+
+    def _rate_limit_value(self):
+        if self._max_turns_per_hour is not None:
+            return int(self._max_turns_per_hour)
+        try:
+            return int(os.getenv("SHOP_MAX_TURNS_PER_HOUR", "60"))
+        except ValueError:
+            return 60
+
+    def _check_rate_limit(self, client_key="local"):
+        limit = self._rate_limit_value()
+        if limit <= 0:
+            return None
+        now = time.monotonic()
+        with self._rate_lock:
+            q = self._rate_buckets[client_key]
+            while q and now - q[0] > 3600:
+                q.popleft()
+            if len(q) >= limit:
+                return f"每小时最多体验 {limit} 轮实时对话，请稍后再试或切换历史回放。"
+            q.append(now)
+        return None
 
     def _get_session(self, session_id="default"):
         with self._sessions_lock:
@@ -224,11 +294,11 @@ class DemoController:
         return self.get_state(session_id)
 
     def _state_payload(self, session):
-        d = session.dialogue
-        derived = _extract_derived(d.run.records, d.turns, d.stage, d.last_action)
+        d = session.agent
+        turns = _enrich_turns(d.turns, d.run.records)
         return {
             "mode": "live",
-            "source_label": f"现场实时运行 · {d.provider.label}",
+            "source_label": f"实时对话 · {d.provider.label}",
             "store": STORE,
             "product": PRODUCT,
             "period_a": list(PERIOD_A),
@@ -240,18 +310,14 @@ class DemoController:
             "timeout_once": session.timeout_once,
             "run_id": d.run.run_id,
             "provider_label": d.provider.label,
-            "stage": d.stage,
-            "goal": d.goal,
             "question": d.question,
-            "product_selected": d.product,
-            "last_action": d.last_action,
-            "owner_inputs": dict(d.cost),
-            "turns": deepcopy(d.turns),
+            "turns": turns,
             "records": deepcopy(d.run.records),
             "model_calls": deepcopy(d.inferences),
+            "quick_replies": _suggest_quick_replies(turns, d.run.records),
             "previous_run": deepcopy(session.previous_run),
+            "current_summary": _run_summary(d, session.scenario) if d.turns else None,
             "diff_summary": deepcopy(session.diff_summary),
-            **derived,
         }
 
     def get_state(self, session_id="default"):
@@ -259,17 +325,27 @@ class DemoController:
         with session.lock:
             return self._state_payload(session)
 
-    def stream_chat(self, session_id="default", message=""):
+    def stream_chat(self, session_id="default", message="", *, client_key="local"):
         session = self._get_session(session_id)
+        if len(message or "") > MAX_MESSAGE_CHARS:
+            with session.lock:
+                yield {"type": "error", "message": f"单次提问请控制在 {MAX_MESSAGE_CHARS} 字以内。", "state": self._state_payload(session)}
+            return
+        rate_msg = self._check_rate_limit(client_key)
+        if rate_msg:
+            with session.lock:
+                yield {"type": "error", "message": rate_msg, "state": self._state_payload(session)}
+            return
+
         event_queue = queue.Queue()
 
         def worker():
             with session.lock:
-                prev_cb = session.dialogue._on_event
-                session.dialogue._on_event = event_queue.put
-                session.dialogue.run._on_event = event_queue.put
+                prev_cb = session.agent._on_event
+                session.agent._on_event = event_queue.put
+                session.agent.run._on_event = event_queue.put
                 try:
-                    reply = session.dialogue.send(message)
+                    reply = session.agent.send(message)
                     state = self._state_payload(session)
                     event_queue.put({"type": "done", "reply": deepcopy(reply), "state": state})
                 except (ModelError, ValueError) as exc:
@@ -279,8 +355,8 @@ class DemoController:
                     state = self._state_payload(session)
                     event_queue.put({"type": "error", "message": f"运行异常：{exc}", "state": state})
                 finally:
-                    session.dialogue._on_event = prev_cb
-                    session.dialogue.run._on_event = prev_cb
+                    session.agent._on_event = prev_cb
+                    session.agent.run._on_event = prev_cb
                     event_queue.put(None)
 
         thread = threading.Thread(target=worker, daemon=True)
@@ -291,17 +367,23 @@ class DemoController:
                 break
             yield item
 
-    def stream_reanalyse(self, session_id="default", *, scenario=None, use_working_dataset=False, timeout_once=False):
+    def stream_reanalyse(self, session_id="default", *, scenario=None, use_working_dataset=False, timeout_once=False, client_key="local"):
         session = self._get_session(session_id)
+        rate_msg = self._check_rate_limit(client_key)
+        if rate_msg:
+            with session.lock:
+                yield {"type": "error", "message": rate_msg, "state": self._state_payload(session)}
+            return
+
         event_queue = queue.Queue()
 
         def worker():
             with session.lock:
-                prev_dialogue = session.dialogue
-                if not prev_dialogue.question:
+                prev_agent = session.agent
+                if not prev_agent.question:
                     event_queue.put({
                         "type": "error",
-                        "message": "请先在左侧提出一个经营问题，再使用同一问题重新分析。",
+                        "message": "请先提出一个经营问题，再切换数据重新分析。",
                         "state": self._state_payload(session),
                     })
                     event_queue.put(None)
@@ -317,20 +399,20 @@ class DemoController:
                     target_ds = session.working_dataset
                     target_label = session.working_label
 
-                prev_summary = _run_summary(prev_dialogue, session.scenario)
+                prev_summary = _run_summary(prev_agent, session.scenario)
                 prev_ds = session.dataset
-                prev_cb = prev_dialogue._on_event
-                prev_dialogue._on_event = event_queue.put
+                prev_cb = prev_agent._on_event
+                prev_agent._on_event = event_queue.put
                 faults = {"funnel_and_supply": "timeout"} if timeout_once else None
                 try:
-                    new_dialogue, reply = prev_dialogue.reanalyse(
+                    new_agent, reply = prev_agent.reanalyse(
                         target_label, dataset=target_ds, faults=faults
                     )
-                    new_dialogue._on_event = None
-                    new_dialogue.run._on_event = None
+                    new_agent._on_event = None
+                    new_agent.run._on_event = None
                     session.previous_run = prev_summary
                     session.diff_summary = _summarize_diff(diff_snapshots(prev_ds, target_ds))
-                    session.dialogue = new_dialogue
+                    session.agent = new_agent
                     session.dataset = target_ds
                     session.working_dataset = target_ds
                     session.scenario = target_label
@@ -345,7 +427,7 @@ class DemoController:
                     state = self._state_payload(session)
                     event_queue.put({"type": "error", "message": f"重新分析失败：{exc}", "state": state})
                 finally:
-                    prev_dialogue._on_event = prev_cb
+                    prev_agent._on_event = prev_cb
                     event_queue.put(None)
 
         thread = threading.Thread(target=worker, daemon=True)
@@ -408,26 +490,35 @@ class DemoController:
             provider = self._provider_factory()
         except ModelError as exc:
             return {"live_available": False, "provider": "未配置", "hint": str(exc)}
+        if provider.kind == "openai":
+            if not provider.api_key.strip():
+                return {
+                    "live_available": False,
+                    "provider": provider.label,
+                    "hint": "尚未填入 API Key：可在项目根目录 .env 中填写 DEEPSEEK_API_KEY 后刷新页面；或先点「历史运行回放」体验。",
+                }
+            return {
+                "live_available": True,
+                "provider": provider.label,
+                "hint": f"已接入 {provider.label}，可随时自由提问。",
+            }
         url = urlsplit(provider.base_url)
         local = url.hostname in ("127.0.0.1", "::1", "localhost")
         opener = build_opener(ProxyHandler({})) if local else build_opener()
-        probe_path = "/api/tags" if provider.kind == "ollama" else "/models"
-        req = Request(provider.base_url.rstrip("/") + probe_path, method="GET")
-        if provider.kind == "openai" and provider.api_key:
-            req.add_header("Authorization", "Bearer " + provider.api_key)
+        req = Request(provider.base_url.rstrip("/") + "/api/tags", method="GET")
         try:
             with opener.open(req, timeout=1.5) as resp:
                 ok = 200 <= resp.status < 400
                 return {
                     "live_available": ok,
                     "provider": provider.label,
-                    "hint": "本地或远程模型服务在线，可直接实时对话。" if ok else "模型服务响应异常，可先用历史运行回放。",
+                    "hint": "本地模型服务在线，可直接自由对话。" if ok else "本地模型服务响应异常，可先看历史运行回放。",
                 }
-        except (URLError, OSError, TimeoutError) as exc:
+        except (URLError, OSError, TimeoutError):
             return {
                 "live_available": False,
                 "provider": provider.label,
-                "hint": f"模型服务暂未响应（{exc}），可点击顶部「回放模式」查看第二阶段真实模型运行实录。",
+                "hint": "未检测到本地 Ollama，也尚未配置 DEEPSEEK_API_KEY；可在 .env 填入 Key，或点右上角「更多 → 历史运行回放」体验。",
             }
 
     def _load_replay(self):
@@ -450,12 +541,9 @@ class DemoController:
                 "passed": bool(entry.get("passed")),
                 "model": entry.get("model", ""),
                 "turn_count": len(entry.get("actual", [])),
-                "model_attempt_count": entry.get("model_attempt_count", 0),
-                "fallback_count": entry.get("fallback_count", 0),
             })
         return {
             "source_file": str(self._replay_path.relative_to(ROOT_DIR)) if self._replay_path.is_relative_to(ROOT_DIR) else str(self._replay_path),
-            "started_at": report.get("started_at"),
             "passed_runs": report.get("passed_runs"),
             "planned_runs": report.get("planned_runs"),
             "cases": items,
@@ -475,49 +563,59 @@ class DemoController:
 
         steps = []
         turns_by_run = {}
+        last_count_by_run = {}
         last_summary_by_run = {}
         previous_for_run = {}
         prev_run_id = None
         for idx, event in enumerate(match.get("actual", [])):
             run_id = event["run_id"]
             t = transcript_by_run.get(run_id, {})
-            records = deepcopy(t.get("tool_records", [])[:event.get("record_count", 0)])
+            rec_end = event.get("record_count", 0)
+            rec_start = last_count_by_run.get(run_id, 0)
+            last_count_by_run[run_id] = rec_end
+            records = deepcopy(t.get("tool_records", [])[:rec_end])
+
             if prev_run_id is not None and run_id != prev_run_id:
                 previous_for_run[run_id] = deepcopy(last_summary_by_run.get(prev_run_id))
             prev_run_id = run_id
 
             run_turns = turns_by_run.setdefault(run_id, [])
-            turn_obj = {"user": event["input"], "assistant": deepcopy(event["reply"])}
+            turn_obj = {
+                "user": event["input"],
+                "assistant": deepcopy(event["reply"]),
+                "record_start": rec_start,
+                "record_end": rec_end,
+            }
             if event.get("operation") == "reanalyse":
                 turn_obj["reanalysis"] = True
             run_turns.append(turn_obj)
 
-            derived = _extract_derived(records, run_turns)
+            enriched_turns = _enrich_turns(run_turns, records)
             prev_summary = previous_for_run.get(run_id)
             diff_summary = a_to_b_diff if (case_name == "main" and prev_summary is not None) else None
 
-            funnel = derived["latest_funnel"] or {}
+            last_v = enriched_turns[-1]["turn_visuals"]
+            funnel = last_v.get("funnel") or {}
             cur_f = funnel.get("current") or {}
-            card = derived["latest_card"] or {}
-            last_summary_by_run[run_id] = {
+            card = (event["reply"] or {}).get("card") or {}
+            cur_summary = {
                 "scenario": event.get("scenario", t.get("scenario", "A")),
                 "run_id": run_id,
-                "title": card.get("title"),
-                "action": card.get("action"),
+                "headline": card.get("title") or "已完成本轮查证",
                 "cups_sold": cur_f.get("cups_sold"),
                 "total_visits": cur_f.get("total_visits"),
                 "available_minutes": cur_f.get("available_minutes"),
                 "conv_per_100_avail_visits": cur_f.get("conv_per_100_avail_visits"),
             }
+            last_summary_by_run[run_id] = cur_summary
 
             steps.append({
                 "step_index": idx,
                 "input": event["input"],
                 "operation": event.get("operation", "send"),
-                "evidence_errors": event.get("evidence_errors", []),
                 "state": {
                     "mode": "replay",
-                    "source_label": f"历史运行回放 · 来源：验收/第二阶段复测.json（{match.get('model', '')}，非现场调用）",
+                    "source_label": f"历史运行回放 · {match.get('model', '')}（非现场调用）",
                     "store": STORE,
                     "product": PRODUCT,
                     "period_a": list(PERIOD_A),
@@ -529,15 +627,14 @@ class DemoController:
                     "timeout_once": case_name == "T3",
                     "run_id": run_id,
                     "provider_label": match.get("model", ""),
-                    "stage": "replay",
-                    "goal": t.get("goal"),
                     "question": run_turns[0]["user"] if run_turns else "",
-                    "turns": deepcopy(run_turns),
+                    "turns": enriched_turns,
                     "records": records,
                     "model_calls": deepcopy(t.get("model_calls", [])),
+                    "quick_replies": [],
                     "previous_run": deepcopy(prev_summary),
+                    "current_summary": cur_summary,
                     "diff_summary": deepcopy(diff_summary),
-                    **derived,
                 },
             })
 
@@ -559,6 +656,12 @@ def make_handler(controller):
 
         def log_message(self, format, *args):
             return
+
+        def _client_key(self):
+            fwd = self.headers.get("X-Forwarded-For", "")
+            if fwd:
+                return fwd.split(",")[0].strip() or "local"
+            return self.client_address[0] if self.client_address else "local"
 
         def _send_bytes(self, status, content_type, data):
             self.send_response(status)
@@ -623,6 +726,7 @@ def make_handler(controller):
             try:
                 body = self._read_json()
                 sid = body.get("session_id") or "default"
+                client_key = self._client_key()
                 if parsed.path == "/api/session/reset":
                     state = controller.reset_session(
                         sid,
@@ -631,13 +735,14 @@ def make_handler(controller):
                     )
                     self._send_json(HTTPStatus.OK, state)
                 elif parsed.path == "/api/chat/stream":
-                    self._send_sse(controller.stream_chat(sid, str(body.get("message", ""))))
+                    self._send_sse(controller.stream_chat(sid, str(body.get("message", "")), client_key=client_key))
                 elif parsed.path == "/api/reanalyse/stream":
                     self._send_sse(controller.stream_reanalyse(
                         sid,
                         scenario=body.get("scenario"),
                         use_working_dataset=bool(body.get("use_working_dataset", False)),
                         timeout_once=bool(body.get("timeout_once", False)),
+                        client_key=client_key,
                     ))
                 elif parsed.path == "/api/data/stage":
                     res = controller.stage_scenario(sid, scenario=body.get("scenario", "B"))
@@ -669,9 +774,10 @@ def create_server(host="127.0.0.1", port=8765, controller=None):
 
 
 def main(argv=None):
+    default_port = int(os.getenv("PORT", "8765"))
     parser = argparse.ArgumentParser(description="启动小店 AI 经营助手单页演示服务")
     parser.add_argument("--host", default="127.0.0.1", help="监听地址（默认 127.0.0.1）")
-    parser.add_argument("--port", type=int, default=8765, help="监听端口（默认 8765）")
+    parser.add_argument("--port", type=int, default=default_port, help=f"监听端口（默认 {default_port}）")
     parser.add_argument("--scenario", choices=["A", "B", "C", "T2"], default="A", help="初始样本（默认 A）")
     parser.add_argument("--timeout-once", action="store_true", help="首次漏斗查询注入一次超时")
     args = parser.parse_args(argv)
