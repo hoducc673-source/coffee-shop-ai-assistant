@@ -1,0 +1,2495 @@
+{
+  "source": "模拟记录；本地工具实算",
+  "scenarios": {
+    "A": {
+      "assessment": {
+        "checks": [
+          {
+            "name": "supply",
+            "metric": "available_minutes",
+            "baseline": 600,
+            "current": 450,
+            "relative_change": -0.25,
+            "status": "decline"
+          },
+          {
+            "name": "traffic",
+            "metric": "total_visits",
+            "baseline": 1000,
+            "current": 1000,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          },
+          {
+            "name": "conversion",
+            "metric": "conv_per_100_avail_visits",
+            "baseline": 20.0,
+            "current": 20.0,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          }
+        ],
+        "anomalies": [
+          "supply"
+        ],
+        "next_action": "check_unavailable_reason",
+        "mixed_signals": false,
+        "recoverable_cups_estimate": {
+          "value": 50.0,
+          "is_estimate": true,
+          "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+          "assumptions": [
+            "恢复可售后购买率与对应历史时段相同",
+            "仅估算该商品，未扣除跨商品替代"
+          ],
+          "reason": null
+        }
+      },
+      "current": {
+        "cups_sold": 150,
+        "total_visits": 1000,
+        "observed_cups": 150,
+        "observed_visits": 1000,
+        "available_minutes": 450,
+        "sold_out_windows": [
+          {
+            "date": "2026-11-23",
+            "start": "15:30",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-24",
+            "start": "15:30",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-25",
+            "start": "15:30",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-26",
+            "start": "15:30",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-27",
+            "start": "15:30",
+            "end": "16:00"
+          }
+        ],
+        "available_visits": 750,
+        "unavailable_visits": 250,
+        "conv_per_100_avail_visits": 20.0,
+        "cups_per_avail_hour": 20.0,
+        "baseline_conv_in_sold_out_window": 20.0,
+        "promotions": [],
+        "log_coverage": 1.0,
+        "missing_reason": null,
+        "missing_windows": [],
+        "missing_bucket_windows": []
+      },
+      "records": [
+        {
+          "run_id": "a713ac0afc9c4437976814c373460c52",
+          "name": "sales_breakdown",
+          "params": {
+            "store": "街角咖啡",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "product": null,
+            "group_by": [
+              "product"
+            ]
+          },
+          "result": {
+            "groups": [
+              {
+                "product": "生椰拿铁",
+                "cups_a": 900,
+                "cups_b": 848,
+                "observed_cups_a": 900,
+                "observed_cups_b": 848,
+                "change": -52,
+                "change_pct": -5.777778
+              },
+              {
+                "product": "桂花乌龙拿铁",
+                "cups_a": 290,
+                "cups_b": 286,
+                "observed_cups_a": 290,
+                "observed_cups_b": 286,
+                "change": -4,
+                "change_pct": -1.37931
+              },
+              {
+                "product": "冰美式",
+                "cups_a": 520,
+                "cups_b": 518,
+                "observed_cups_a": 520,
+                "observed_cups_b": 518,
+                "change": -2,
+                "change_pct": -0.384615
+              },
+              {
+                "product": "燕麦拿铁",
+                "cups_a": 380,
+                "cups_b": 383,
+                "observed_cups_a": 380,
+                "observed_cups_b": 383,
+                "change": 3,
+                "change_pct": 0.789474
+              }
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 1.639
+        },
+        {
+          "run_id": "a713ac0afc9c4437976814c373460c52",
+          "name": "sales_breakdown",
+          "params": {
+            "store": "街角咖啡",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "product": "生椰拿铁",
+            "group_by": [
+              "channel",
+              "timeslot"
+            ]
+          },
+          "result": {
+            "groups": [
+              {
+                "channel": "外卖",
+                "timeslot": "14:00–16:00",
+                "cups_a": 200,
+                "cups_b": 150,
+                "observed_cups_a": 200,
+                "observed_cups_b": 150,
+                "change": -50,
+                "change_pct": -25.0
+              },
+              {
+                "channel": "堂食",
+                "timeslot": "全天",
+                "cups_a": 300,
+                "cups_b": 298,
+                "observed_cups_a": 300,
+                "observed_cups_b": 298,
+                "change": -2,
+                "change_pct": -0.666667
+              },
+              {
+                "channel": "外卖",
+                "timeslot": "10:00–14:00",
+                "cups_a": 260,
+                "cups_b": 258,
+                "observed_cups_a": 260,
+                "observed_cups_b": 258,
+                "change": -2,
+                "change_pct": -0.769231
+              },
+              {
+                "channel": "外卖",
+                "timeslot": "16:00–20:00",
+                "cups_a": 140,
+                "cups_b": 142,
+                "observed_cups_a": 140,
+                "observed_cups_b": 142,
+                "change": 2,
+                "change_pct": 1.428571
+              }
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 0.628
+        },
+        {
+          "run_id": "a713ac0afc9c4437976814c373460c52",
+          "name": "funnel_and_supply",
+          "params": {
+            "store": "街角咖啡",
+            "product": "生椰拿铁",
+            "channel": "外卖",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "time_window": [
+              "14:00",
+              "16:00"
+            ]
+          },
+          "result": {
+            "baseline": {
+              "cups_sold": 200,
+              "total_visits": 1000,
+              "observed_cups": 200,
+              "observed_visits": 1000,
+              "available_minutes": 600,
+              "sold_out_windows": [],
+              "available_visits": 1000,
+              "unavailable_visits": 0,
+              "conv_per_100_avail_visits": 20.0,
+              "cups_per_avail_hour": 20.0,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [
+                {
+                  "store": "街角咖啡",
+                  "product": "生椰拿铁",
+                  "channel": "外卖",
+                  "start_date": "2026-11-16",
+                  "end_date": "2026-11-20",
+                  "start_time": "14:00",
+                  "end_time": "16:00",
+                  "face_value": 2,
+                  "merchant_funded": true
+                }
+              ],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "current": {
+              "cups_sold": 150,
+              "total_visits": 1000,
+              "observed_cups": 150,
+              "observed_visits": 1000,
+              "available_minutes": 450,
+              "sold_out_windows": [
+                {
+                  "date": "2026-11-23",
+                  "start": "15:30",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-24",
+                  "start": "15:30",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-25",
+                  "start": "15:30",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-26",
+                  "start": "15:30",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-27",
+                  "start": "15:30",
+                  "end": "16:00"
+                }
+              ],
+              "available_visits": 750,
+              "unavailable_visits": 250,
+              "conv_per_100_avail_visits": 20.0,
+              "cups_per_avail_hour": 20.0,
+              "baseline_conv_in_sold_out_window": 20.0,
+              "promotions": [],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "estimated_recoverable_cups": {
+              "value": 50.0,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": null
+            },
+            "estimated_recoverable_cups_per_day": {
+              "value": 10.0,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": null,
+              "days": 5
+            }
+          },
+          "status": "success",
+          "elapsed_ms": 0.425
+        }
+      ],
+      "example_card": {
+        "text": "先别发券。查一下为什么每天 15:30 后顾客无法下单。若恢复可售后购买率与上周同时段一致，单品一周有机会多卖约 50 杯，日均约 10 杯。先问当班店员，再决定是否提前备料。",
+        "status": "已校验",
+        "unmatched": [],
+        "attempts": 1
+      }
+    },
+    "B": {
+      "assessment": {
+        "checks": [
+          {
+            "name": "supply",
+            "metric": "available_minutes",
+            "baseline": 600,
+            "current": 600,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          },
+          {
+            "name": "traffic",
+            "metric": "total_visits",
+            "baseline": 1000,
+            "current": 1000,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          },
+          {
+            "name": "conversion",
+            "metric": "conv_per_100_avail_visits",
+            "baseline": 20.0,
+            "current": 15.0,
+            "relative_change": -0.25,
+            "status": "decline"
+          }
+        ],
+        "anomalies": [
+          "conversion"
+        ],
+        "next_action": "check_conversion_context",
+        "mixed_signals": false,
+        "recoverable_cups_estimate": null
+      },
+      "current": {
+        "cups_sold": 150,
+        "total_visits": 1000,
+        "observed_cups": 150,
+        "observed_visits": 1000,
+        "available_minutes": 600,
+        "sold_out_windows": [],
+        "available_visits": 1000,
+        "unavailable_visits": 0,
+        "conv_per_100_avail_visits": 15.0,
+        "cups_per_avail_hour": 15.0,
+        "baseline_conv_in_sold_out_window": null,
+        "promotions": [],
+        "log_coverage": 1.0,
+        "missing_reason": null,
+        "missing_windows": [],
+        "missing_bucket_windows": []
+      },
+      "records": [
+        {
+          "run_id": "f9fcd7e565084664a5b5ec56d21e63e4",
+          "name": "sales_breakdown",
+          "params": {
+            "store": "街角咖啡",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "product": null,
+            "group_by": [
+              "product"
+            ]
+          },
+          "result": {
+            "groups": [
+              {
+                "product": "生椰拿铁",
+                "cups_a": 900,
+                "cups_b": 848,
+                "observed_cups_a": 900,
+                "observed_cups_b": 848,
+                "change": -52,
+                "change_pct": -5.777778
+              },
+              {
+                "product": "桂花乌龙拿铁",
+                "cups_a": 290,
+                "cups_b": 286,
+                "observed_cups_a": 290,
+                "observed_cups_b": 286,
+                "change": -4,
+                "change_pct": -1.37931
+              },
+              {
+                "product": "冰美式",
+                "cups_a": 520,
+                "cups_b": 518,
+                "observed_cups_a": 520,
+                "observed_cups_b": 518,
+                "change": -2,
+                "change_pct": -0.384615
+              },
+              {
+                "product": "燕麦拿铁",
+                "cups_a": 380,
+                "cups_b": 383,
+                "observed_cups_a": 380,
+                "observed_cups_b": 383,
+                "change": 3,
+                "change_pct": 0.789474
+              }
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 1.678
+        },
+        {
+          "run_id": "f9fcd7e565084664a5b5ec56d21e63e4",
+          "name": "sales_breakdown",
+          "params": {
+            "store": "街角咖啡",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "product": "生椰拿铁",
+            "group_by": [
+              "channel",
+              "timeslot"
+            ]
+          },
+          "result": {
+            "groups": [
+              {
+                "channel": "外卖",
+                "timeslot": "14:00–16:00",
+                "cups_a": 200,
+                "cups_b": 150,
+                "observed_cups_a": 200,
+                "observed_cups_b": 150,
+                "change": -50,
+                "change_pct": -25.0
+              },
+              {
+                "channel": "堂食",
+                "timeslot": "全天",
+                "cups_a": 300,
+                "cups_b": 298,
+                "observed_cups_a": 300,
+                "observed_cups_b": 298,
+                "change": -2,
+                "change_pct": -0.666667
+              },
+              {
+                "channel": "外卖",
+                "timeslot": "10:00–14:00",
+                "cups_a": 260,
+                "cups_b": 258,
+                "observed_cups_a": 260,
+                "observed_cups_b": 258,
+                "change": -2,
+                "change_pct": -0.769231
+              },
+              {
+                "channel": "外卖",
+                "timeslot": "16:00–20:00",
+                "cups_a": 140,
+                "cups_b": 142,
+                "observed_cups_a": 140,
+                "observed_cups_b": 142,
+                "change": 2,
+                "change_pct": 1.428571
+              }
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 0.635
+        },
+        {
+          "run_id": "f9fcd7e565084664a5b5ec56d21e63e4",
+          "name": "funnel_and_supply",
+          "params": {
+            "store": "街角咖啡",
+            "product": "生椰拿铁",
+            "channel": "外卖",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "time_window": [
+              "14:00",
+              "16:00"
+            ]
+          },
+          "result": {
+            "baseline": {
+              "cups_sold": 200,
+              "total_visits": 1000,
+              "observed_cups": 200,
+              "observed_visits": 1000,
+              "available_minutes": 600,
+              "sold_out_windows": [],
+              "available_visits": 1000,
+              "unavailable_visits": 0,
+              "conv_per_100_avail_visits": 20.0,
+              "cups_per_avail_hour": 20.0,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [
+                {
+                  "store": "街角咖啡",
+                  "product": "生椰拿铁",
+                  "channel": "外卖",
+                  "start_date": "2026-11-16",
+                  "end_date": "2026-11-20",
+                  "start_time": "14:00",
+                  "end_time": "16:00",
+                  "face_value": 2,
+                  "merchant_funded": true
+                }
+              ],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "current": {
+              "cups_sold": 150,
+              "total_visits": 1000,
+              "observed_cups": 150,
+              "observed_visits": 1000,
+              "available_minutes": 600,
+              "sold_out_windows": [],
+              "available_visits": 1000,
+              "unavailable_visits": 0,
+              "conv_per_100_avail_visits": 15.0,
+              "cups_per_avail_hour": 15.0,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "estimated_recoverable_cups": {
+              "value": 0,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": null
+            },
+            "estimated_recoverable_cups_per_day": {
+              "value": 0.0,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": null,
+              "days": 5
+            }
+          },
+          "status": "success",
+          "elapsed_ms": 0.378
+        },
+        {
+          "run_id": "f9fcd7e565084664a5b5ec56d21e63e4",
+          "name": "coupon_breakeven",
+          "params": {
+            "cups_now": 150,
+            "margin_per_cup": 10,
+            "visits": 1000,
+            "coupon_value": 2,
+            "days": 5,
+            "trial_days": 3
+          },
+          "result": {
+            "feasible": true,
+            "reachable_at_current_traffic": true,
+            "reason": null,
+            "baseline_contribution": 1500.0,
+            "baseline_daily_contribution": 300.0,
+            "post_coupon_margin": 8.0,
+            "breakeven_cups": 188,
+            "extra_cups_needed": 38,
+            "breakeven_conv_per_100": 18.8,
+            "coupon_cost_if_flat": 300.0,
+            "trial_baseline_contribution": 900.0,
+            "trial_actual_contribution": null,
+            "trial_status": "pending",
+            "assumptions": [
+              "每杯使用一张券",
+              "券面由商家全额承担",
+              "门槛按相同访问量测算",
+              "试券参考值按基准日均贡献折算"
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 0.012
+        },
+        {
+          "run_id": "f9fcd7e565084664a5b5ec56d21e63e4",
+          "name": "coupon_breakeven",
+          "params": {
+            "cups_now": 150,
+            "margin_per_cup": 10,
+            "visits": 1000,
+            "coupon_value": 1,
+            "days": 5,
+            "trial_days": 3
+          },
+          "result": {
+            "feasible": true,
+            "reachable_at_current_traffic": true,
+            "reason": null,
+            "baseline_contribution": 1500.0,
+            "baseline_daily_contribution": 300.0,
+            "post_coupon_margin": 9.0,
+            "breakeven_cups": 167,
+            "extra_cups_needed": 17,
+            "breakeven_conv_per_100": 16.7,
+            "coupon_cost_if_flat": 150.0,
+            "trial_baseline_contribution": 900.0,
+            "trial_actual_contribution": null,
+            "trial_status": "pending",
+            "assumptions": [
+              "每杯使用一张券",
+              "券面由商家全额承担",
+              "门槛按相同访问量测算",
+              "试券参考值按基准日均贡献折算"
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 0.007
+        }
+      ],
+      "simulated_owner_input": {
+        "net_receipt_before_coupon": 18,
+        "variable_cost": 8,
+        "merchant_funded": true
+      },
+      "coupon_comparison": [
+        {
+          "feasible": true,
+          "reachable_at_current_traffic": true,
+          "reason": null,
+          "baseline_contribution": 1500.0,
+          "baseline_daily_contribution": 300.0,
+          "post_coupon_margin": 8.0,
+          "breakeven_cups": 188,
+          "extra_cups_needed": 38,
+          "breakeven_conv_per_100": 18.8,
+          "coupon_cost_if_flat": 300.0,
+          "trial_baseline_contribution": 900.0,
+          "trial_actual_contribution": null,
+          "trial_status": "pending",
+          "assumptions": [
+            "每杯使用一张券",
+            "券面由商家全额承担",
+            "门槛按相同访问量测算",
+            "试券参考值按基准日均贡献折算"
+          ]
+        },
+        {
+          "feasible": true,
+          "reachable_at_current_traffic": true,
+          "reason": null,
+          "baseline_contribution": 1500.0,
+          "baseline_daily_contribution": 300.0,
+          "post_coupon_margin": 9.0,
+          "breakeven_cups": 167,
+          "extra_cups_needed": 17,
+          "breakeven_conv_per_100": 16.7,
+          "coupon_cost_if_flat": 150.0,
+          "trial_baseline_contribution": 900.0,
+          "trial_actual_contribution": null,
+          "trial_status": "pending",
+          "assumptions": [
+            "每杯使用一张券",
+            "券面由商家全额承担",
+            "门槛按相同访问量测算",
+            "试券参考值按基准日均贡献折算"
+          ]
+        }
+      ]
+    },
+    "C": {
+      "assessment": {
+        "checks": [
+          {
+            "name": "supply",
+            "metric": "available_minutes",
+            "baseline": 600,
+            "current": 525,
+            "relative_change": -0.125,
+            "status": "decline"
+          },
+          {
+            "name": "traffic",
+            "metric": "total_visits",
+            "baseline": 1000,
+            "current": 1000,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          },
+          {
+            "name": "conversion",
+            "metric": "conv_per_100_avail_visits",
+            "baseline": 20.0,
+            "current": 16.0,
+            "relative_change": -0.2,
+            "status": "decline"
+          }
+        ],
+        "anomalies": [
+          "supply",
+          "conversion"
+        ],
+        "next_action": "check_unavailable_reason",
+        "mixed_signals": true,
+        "recoverable_cups_estimate": null
+      },
+      "current": {
+        "cups_sold": 140,
+        "total_visits": 1000,
+        "observed_cups": 140,
+        "observed_visits": 1000,
+        "available_minutes": 525,
+        "sold_out_windows": [
+          {
+            "date": "2026-11-23",
+            "start": "15:45",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-24",
+            "start": "15:45",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-25",
+            "start": "15:45",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-26",
+            "start": "15:45",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-27",
+            "start": "15:45",
+            "end": "16:00"
+          }
+        ],
+        "available_visits": 875,
+        "unavailable_visits": 125,
+        "conv_per_100_avail_visits": 16.0,
+        "cups_per_avail_hour": 16.0,
+        "baseline_conv_in_sold_out_window": 20.0,
+        "promotions": [],
+        "log_coverage": 1.0,
+        "missing_reason": null,
+        "missing_windows": [],
+        "missing_bucket_windows": []
+      },
+      "records": [
+        {
+          "run_id": "4f96cb887612478e9894b786557ea388",
+          "name": "sales_breakdown",
+          "params": {
+            "store": "街角咖啡",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "product": null,
+            "group_by": [
+              "product"
+            ]
+          },
+          "result": {
+            "groups": [
+              {
+                "product": "生椰拿铁",
+                "cups_a": 900,
+                "cups_b": 838,
+                "observed_cups_a": 900,
+                "observed_cups_b": 838,
+                "change": -62,
+                "change_pct": -6.888889
+              },
+              {
+                "product": "桂花乌龙拿铁",
+                "cups_a": 290,
+                "cups_b": 286,
+                "observed_cups_a": 290,
+                "observed_cups_b": 286,
+                "change": -4,
+                "change_pct": -1.37931
+              },
+              {
+                "product": "冰美式",
+                "cups_a": 520,
+                "cups_b": 518,
+                "observed_cups_a": 520,
+                "observed_cups_b": 518,
+                "change": -2,
+                "change_pct": -0.384615
+              },
+              {
+                "product": "燕麦拿铁",
+                "cups_a": 380,
+                "cups_b": 383,
+                "observed_cups_a": 380,
+                "observed_cups_b": 383,
+                "change": 3,
+                "change_pct": 0.789474
+              }
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 1.655
+        },
+        {
+          "run_id": "4f96cb887612478e9894b786557ea388",
+          "name": "sales_breakdown",
+          "params": {
+            "store": "街角咖啡",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "product": "生椰拿铁",
+            "group_by": [
+              "channel",
+              "timeslot"
+            ]
+          },
+          "result": {
+            "groups": [
+              {
+                "channel": "外卖",
+                "timeslot": "14:00–16:00",
+                "cups_a": 200,
+                "cups_b": 140,
+                "observed_cups_a": 200,
+                "observed_cups_b": 140,
+                "change": -60,
+                "change_pct": -30.0
+              },
+              {
+                "channel": "堂食",
+                "timeslot": "全天",
+                "cups_a": 300,
+                "cups_b": 298,
+                "observed_cups_a": 300,
+                "observed_cups_b": 298,
+                "change": -2,
+                "change_pct": -0.666667
+              },
+              {
+                "channel": "外卖",
+                "timeslot": "10:00–14:00",
+                "cups_a": 260,
+                "cups_b": 258,
+                "observed_cups_a": 260,
+                "observed_cups_b": 258,
+                "change": -2,
+                "change_pct": -0.769231
+              },
+              {
+                "channel": "外卖",
+                "timeslot": "16:00–20:00",
+                "cups_a": 140,
+                "cups_b": 142,
+                "observed_cups_a": 140,
+                "observed_cups_b": 142,
+                "change": 2,
+                "change_pct": 1.428571
+              }
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 0.633
+        },
+        {
+          "run_id": "4f96cb887612478e9894b786557ea388",
+          "name": "funnel_and_supply",
+          "params": {
+            "store": "街角咖啡",
+            "product": "生椰拿铁",
+            "channel": "外卖",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "time_window": [
+              "14:00",
+              "16:00"
+            ]
+          },
+          "result": {
+            "baseline": {
+              "cups_sold": 200,
+              "total_visits": 1000,
+              "observed_cups": 200,
+              "observed_visits": 1000,
+              "available_minutes": 600,
+              "sold_out_windows": [],
+              "available_visits": 1000,
+              "unavailable_visits": 0,
+              "conv_per_100_avail_visits": 20.0,
+              "cups_per_avail_hour": 20.0,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [
+                {
+                  "store": "街角咖啡",
+                  "product": "生椰拿铁",
+                  "channel": "外卖",
+                  "start_date": "2026-11-16",
+                  "end_date": "2026-11-20",
+                  "start_time": "14:00",
+                  "end_time": "16:00",
+                  "face_value": 2,
+                  "merchant_funded": true
+                }
+              ],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "current": {
+              "cups_sold": 140,
+              "total_visits": 1000,
+              "observed_cups": 140,
+              "observed_visits": 1000,
+              "available_minutes": 525,
+              "sold_out_windows": [
+                {
+                  "date": "2026-11-23",
+                  "start": "15:45",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-24",
+                  "start": "15:45",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-25",
+                  "start": "15:45",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-26",
+                  "start": "15:45",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-27",
+                  "start": "15:45",
+                  "end": "16:00"
+                }
+              ],
+              "available_visits": 875,
+              "unavailable_visits": 125,
+              "conv_per_100_avail_visits": 16.0,
+              "cups_per_avail_hour": 16.0,
+              "baseline_conv_in_sold_out_window": 20.0,
+              "promotions": [],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "estimated_recoverable_cups": {
+              "value": 25.0,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": null
+            },
+            "estimated_recoverable_cups_per_day": {
+              "value": 5.0,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": null,
+              "days": 5
+            }
+          },
+          "status": "success",
+          "elapsed_ms": 0.376
+        }
+      ]
+    },
+    "T2": {
+      "assessment": {
+        "checks": [
+          {
+            "name": "supply",
+            "metric": "available_minutes",
+            "baseline": 600,
+            "current": null,
+            "relative_change": null,
+            "status": "unknown"
+          },
+          {
+            "name": "traffic",
+            "metric": "total_visits",
+            "baseline": 1000,
+            "current": 1000,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          },
+          {
+            "name": "conversion",
+            "metric": "conv_per_100_avail_visits",
+            "baseline": 20.0,
+            "current": null,
+            "relative_change": null,
+            "status": "unknown"
+          }
+        ],
+        "anomalies": [],
+        "next_action": "request_missing_records",
+        "mixed_signals": false,
+        "recoverable_cups_estimate": null
+      },
+      "current": {
+        "cups_sold": 150,
+        "total_visits": 1000,
+        "observed_cups": 150,
+        "observed_visits": 1000,
+        "available_minutes": null,
+        "sold_out_windows": null,
+        "available_visits": null,
+        "unavailable_visits": null,
+        "conv_per_100_avail_visits": null,
+        "cups_per_avail_hour": null,
+        "baseline_conv_in_sold_out_window": null,
+        "promotions": [],
+        "log_coverage": 0.0,
+        "missing_reason": "full_log_missing",
+        "missing_windows": [
+          {
+            "date": "2026-11-23",
+            "start": "14:00",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-24",
+            "start": "14:00",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-25",
+            "start": "14:00",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-26",
+            "start": "14:00",
+            "end": "16:00"
+          },
+          {
+            "date": "2026-11-27",
+            "start": "14:00",
+            "end": "16:00"
+          }
+        ],
+        "missing_bucket_windows": []
+      },
+      "records": [
+        {
+          "run_id": "d437bd4fac3c4f3aa13cbeee81516152",
+          "name": "sales_breakdown",
+          "params": {
+            "store": "街角咖啡",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "product": null,
+            "group_by": [
+              "product"
+            ]
+          },
+          "result": {
+            "groups": [
+              {
+                "product": "生椰拿铁",
+                "cups_a": 900,
+                "cups_b": 848,
+                "observed_cups_a": 900,
+                "observed_cups_b": 848,
+                "change": -52,
+                "change_pct": -5.777778
+              },
+              {
+                "product": "桂花乌龙拿铁",
+                "cups_a": 290,
+                "cups_b": 286,
+                "observed_cups_a": 290,
+                "observed_cups_b": 286,
+                "change": -4,
+                "change_pct": -1.37931
+              },
+              {
+                "product": "冰美式",
+                "cups_a": 520,
+                "cups_b": 518,
+                "observed_cups_a": 520,
+                "observed_cups_b": 518,
+                "change": -2,
+                "change_pct": -0.384615
+              },
+              {
+                "product": "燕麦拿铁",
+                "cups_a": 380,
+                "cups_b": 383,
+                "observed_cups_a": 380,
+                "observed_cups_b": 383,
+                "change": 3,
+                "change_pct": 0.789474
+              }
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 1.654
+        },
+        {
+          "run_id": "d437bd4fac3c4f3aa13cbeee81516152",
+          "name": "sales_breakdown",
+          "params": {
+            "store": "街角咖啡",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "product": "生椰拿铁",
+            "group_by": [
+              "channel",
+              "timeslot"
+            ]
+          },
+          "result": {
+            "groups": [
+              {
+                "channel": "外卖",
+                "timeslot": "14:00–16:00",
+                "cups_a": 200,
+                "cups_b": 150,
+                "observed_cups_a": 200,
+                "observed_cups_b": 150,
+                "change": -50,
+                "change_pct": -25.0
+              },
+              {
+                "channel": "堂食",
+                "timeslot": "全天",
+                "cups_a": 300,
+                "cups_b": 298,
+                "observed_cups_a": 300,
+                "observed_cups_b": 298,
+                "change": -2,
+                "change_pct": -0.666667
+              },
+              {
+                "channel": "外卖",
+                "timeslot": "10:00–14:00",
+                "cups_a": 260,
+                "cups_b": 258,
+                "observed_cups_a": 260,
+                "observed_cups_b": 258,
+                "change": -2,
+                "change_pct": -0.769231
+              },
+              {
+                "channel": "外卖",
+                "timeslot": "16:00–20:00",
+                "cups_a": 140,
+                "cups_b": 142,
+                "observed_cups_a": 140,
+                "observed_cups_b": 142,
+                "change": 2,
+                "change_pct": 1.428571
+              }
+            ]
+          },
+          "status": "success",
+          "elapsed_ms": 0.62
+        },
+        {
+          "run_id": "d437bd4fac3c4f3aa13cbeee81516152",
+          "name": "funnel_and_supply",
+          "params": {
+            "store": "街角咖啡",
+            "product": "生椰拿铁",
+            "channel": "外卖",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "time_window": [
+              "14:00",
+              "16:00"
+            ]
+          },
+          "result": {
+            "baseline": {
+              "cups_sold": 200,
+              "total_visits": 1000,
+              "observed_cups": 200,
+              "observed_visits": 1000,
+              "available_minutes": 600,
+              "sold_out_windows": [],
+              "available_visits": 1000,
+              "unavailable_visits": 0,
+              "conv_per_100_avail_visits": 20.0,
+              "cups_per_avail_hour": 20.0,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [
+                {
+                  "store": "街角咖啡",
+                  "product": "生椰拿铁",
+                  "channel": "外卖",
+                  "start_date": "2026-11-16",
+                  "end_date": "2026-11-20",
+                  "start_time": "14:00",
+                  "end_time": "16:00",
+                  "face_value": 2,
+                  "merchant_funded": true
+                }
+              ],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "current": {
+              "cups_sold": 150,
+              "total_visits": 1000,
+              "observed_cups": 150,
+              "observed_visits": 1000,
+              "available_minutes": null,
+              "sold_out_windows": null,
+              "available_visits": null,
+              "unavailable_visits": null,
+              "conv_per_100_avail_visits": null,
+              "cups_per_avail_hour": null,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [],
+              "log_coverage": 0.0,
+              "missing_reason": "full_log_missing",
+              "missing_windows": [
+                {
+                  "date": "2026-11-23",
+                  "start": "14:00",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-24",
+                  "start": "14:00",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-25",
+                  "start": "14:00",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-26",
+                  "start": "14:00",
+                  "end": "16:00"
+                },
+                {
+                  "date": "2026-11-27",
+                  "start": "14:00",
+                  "end": "16:00"
+                }
+              ],
+              "missing_bucket_windows": []
+            },
+            "estimated_recoverable_cups": {
+              "value": null,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": "incomplete_logs"
+            },
+            "estimated_recoverable_cups_per_day": {
+              "value": null,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": "incomplete_logs",
+              "days": 5
+            }
+          },
+          "status": "partial",
+          "elapsed_ms": 0.397
+        }
+      ]
+    }
+  },
+  "a_to_b_diff": {
+    "buckets": [
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-23",
+          "start": "14:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-23",
+          "start": "14:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-23",
+          "start": "14:30"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-23",
+          "start": "14:45"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 3
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-23",
+          "start": "15:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-23",
+          "start": "15:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-23",
+          "start": "15:30"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 4,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-23",
+          "start": "15:45"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 3,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-24",
+          "start": "14:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-24",
+          "start": "14:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-24",
+          "start": "14:30"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-24",
+          "start": "14:45"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 3
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-24",
+          "start": "15:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-24",
+          "start": "15:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-24",
+          "start": "15:30"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 4,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-24",
+          "start": "15:45"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 3,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-25",
+          "start": "14:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-25",
+          "start": "14:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-25",
+          "start": "14:30"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-25",
+          "start": "14:45"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 3
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-25",
+          "start": "15:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-25",
+          "start": "15:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-25",
+          "start": "15:30"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 4,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-25",
+          "start": "15:45"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 3,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-26",
+          "start": "14:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-26",
+          "start": "14:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-26",
+          "start": "14:30"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-26",
+          "start": "14:45"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 3
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-26",
+          "start": "15:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-26",
+          "start": "15:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-26",
+          "start": "15:30"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 4,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-26",
+          "start": "15:45"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 3,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-27",
+          "start": "14:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-27",
+          "start": "14:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-27",
+          "start": "14:30"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-27",
+          "start": "14:45"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 3
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-27",
+          "start": "15:00"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-27",
+          "start": "15:15"
+        },
+        "before": {
+          "cups": 5
+        },
+        "after": {
+          "cups": 4
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-27",
+          "start": "15:30"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 4,
+          "availability": "available"
+        }
+      },
+      {
+        "key": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "date": "2026-11-27",
+          "start": "15:45"
+        },
+        "before": {
+          "cups": 0,
+          "availability": "sold_out"
+        },
+        "after": {
+          "cups": 3,
+          "availability": "available"
+        }
+      }
+    ],
+    "promotions": {
+      "removed": [],
+      "added": []
+    }
+  },
+  "changes": [
+    {
+      "operation": "改单桶销量",
+      "diff": {
+        "buckets": [
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "14:00"
+            },
+            "before": {
+              "cups": 4
+            },
+            "after": {
+              "cups": 5
+            }
+          }
+        ],
+        "promotions": {
+          "removed": [],
+          "added": []
+        }
+      },
+      "current": {
+        "cups_sold": 151,
+        "total_visits": 1000,
+        "observed_cups": 151,
+        "observed_visits": 1000,
+        "available_minutes": 600,
+        "sold_out_windows": [],
+        "available_visits": 1000,
+        "unavailable_visits": 0,
+        "conv_per_100_avail_visits": 15.1,
+        "cups_per_avail_hour": 15.1,
+        "baseline_conv_in_sold_out_window": null,
+        "promotions": [],
+        "log_coverage": 1.0,
+        "missing_reason": null,
+        "missing_windows": [],
+        "missing_bucket_windows": []
+      },
+      "assessment": {
+        "checks": [
+          {
+            "name": "supply",
+            "metric": "available_minutes",
+            "baseline": 600,
+            "current": 600,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          },
+          {
+            "name": "traffic",
+            "metric": "total_visits",
+            "baseline": 1000,
+            "current": 1000,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          },
+          {
+            "name": "conversion",
+            "metric": "conv_per_100_avail_visits",
+            "baseline": 20.0,
+            "current": 15.1,
+            "relative_change": -0.245,
+            "status": "decline"
+          }
+        ],
+        "anomalies": [
+          "conversion"
+        ],
+        "next_action": "check_conversion_context",
+        "mixed_signals": false,
+        "recoverable_cups_estimate": null
+      },
+      "records": [
+        {
+          "run_id": "07d097c134744728a6af3564b7daa275",
+          "name": "funnel_and_supply",
+          "params": {
+            "store": "街角咖啡",
+            "product": "生椰拿铁",
+            "channel": "外卖",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "time_window": [
+              "14:00",
+              "16:00"
+            ]
+          },
+          "result": {
+            "baseline": {
+              "cups_sold": 200,
+              "total_visits": 1000,
+              "observed_cups": 200,
+              "observed_visits": 1000,
+              "available_minutes": 600,
+              "sold_out_windows": [],
+              "available_visits": 1000,
+              "unavailable_visits": 0,
+              "conv_per_100_avail_visits": 20.0,
+              "cups_per_avail_hour": 20.0,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [
+                {
+                  "store": "街角咖啡",
+                  "product": "生椰拿铁",
+                  "channel": "外卖",
+                  "start_date": "2026-11-16",
+                  "end_date": "2026-11-20",
+                  "start_time": "14:00",
+                  "end_time": "16:00",
+                  "face_value": 2,
+                  "merchant_funded": true
+                }
+              ],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "current": {
+              "cups_sold": 151,
+              "total_visits": 1000,
+              "observed_cups": 151,
+              "observed_visits": 1000,
+              "available_minutes": 600,
+              "sold_out_windows": [],
+              "available_visits": 1000,
+              "unavailable_visits": 0,
+              "conv_per_100_avail_visits": 15.1,
+              "cups_per_avail_hour": 15.1,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "estimated_recoverable_cups": {
+              "value": 0,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": null
+            },
+            "estimated_recoverable_cups_per_day": {
+              "value": 0.0,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": null,
+              "days": 5
+            }
+          },
+          "status": "success",
+          "elapsed_ms": 0.352
+        }
+      ]
+    },
+    {
+      "operation": "删除周一下午的覆盖",
+      "diff": {
+        "buckets": [
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "14:00"
+            },
+            "before": {
+              "availability": "available"
+            },
+            "after": {
+              "availability": "unknown"
+            }
+          },
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "14:15"
+            },
+            "before": {
+              "availability": "available"
+            },
+            "after": {
+              "availability": "unknown"
+            }
+          },
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "14:30"
+            },
+            "before": {
+              "availability": "available"
+            },
+            "after": {
+              "availability": "unknown"
+            }
+          },
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "14:45"
+            },
+            "before": {
+              "availability": "available"
+            },
+            "after": {
+              "availability": "unknown"
+            }
+          },
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "15:00"
+            },
+            "before": {
+              "availability": "available"
+            },
+            "after": {
+              "availability": "unknown"
+            }
+          },
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "15:15"
+            },
+            "before": {
+              "availability": "available"
+            },
+            "after": {
+              "availability": "unknown"
+            }
+          },
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "15:30"
+            },
+            "before": {
+              "availability": "available"
+            },
+            "after": {
+              "availability": "unknown"
+            }
+          },
+          {
+            "key": {
+              "store": "街角咖啡",
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "date": "2026-11-23",
+              "start": "15:45"
+            },
+            "before": {
+              "availability": "available"
+            },
+            "after": {
+              "availability": "unknown"
+            }
+          }
+        ],
+        "promotions": {
+          "removed": [],
+          "added": []
+        }
+      },
+      "current": {
+        "cups_sold": 151,
+        "total_visits": 1000,
+        "observed_cups": 151,
+        "observed_visits": 1000,
+        "available_minutes": null,
+        "sold_out_windows": null,
+        "available_visits": null,
+        "unavailable_visits": null,
+        "conv_per_100_avail_visits": null,
+        "cups_per_avail_hour": null,
+        "baseline_conv_in_sold_out_window": null,
+        "promotions": [],
+        "log_coverage": 0.8,
+        "missing_reason": "partial_log_missing",
+        "missing_windows": [
+          {
+            "date": "2026-11-23",
+            "start": "14:00",
+            "end": "16:00"
+          }
+        ],
+        "missing_bucket_windows": []
+      },
+      "assessment": {
+        "checks": [
+          {
+            "name": "supply",
+            "metric": "available_minutes",
+            "baseline": 600,
+            "current": null,
+            "relative_change": null,
+            "status": "unknown"
+          },
+          {
+            "name": "traffic",
+            "metric": "total_visits",
+            "baseline": 1000,
+            "current": 1000,
+            "relative_change": 0.0,
+            "status": "within_threshold"
+          },
+          {
+            "name": "conversion",
+            "metric": "conv_per_100_avail_visits",
+            "baseline": 20.0,
+            "current": null,
+            "relative_change": null,
+            "status": "unknown"
+          }
+        ],
+        "anomalies": [],
+        "next_action": "request_missing_records",
+        "mixed_signals": false,
+        "recoverable_cups_estimate": null
+      },
+      "records": [
+        {
+          "run_id": "6db8622688bc4f3d8656350a0650f39b",
+          "name": "funnel_and_supply",
+          "params": {
+            "store": "街角咖啡",
+            "product": "生椰拿铁",
+            "channel": "外卖",
+            "period_a": [
+              "2026-11-16",
+              "2026-11-20"
+            ],
+            "period_b": [
+              "2026-11-23",
+              "2026-11-27"
+            ],
+            "time_window": [
+              "14:00",
+              "16:00"
+            ]
+          },
+          "result": {
+            "baseline": {
+              "cups_sold": 200,
+              "total_visits": 1000,
+              "observed_cups": 200,
+              "observed_visits": 1000,
+              "available_minutes": 600,
+              "sold_out_windows": [],
+              "available_visits": 1000,
+              "unavailable_visits": 0,
+              "conv_per_100_avail_visits": 20.0,
+              "cups_per_avail_hour": 20.0,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [
+                {
+                  "store": "街角咖啡",
+                  "product": "生椰拿铁",
+                  "channel": "外卖",
+                  "start_date": "2026-11-16",
+                  "end_date": "2026-11-20",
+                  "start_time": "14:00",
+                  "end_time": "16:00",
+                  "face_value": 2,
+                  "merchant_funded": true
+                }
+              ],
+              "log_coverage": 1.0,
+              "missing_reason": null,
+              "missing_windows": [],
+              "missing_bucket_windows": []
+            },
+            "current": {
+              "cups_sold": 151,
+              "total_visits": 1000,
+              "observed_cups": 151,
+              "observed_visits": 1000,
+              "available_minutes": null,
+              "sold_out_windows": null,
+              "available_visits": null,
+              "unavailable_visits": null,
+              "conv_per_100_avail_visits": null,
+              "cups_per_avail_hour": null,
+              "baseline_conv_in_sold_out_window": null,
+              "promotions": [],
+              "log_coverage": 0.8,
+              "missing_reason": "partial_log_missing",
+              "missing_windows": [
+                {
+                  "date": "2026-11-23",
+                  "start": "14:00",
+                  "end": "16:00"
+                }
+              ],
+              "missing_bucket_windows": []
+            },
+            "estimated_recoverable_cups": {
+              "value": null,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": "incomplete_logs"
+            },
+            "estimated_recoverable_cups_per_day": {
+              "value": null,
+              "is_estimate": true,
+              "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+              "assumptions": [
+                "恢复可售后购买率与对应历史时段相同",
+                "仅估算该商品，未扣除跨商品替代"
+              ],
+              "reason": "incomplete_logs",
+              "days": 5
+            }
+          },
+          "status": "partial",
+          "elapsed_ms": 0.382
+        }
+      ]
+    }
+  ]
+}
