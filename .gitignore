@@ -4,3 +4,5 @@ __pycache__/
 .env
 .env.local
 .demo_sessions.json
+过程留档/
+dist/
