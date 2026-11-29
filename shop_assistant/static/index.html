@@ -200,83 +200,44 @@
     .replay-bar.visible { display: flex; }
     .replay-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* Outer Shell: Collapsible Left History + Main Stage */
-    .app-shell {
-      max-width: 1440px;
+    /* Layout: Clean 2-Column Conversation Stage + Slim Right Data Sidebar */
+    .stage {
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 16px 20px 24px;
-      display: flex;
-      gap: 18px;
-      align-items: flex-start;
+      padding: 18px 22px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      gap: 22px;
+      align-items: start;
     }
-
-    /* Collapsible Narrow History Sidebar (220px) */
-    .history-rail {
-      width: 224px;
-      flex-shrink: 0;
-      background: var(--cream);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      box-shadow: var(--shadow);
-      padding: 12px;
-      position: sticky;
-      top: 70px;
-      max-height: calc(100vh - 90px);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .history-rail.collapsed { display: none; }
-    .new-chat-btn {
-      width: 100%;
-      padding: 8px 12px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .history-list {
+    .popover-sessions {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+      max-height: 210px;
       overflow-y: auto;
-      display: flex;
+      display: none;
       flex-direction: column;
-      gap: 4px;
-      flex: 1;
+      gap: 2px;
     }
-    .history-item {
+    .popover-sessions.has-items { display: flex; }
+    .popover-session-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 9px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
+      padding: 6px 8px;
+      border-radius: 8px;
       cursor: pointer;
-      width: 100%;
-      text-align: left;
     }
-    .history-item:hover { background: var(--paper); }
-    .history-item.active {
-      background: var(--pine-soft);
-      border-color: var(--pine-border);
-    }
-    .history-item-main {
+    .popover-session-row:hover { background: var(--paper); }
+    .popover-session-row.active { background: var(--pine-soft); color: var(--pine); }
+    .popover-session-title {
       flex: 1;
       min-width: 0;
-    }
-    .history-item-title {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink);
+      font-size: 12.5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-    .history-item.active .history-item-title { color: var(--pine); font-weight: 600; }
-    .history-item-meta {
-      font-size: 11px;
-      color: var(--ink-muted);
-      margin-top: 1px;
     }
     .history-del-btn {
       border: none;
@@ -289,16 +250,6 @@
       opacity: 0.65;
     }
     .history-del-btn:hover { background: var(--rust-soft); color: var(--rust); opacity: 1; }
-
-    /* Main Stage: Center Conversation + Slim Right Data Sidebar */
-    .stage {
-      flex: 1;
-      min-width: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 304px;
-      gap: 20px;
-      align-items: start;
-    }
 
     /* Conversation Column */
     .chat-column {
@@ -706,9 +657,7 @@
       .stage { grid-template-columns: minmax(0, 1fr) 268px; }
     }
     @media (max-width: 960px) {
-      .app-shell { flex-direction: column; }
-      .history-rail { position: static; width: 100%; max-height: 240px; }
-      .stage { grid-template-columns: 1fr; width: 100%; }
+      .stage { grid-template-columns: 1fr; }
       .mobile-sidebar-btn { display: inline-flex; }
       .sidebar { display: none; position: static; }
       .sidebar.mobile-open { display: flex; order: -1; }
@@ -724,7 +673,6 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <button class="history-toggle-btn" id="historyToggleBtn" type="button" aria-expanded="true" title="收起或展开历史对话栏">☰ 历史对话</button>
       <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
         <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
@@ -734,11 +682,9 @@
       <span class="brand-sub num">模拟数据 · 11/16–11/27</span>
     </div>
     <div class="top-right">
-      <span class="status-dot" id="statusDot">连接检测中…</span>
       <button class="mobile-sidebar-btn" id="mobileSidebarBtn" type="button">门店数据</button>
       <button id="toolsMenuBtn" type="button" aria-expanded="false" aria-controls="toolsPopover">更多 ▾</button>
       <div class="tools-popover" id="toolsPopover" role="menu">
-        <div class="popover-note" id="popoverNote">加载中…</div>
         <button class="popover-item" id="replayMenuBtn" type="button" role="menuitem">
           <span id="replayMenuLabel">典型测试用例回放</span>
           <span class="popover-badge" id="replayBadge">6 项实测</span>
@@ -750,6 +696,7 @@
         <button class="popover-item" id="newSessionMenuBtn" type="button" role="menuitem">
           <span>+ 新开一段对话</span>
         </button>
+        <div class="popover-sessions" id="popoverSessions"></div>
       </div>
     </div>
   </header>
@@ -775,13 +722,7 @@
     </div>
   </div>
 
-  <div class="app-shell">
-    <aside class="history-rail" id="historyRail" aria-label="历史对话">
-      <button class="primary new-chat-btn" id="newChatBtn" type="button">+ 新对话</button>
-      <div class="history-list" id="historyList"></div>
-    </aside>
-
-    <main class="stage">
+  <main class="stage">
       <section class="chat-column" aria-label="经营对话">
         <div class="chat-stream" id="chatStream"></div>
 
@@ -822,7 +763,6 @@
         </div>
       </aside>
     </main>
-  </div>
 
   <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
@@ -866,7 +806,6 @@
     const app = {
       mode: "live",
       sessionId: localStorage.getItem("shop_session_id") || "default",
-      historyOpen: localStorage.getItem("shop_history_open") !== "false",
       state: null,
       buckets: null,
       health: null,
@@ -972,7 +911,6 @@
       app.busy = flag;
       $("sendBtn").disabled = flag || app.mode === "replay";
       $("chatInput").disabled = flag || app.mode === "replay";
-      $("newChatBtn").disabled = flag || app.mode === "replay";
       $("progressStrip").classList.toggle("visible", flag);
       if (text) $("progressText").textContent = text;
       renderQuickReplies();
@@ -1207,19 +1145,7 @@
       const s = app.state;
       if (!s) return;
       const isReplay = app.mode === "replay";
-      const dot = $("statusDot");
-      if (isReplay) {
-        dot.textContent = "典型测试用例回放";
-        dot.className = "status-dot replay";
-      } else if (app.health && !app.health.live_available) {
-        dot.textContent = "未连模型（可用回放）";
-        dot.className = "status-dot offline";
-      } else {
-        dot.textContent = s.provider_label || "实时对话";
-        dot.className = "status-dot";
-      }
       $("replayBar").classList.toggle("visible", isReplay);
-      $("popoverNote").textContent = app.health ? app.health.hint : `模型：${s.provider_label || ""}`;
       $("replayMenuLabel").textContent = isReplay ? "返回实时对话" : "典型测试用例回放";
       $("replayBadge").textContent = isReplay ? "使用中" : "6 项实测";
       $("faultBadge").textContent = s.timeout_once ? "开" : "关";
@@ -1228,29 +1154,27 @@
       $("newSessionMenuBtn").disabled = isReplay || app.busy;
       $("chatInput").disabled = isReplay || app.busy;
       $("sendBtn").disabled = isReplay || app.busy;
-      $("historyToggleBtn").setAttribute("aria-expanded", String(app.historyOpen && !isReplay));
     }
 
-    function renderHistoryRail() {
-      const isReplay = app.mode === "replay";
-      const rail = $("historyRail");
-      rail.classList.toggle("collapsed", !app.historyOpen || isReplay);
-      if (isReplay || !app.state) return;
-
-      const list = app.state.sessions || [];
-      $("newChatBtn").disabled = app.busy;
-      $("historyList").innerHTML = list.map(item => `
-        <div class="history-item ${item.active ? "active" : ""}" onclick="switchSession('${esc(item.id)}')">
-          <div class="history-item-main">
-            <div class="history-item-title">${esc(item.title)}</div>
-            <div class="history-item-meta num">样本 ${esc(item.scenario)} · ${item.turn_count} 轮</div>
-          </div>
-          ${list.length > 1 ? `<button class="history-del-btn" type="button" title="删除该对话" aria-label="删除该对话" onclick="event.stopPropagation(); deleteSession('${esc(item.id)}')">×</button>` : ""}
+    function renderPopoverSessions() {
+      const box = $("popoverSessions");
+      const list = (app.state && app.state.sessions) || [];
+      if (app.mode === "replay" || list.length <= 1) {
+        box.classList.remove("has-items");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.add("has-items");
+      box.innerHTML = list.map(item => `
+        <div class="popover-session-row ${item.active ? "active" : ""}" onclick="switchSession('${esc(item.id)}')">
+          <span class="popover-session-title">${esc(item.title)} · 样本${esc(item.scenario)}</span>
+          <button class="history-del-btn" type="button" title="删除该对话" aria-label="删除该对话" onclick="event.stopPropagation(); deleteSession('${esc(item.id)}')">×</button>
         </div>
       `).join("");
     }
 
     window.switchSession = async function(id) {
+      closePopover();
       if (app.busy || id === app.sessionId) return;
       app.sessionId = id;
       localStorage.setItem("shop_session_id", id);
@@ -1412,7 +1336,7 @@
 
     function renderAll() {
       renderTopBar();
-      renderHistoryRail();
+      renderPopoverSessions();
       renderStream();
       renderQuickReplies();
       renderSidebar();
@@ -1583,13 +1507,6 @@
       $("toolsMenuBtn").setAttribute("aria-expanded", "false");
     }
 
-    $("historyToggleBtn").onclick = () => {
-      app.historyOpen = !app.historyOpen;
-      localStorage.setItem("shop_history_open", String(app.historyOpen));
-      renderTopBar();
-      renderHistoryRail();
-    };
-    $("newChatBtn").onclick = createNewSession;
     $("newSessionMenuBtn").onclick = createNewSession;
 
     $("toolsMenuBtn").onclick = e => {
