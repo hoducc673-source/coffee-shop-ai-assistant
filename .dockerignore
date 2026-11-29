@@ -8,3 +8,4 @@ __pycache__/
 *.py[cod]
 dist/
 过程留档/
+.github/
