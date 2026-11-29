@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict, deque
 from copy import deepcopy
+from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -14,6 +15,7 @@ import time
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
+from uuid import uuid4
 
 from .agent import ShopAgent
 from .data import (
@@ -227,7 +229,8 @@ def _focus_buckets(dataset):
 
 
 class _Session:
-    def __init__(self, provider, scenario="A", timeout_once=False):
+    def __init__(self, session_id, provider, scenario="A", timeout_once=False):
+        self.session_id = session_id
         self.scenario = scenario
         self.timeout_once = bool(timeout_once)
         self.dataset = build_dataset(scenario)
@@ -237,7 +240,23 @@ class _Session:
         self.agent = ShopAgent(provider, scenario, faults=faults, dataset=self.dataset)
         self.previous_run = None
         self.diff_summary = None
+        self.updated_at = time.time()
         self.lock = threading.Lock()
+
+    def summary(self, active_id):
+        title = (self.agent.question or "").strip()
+        if not title:
+            title = "新对话"
+        elif len(title) > 22:
+            title = title[:22] + "…"
+        return {
+            "id": self.session_id,
+            "title": title,
+            "scenario": self.scenario,
+            "turn_count": len(self.agent.turns),
+            "updated_at": self.updated_at,
+            "active": self.session_id == active_id,
+        }
 
 
 class DemoController:
@@ -271,7 +290,7 @@ class DemoController:
             while q and now - q[0] > 3600:
                 q.popleft()
             if len(q) >= limit:
-                return f"每小时最多体验 {limit} 轮实时对话，请稍后再试或切换历史回放。"
+                return f"每小时最多体验 {limit} 轮实时对话，请稍后再试或切换测试用例回放。"
             q.append(now)
         return None
 
@@ -280,15 +299,40 @@ class DemoController:
             session = self._sessions.get(session_id)
             if session is None:
                 provider = self._provider_factory()
-                session = _Session(provider, "A", False)
+                session = _Session(session_id, provider, "A", False)
                 self._sessions[session_id] = session
             return session
+
+    def list_sessions(self, active_id="default"):
+        with self._sessions_lock:
+            items = [s.summary(active_id) for s in self._sessions.values()]
+        items.sort(key=lambda item: item["updated_at"], reverse=True)
+        return items
+
+    def create_session(self, *, scenario="A", timeout_once=False):
+        if scenario not in ("A", "B", "C", "T2"):
+            raise ValueError("情境仅支持 A、B、C 或 T2")
+        sid = "s_" + uuid4().hex[:8]
+        provider = self._provider_factory()
+        session = _Session(sid, provider, scenario, timeout_once)
+        with self._sessions_lock:
+            self._sessions[sid] = session
+        return self.get_state(sid)
+
+    def delete_session(self, session_id):
+        with self._sessions_lock:
+            self._sessions.pop(session_id, None)
+            remaining = sorted(self._sessions.values(), key=lambda s: s.updated_at, reverse=True)
+            next_id = remaining[0].session_id if remaining else None
+        if next_id is None:
+            return self.create_session()
+        return self.get_state(next_id)
 
     def reset_session(self, session_id="default", *, scenario="A", timeout_once=False):
         if scenario not in ("A", "B", "C", "T2"):
             raise ValueError("情境仅支持 A、B、C 或 T2")
         provider = self._provider_factory()
-        new_session = _Session(provider, scenario, timeout_once)
+        new_session = _Session(session_id, provider, scenario, timeout_once)
         with self._sessions_lock:
             self._sessions[session_id] = new_session
         return self.get_state(session_id)
@@ -298,6 +342,8 @@ class DemoController:
         turns = _enrich_turns(d.turns, d.run.records)
         return {
             "mode": "live",
+            "session_id": session.session_id,
+            "sessions": self.list_sessions(session.session_id),
             "source_label": f"实时对话 · {d.provider.label}",
             "store": STORE,
             "product": PRODUCT,
@@ -346,6 +392,7 @@ class DemoController:
                 session.agent.run._on_event = event_queue.put
                 try:
                     reply = session.agent.send(message)
+                    session.updated_at = time.time()
                     state = self._state_payload(session)
                     event_queue.put({"type": "done", "reply": deepcopy(reply), "state": state})
                 except (ModelError, ValueError) as exc:
@@ -418,6 +465,7 @@ class DemoController:
                     session.scenario = target_label
                     session.working_label = target_label
                     session.timeout_once = bool(timeout_once)
+                    session.updated_at = time.time()
                     state = self._state_payload(session)
                     event_queue.put({"type": "done", "reply": deepcopy(reply), "state": state})
                 except (ModelError, ValueError) as exc:
@@ -495,7 +543,7 @@ class DemoController:
                 return {
                     "live_available": False,
                     "provider": provider.label,
-                    "hint": "尚未填入 API Key：可在项目根目录 .env 中填写 DEEPSEEK_API_KEY 后刷新页面；或先点「历史运行回放」体验。",
+                    "hint": "尚未填入 API Key：可在项目根目录 .env 中填写 DEEPSEEK_API_KEY 后刷新页面；或先点右上角「更多 → 典型测试用例回放」体验。",
                 }
             return {
                 "live_available": True,
@@ -512,13 +560,13 @@ class DemoController:
                 return {
                     "live_available": ok,
                     "provider": provider.label,
-                    "hint": "本地模型服务在线，可直接自由对话。" if ok else "本地模型服务响应异常，可先看历史运行回放。",
+                    "hint": "本地模型服务在线，可直接自由对话。" if ok else "本地模型服务响应异常，可先看典型测试用例回放。",
                 }
         except (URLError, OSError, TimeoutError):
             return {
                 "live_available": False,
                 "provider": provider.label,
-                "hint": "未检测到本地 Ollama，也尚未配置 DEEPSEEK_API_KEY；可在 .env 填入 Key，或点右上角「更多 → 历史运行回放」体验。",
+                "hint": "未检测到本地 Ollama，也尚未配置 DEEPSEEK_API_KEY；可在 .env 填入 Key，或点右上角「更多 → 典型测试用例回放」体验。",
             }
 
     def _load_replay(self):
@@ -530,17 +578,30 @@ class DemoController:
 
     def list_replay_cases(self):
         report = self._load_replay()
-        items = []
+        grouped = {}
+        order = ("main", "T1", "T2", "T3", "T4", "T5")
         for entry in report.get("cases", []):
             name = entry["case"]
+            bucket = grouped.setdefault(name, [])
+            bucket.append(entry)
+
+        ordered_names = [k for k in order if k in grouped] + [k for k in grouped if k not in order]
+        items = []
+        for name in ordered_names:
+            runs = sorted(grouped[name], key=lambda r: r.get("repeat", 1))
+            passed_count = sum(1 for r in runs if r.get("passed"))
+            first = runs[0]
             items.append({
                 "case": name,
-                "repeat": entry.get("repeat", 1),
                 "label": CASE_LABELS.get(name, name),
-                "expected": entry.get("expected", ""),
-                "passed": bool(entry.get("passed")),
-                "model": entry.get("model", ""),
-                "turn_count": len(entry.get("actual", [])),
+                "expected": first.get("expected", ""),
+                "passed": passed_count == len(runs),
+                "passed_count": passed_count,
+                "total_repeats": len(runs),
+                "pass_summary": f"{passed_count}/{len(runs)} 通过",
+                "repeats": [r.get("repeat", 1) for r in runs],
+                "model": first.get("model", ""),
+                "turn_count": len(first.get("actual", [])),
             })
         return {
             "source_file": str(self._replay_path.relative_to(ROOT_DIR)) if self._replay_path.is_relative_to(ROOT_DIR) else str(self._replay_path),
@@ -615,7 +676,7 @@ class DemoController:
                 "operation": event.get("operation", "send"),
                 "state": {
                     "mode": "replay",
-                    "source_label": f"历史运行回放 · {match.get('model', '')}（非现场调用）",
+                    "source_label": f"典型测试用例回放 · {match.get('model', '')}（本地真实测试实录，非现场调用）",
                     "store": STORE,
                     "product": PRODUCT,
                     "period_a": list(PERIOD_A),
@@ -727,7 +788,16 @@ def make_handler(controller):
                 body = self._read_json()
                 sid = body.get("session_id") or "default"
                 client_key = self._client_key()
-                if parsed.path == "/api/session/reset":
+                if parsed.path == "/api/sessions":
+                    state = controller.create_session(
+                        scenario=body.get("scenario", "A"),
+                        timeout_once=bool(body.get("timeout_once", False)),
+                    )
+                    self._send_json(HTTPStatus.OK, state)
+                elif parsed.path == "/api/sessions/delete":
+                    state = controller.delete_session(sid)
+                    self._send_json(HTTPStatus.OK, state)
+                elif parsed.path == "/api/session/reset":
                     state = controller.reset_session(
                         sid,
                         scenario=body.get("scenario", "A"),

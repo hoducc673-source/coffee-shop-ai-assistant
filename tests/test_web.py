@@ -174,10 +174,34 @@ class WebControllerTests(unittest.TestCase):
         self.assertEqual(ev_long[-1]["type"], "error")
         self.assertIn("500", ev_long[-1]["message"])
 
+    def test_multi_session_history_preserves_old_conversations(self):
+        s1 = self.ctrl.create_session(scenario="A")
+        id1 = s1["session_id"]
+        list(self.ctrl.stream_chat(id1, "冰美式这周卖得怎么样？"))
+
+        s2 = self.ctrl.create_session(scenario="B")
+        id2 = s2["session_id"]
+        self.assertNotEqual(id1, id2)
+        list(self.ctrl.stream_chat(id2, "最近生椰拿铁卖不动了"))
+
+        # Old conversation stays intact and switchable
+        back = self.ctrl.get_state(id1)
+        self.assertEqual(len(back["turns"]), 1)
+        self.assertIn("518", back["turns"][0]["assistant"]["text"])
+        self.assertEqual({item["id"] for item in back["sessions"]}, {id1, id2})
+
+        after_del = self.ctrl.delete_session(id2)
+        self.assertEqual(after_del["session_id"], id1)
+        self.assertEqual(len(after_del["sessions"]), 1)
+
     def test_replay_endpoints_and_static_html_self_contained(self):
         listing = self.ctrl.list_replay_cases()
         self.assertEqual(listing["planned_runs"], 18)
         self.assertEqual(listing["passed_runs"], 18)
+        self.assertEqual(len(listing["cases"]), 6)
+        self.assertEqual([c["case"] for c in listing["cases"]], ["main", "T1", "T2", "T3", "T4", "T5"])
+        self.assertTrue(all(c["pass_summary"] == "3/3 通过" for c in listing["cases"]))
+
         case = self.ctrl.get_replay_case("main", repeat=1)
         self.assertTrue(case["passed"])
         self.assertEqual(len(case["steps"]), 5)
@@ -191,6 +215,8 @@ class WebControllerTests(unittest.TestCase):
         html = STATIC_INDEX.read_text(encoding="utf-8")
         self.assertIn("街角咖啡", html)
         self.assertIsNone(re.search(r"https?://", html))
+        for internal in ("第一阶段", "第二阶段", "第三阶段"):
+            self.assertNotIn(internal, html)
 
     def test_http_handler_in_process(self):
         handler_cls = make_handler(self.ctrl)

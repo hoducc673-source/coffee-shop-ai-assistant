@@ -90,7 +90,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 0 22px;
+      padding: 0 20px;
       background: rgba(246, 241, 233, 0.94);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--line);
@@ -101,10 +101,21 @@
       gap: 10px;
       min-width: 0;
     }
+    .history-toggle-btn {
+      padding: 5px 11px;
+      font-size: 12.5px;
+      border-radius: 999px;
+      background: var(--cream);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
     .brand-mark { width: 22px; height: 22px; color: var(--pine); flex-shrink: 0; }
     .brand-title { font-family: var(--serif); font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
     .brand-sub { font-size: 12.5px; color: var(--ink-muted); white-space: nowrap; }
-    .top-right { display: flex; align-items: center; gap: 10px; position: relative; flex-shrink: 0; }
+    .top-right { display: flex; align-items: center; gap: 8px; position: relative; flex-shrink: 0; }
 
     .status-dot {
       display: inline-flex;
@@ -124,8 +135,7 @@
       border-radius: 50%;
       background: var(--pine);
     }
-    .status-dot.replay::before { background: var(--caramel); }
-    .status-dot.offline::before { background: var(--caramel); }
+    .status-dot.replay::before, .status-dot.offline::before { background: var(--caramel); }
 
     .mobile-sidebar-btn { display: none; }
 
@@ -181,7 +191,7 @@
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      padding: 9px 22px;
+      padding: 9px 20px;
       background: var(--caramel-soft);
       border-bottom: 1px solid var(--caramel-border);
       color: #6B360A;
@@ -190,14 +200,103 @@
     .replay-bar.visible { display: flex; }
     .replay-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* Layout: Conversation-First Stage + Slim Data Sidebar */
-    .stage {
-      max-width: 1240px;
+    /* Outer Shell: Collapsible Left History + Main Stage */
+    .app-shell {
+      max-width: 1440px;
       margin: 0 auto;
-      padding: 18px 22px 24px;
+      padding: 16px 20px 24px;
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    /* Collapsible Narrow History Sidebar (220px) */
+    .history-rail {
+      width: 224px;
+      flex-shrink: 0;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      position: sticky;
+      top: 70px;
+      max-height: calc(100vh - 90px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .history-rail.collapsed { display: none; }
+    .new-chat-btn {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .history-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+    }
+    .history-item:hover { background: var(--paper); }
+    .history-item.active {
+      background: var(--pine-soft);
+      border-color: var(--pine-border);
+    }
+    .history-item-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .history-item-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-item.active .history-item-title { color: var(--pine); font-weight: 600; }
+    .history-item-meta {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+    .history-del-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 2px 5px;
+      border-radius: 5px;
+      font-size: 13px;
+      line-height: 1;
+      opacity: 0.65;
+    }
+    .history-del-btn:hover { background: var(--rust-soft); color: var(--rust); opacity: 1; }
+
+    /* Main Stage: Center Conversation + Slim Right Data Sidebar */
+    .stage {
+      flex: 1;
+      min-width: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 316px;
-      gap: 22px;
+      grid-template-columns: minmax(0, 1fr) 304px;
+      gap: 20px;
       align-items: start;
     }
 
@@ -206,6 +305,7 @@
       display: flex;
       flex-direction: column;
       min-height: calc(100vh - 96px);
+      min-width: 0;
     }
     .chat-stream {
       flex: 1;
@@ -221,8 +321,8 @@
       border: 1px solid var(--line);
       border-radius: 18px;
       box-shadow: var(--shadow);
-      padding: 32px 30px;
-      margin-top: 12px;
+      padding: 30px 28px;
+      margin-top: 8px;
     }
     .welcome-title {
       font-family: var(--serif);
@@ -275,10 +375,7 @@
       padding: 5px 14px;
       align-self: center;
     }
-    .owner-row {
-      display: flex;
-      justify-content: flex-end;
-    }
+    .owner-row { display: flex; justify-content: flex-end; }
     .owner-bubble {
       background: var(--pine);
       color: #FFFDF9;
@@ -299,7 +396,6 @@
       padding: 20px 24px;
     }
 
-    /* Inline Visuals inside Assistant Turn */
     .inline-visual {
       padding-bottom: 14px;
       margin-bottom: 14px;
@@ -378,7 +474,6 @@
       margin-bottom: 10px;
     }
 
-    /* Natural Prose Styling */
     .prose {
       font-size: 15px;
       line-height: 1.78;
@@ -391,7 +486,6 @@
     .prose li { margin-bottom: 5px; }
     .prose strong { font-weight: 600; color: #16100D; }
 
-    /* Quiet Per-Turn Evidence Toggle */
     .turn-footer {
       margin-top: 14px;
       padding-top: 10px;
@@ -475,12 +569,7 @@
       0%, 100% { opacity: 0.3; transform: scale(0.85); }
       50% { opacity: 1; transform: scale(1.1); }
     }
-    .quick-replies {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
+    .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .quick-replies:empty { display: none; }
     .quick-chip {
       font-size: 12px;
@@ -513,7 +602,7 @@
     /* Slim Right Sidebar */
     .sidebar {
       position: sticky;
-      top: 72px;
+      top: 70px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -525,19 +614,9 @@
       box-shadow: var(--shadow);
       padding: 16px 18px;
     }
-    .side-title {
-      font-family: var(--serif);
-      font-size: 16px;
-      font-weight: 700;
-      margin: 0 0 4px;
-    }
+    .side-title { font-family: var(--serif); font-size: 16px; font-weight: 700; margin: 0 0 4px; }
     .side-sub { font-size: 12.5px; color: var(--ink-muted); margin: 0 0 12px; }
-    .sample-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+    .sample-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .diff-box {
       font-size: 12px;
       color: var(--ink-muted);
@@ -546,6 +625,11 @@
       padding: 9px 11px;
       margin-bottom: 12px;
       line-height: 1.5;
+    }
+    .diff-box.ready {
+      background: var(--pine-soft);
+      color: var(--pine);
+      border: 1px solid var(--pine-border);
     }
     .side-actions { display: flex; flex-direction: column; gap: 8px; }
 
@@ -593,21 +677,40 @@
     }
     .modal-foot { border-bottom: none; border-top: 1px solid var(--line); }
     .modal-body { padding: 14px 20px; overflow-y: auto; flex: 1; }
+    .modal-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .modal-feedback {
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .modal-feedback.visible { display: block; }
+    .modal-feedback.ok { background: var(--pine-soft); color: var(--pine); border: 1px solid var(--pine-border); }
+    .modal-feedback.warn { background: var(--caramel-soft); color: var(--caramel); border: 1px solid var(--caramel-border); }
     .bucket-table-wrap {
-      max-height: 320px;
+      max-height: 310px;
       overflow-y: auto;
       border: 1px solid var(--line);
       border-radius: 10px;
-      margin-top: 10px;
     }
 
+    @media (max-width: 1120px) {
+      .stage { grid-template-columns: minmax(0, 1fr) 268px; }
+    }
     @media (max-width: 960px) {
-      .stage { grid-template-columns: 1fr; }
+      .app-shell { flex-direction: column; }
+      .history-rail { position: static; width: 100%; max-height: 240px; }
+      .stage { grid-template-columns: 1fr; width: 100%; }
       .mobile-sidebar-btn { display: inline-flex; }
-      .sidebar {
-        display: none;
-        position: static;
-      }
+      .sidebar { display: none; position: static; }
       .sidebar.mobile-open { display: flex; order: -1; }
       .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
       .stat-cell:nth-child(2) { border-right: none; }
@@ -621,6 +724,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
+      <button class="history-toggle-btn" id="historyToggleBtn" type="button" aria-expanded="true" title="收起或展开历史对话栏">☰ 历史对话</button>
       <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
         <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
@@ -631,20 +735,20 @@
     </div>
     <div class="top-right">
       <span class="status-dot" id="statusDot">连接检测中…</span>
-      <button class="mobile-sidebar-btn" id="mobileSidebarBtn" type="button">数据栏</button>
+      <button class="mobile-sidebar-btn" id="mobileSidebarBtn" type="button">门店数据</button>
       <button id="toolsMenuBtn" type="button" aria-expanded="false" aria-controls="toolsPopover">更多 ▾</button>
       <div class="tools-popover" id="toolsPopover" role="menu">
         <div class="popover-note" id="popoverNote">加载中…</div>
         <button class="popover-item" id="replayMenuBtn" type="button" role="menuitem">
-          <span id="replayMenuLabel">进入历史运行回放</span>
-          <span class="popover-badge" id="replayBadge">实录</span>
+          <span id="replayMenuLabel">典型测试用例回放</span>
+          <span class="popover-badge" id="replayBadge">6 项实测</span>
         </button>
         <button class="popover-item" id="faultMenuBtn" type="button" role="menuitem">
           <span>超时容错演示 (T3)</span>
           <span class="popover-badge" id="faultBadge">关</span>
         </button>
-        <button class="popover-item" id="resetMenuBtn" type="button" role="menuitem">
-          <span>新开一段对话</span>
+        <button class="popover-item" id="newSessionMenuBtn" type="button" role="menuitem">
+          <span>+ 新开一段对话</span>
         </button>
       </div>
     </div>
@@ -652,11 +756,17 @@
 
   <div class="replay-bar" id="replayBar" aria-live="polite">
     <div>
-      <strong>历史运行回放</strong> · 来自第二阶段复测实录（真实模型运行记录，非现场调用）
+      <strong>典型测试用例回放</strong> · 来自本地真实测试实录（非现场调用）
     </div>
     <div class="replay-controls">
-      <label for="replayCaseSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;">选择回放用例</label>
+      <label for="replayCaseSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;">选择测试用例</label>
       <select id="replayCaseSelect"></select>
+      <label for="replayRepeatSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;">选择验证轮次</label>
+      <select id="replayRepeatSelect">
+        <option value="1">第 1 次验证</option>
+        <option value="2">第 2 次验证</option>
+        <option value="3">第 3 次验证</option>
+      </select>
       <span class="num" id="replayStepLabel">步骤 1 / 1</span>
       <button id="replayPrevBtn" type="button">上一步</button>
       <button id="replayNextBtn" type="button" class="primary">下一步</button>
@@ -665,48 +775,54 @@
     </div>
   </div>
 
-  <main class="stage">
-    <section class="chat-column" aria-label="经营对话">
-      <div class="chat-stream" id="chatStream"></div>
-
-      <div class="composer-dock">
-        <div class="progress-strip" id="progressStrip" aria-live="polite">
-          <span class="dot-pulse" aria-hidden="true"></span>
-          <span id="progressText">正在查询…</span>
-        </div>
-        <div class="quick-replies" id="quickReplies"></div>
-        <form class="composer-box" id="chatForm">
-          <input id="chatInput" type="text" name="message" aria-label="输入经营问题" placeholder="随便问点什么，比如：冰美式这周卖得怎么样？生椰拿铁要不要发券？…" autocomplete="off" />
-          <button id="sendBtn" type="submit" class="primary">发送</button>
-        </form>
-      </div>
-    </section>
-
-    <aside class="sidebar" id="sidebar" aria-label="门店数据与对照">
-      <div class="side-card">
-        <h2 class="side-title">门店数据切换</h2>
-        <p class="side-sub" id="sideActiveLabel">当前使用：样本 A</p>
-        <div class="sample-grid">
-          <button type="button" data-sample="A">样本 A</button>
-          <button type="button" data-sample="B">样本 B</button>
-          <button type="button" data-sample="C">样本 C</button>
-          <button type="button" data-sample="T2">样本 T2</button>
-        </div>
-        <div class="diff-box" id="sideDiffBox">与当前已分析数据一致。点选上方样本或编辑明细，即可用同一问题重查。</div>
-        <div class="side-actions">
-          <button id="reanalyseBtn" type="button" class="primary" disabled>用同一问题重新分析</button>
-          <button id="openEditorBtn" type="button">编辑 15 分钟明细…</button>
-          <button id="maskMondayBtn" type="button" class="danger">屏蔽周一 14–16 点日志（80%）</button>
-        </div>
-      </div>
-
-      <div class="side-card" id="compareCard" style="display:none;">
-        <h2 class="side-title">与上次相比</h2>
-        <p class="side-sub num" id="compareDiffLine"></p>
-        <div id="compareBody"></div>
-      </div>
+  <div class="app-shell">
+    <aside class="history-rail" id="historyRail" aria-label="历史对话">
+      <button class="primary new-chat-btn" id="newChatBtn" type="button">+ 新对话</button>
+      <div class="history-list" id="historyList"></div>
     </aside>
-  </main>
+
+    <main class="stage">
+      <section class="chat-column" aria-label="经营对话">
+        <div class="chat-stream" id="chatStream"></div>
+
+        <div class="composer-dock">
+          <div class="progress-strip" id="progressStrip" aria-live="polite">
+            <span class="dot-pulse" aria-hidden="true"></span>
+            <span id="progressText">正在查询…</span>
+          </div>
+          <div class="quick-replies" id="quickReplies"></div>
+          <form class="composer-box" id="chatForm">
+            <input id="chatInput" type="text" name="message" aria-label="输入经营问题" placeholder="随便问点什么，比如：冰美式这周卖得怎么样？生椰拿铁要不要发券？…" autocomplete="off" />
+            <button id="sendBtn" type="submit" class="primary">发送</button>
+          </form>
+        </div>
+      </section>
+
+      <aside class="sidebar" id="sidebar" aria-label="门店数据与对照">
+        <div class="side-card">
+          <h2 class="side-title">门店数据切换</h2>
+          <p class="side-sub" id="sideActiveLabel">当前使用：样本 A</p>
+          <div class="sample-grid">
+            <button type="button" data-sample="A">样本 A</button>
+            <button type="button" data-sample="B">样本 B</button>
+            <button type="button" data-sample="C">样本 C</button>
+            <button type="button" data-sample="T2">样本 T2</button>
+          </div>
+          <div class="diff-box" id="sideDiffBox">点选上方样本或编辑明细，即可保留原问题重跑并对比判断变化。</div>
+          <div class="side-actions">
+            <button id="reanalyseBtn" type="button" class="primary" disabled>用同一问题重新分析</button>
+            <button id="openEditorBtn" type="button">编辑 15 分钟明细…</button>
+          </div>
+        </div>
+
+        <div class="side-card" id="compareCard" style="display:none;">
+          <h2 class="side-title">与上次相比</h2>
+          <p class="side-sub num" id="compareDiffLine"></p>
+          <div id="compareBody"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
 
   <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
@@ -718,7 +834,11 @@
         <button id="closeModalBtn" type="button">关闭</button>
       </div>
       <div class="modal-body">
-        <div style="font-size:12.5px;color:var(--ink-muted);">修改任意 15 分钟桶的杯数、访问或可售状态并点「应用」，关闭后点击右侧「用同一问题重新分析」即可实时重算。</div>
+        <div class="modal-toolbar">
+          <span style="font-size:12.5px;color:var(--ink-muted);">修改任意 15 分钟记录并点「应用」，或使用右侧边界模拟预设。</span>
+          <button id="maskMondayBtn" type="button" class="danger">模拟某天下午漏记上下架（覆盖率 80%）</button>
+        </div>
+        <div class="modal-feedback" id="modalFeedback" aria-live="polite"></div>
         <div class="bucket-table-wrap">
           <table>
             <thead>
@@ -745,12 +865,14 @@
   <script>
     const app = {
       mode: "live",
+      sessionId: localStorage.getItem("shop_session_id") || "default",
+      historyOpen: localStorage.getItem("shop_history_open") !== "false",
       state: null,
       buckets: null,
       health: null,
       busy: false,
       openEvidenceTurns: new Set(),
-      replay: { cases: [], data: null, stepIndex: 0, timer: null },
+      replay: { cases: [], currentCase: "main", currentRepeat: 1, data: null, stepIndex: 0, timer: null },
     };
 
     const $ = id => document.getElementById(id);
@@ -850,6 +972,7 @@
       app.busy = flag;
       $("sendBtn").disabled = flag || app.mode === "replay";
       $("chatInput").disabled = flag || app.mode === "replay";
+      $("newChatBtn").disabled = flag || app.mode === "replay";
       $("progressStrip").classList.toggle("visible", flag);
       if (text) $("progressText").textContent = text;
       renderQuickReplies();
@@ -870,6 +993,10 @@
         setBusy(true, `已核对 ${ev.record.name}（${ev.record.elapsed_ms} ms）`);
       } else if (ev.type === "done") {
         app.state = ev.state;
+        if (ev.state?.session_id) {
+          app.sessionId = ev.state.session_id;
+          localStorage.setItem("shop_session_id", app.sessionId);
+        }
         setBusy(false);
         refreshBuckets().then(renderAll);
       } else if (ev.type === "error") {
@@ -1082,7 +1209,7 @@
       const isReplay = app.mode === "replay";
       const dot = $("statusDot");
       if (isReplay) {
-        dot.textContent = "历史运行回放";
+        dot.textContent = "典型测试用例回放";
         dot.className = "status-dot replay";
       } else if (app.health && !app.health.live_available) {
         dot.textContent = "未连模型（可用回放）";
@@ -1093,14 +1220,73 @@
       }
       $("replayBar").classList.toggle("visible", isReplay);
       $("popoverNote").textContent = app.health ? app.health.hint : `模型：${s.provider_label || ""}`;
-      $("replayMenuLabel").textContent = isReplay ? "返回实时对话" : "进入历史运行回放";
-      $("replayBadge").textContent = isReplay ? "使用中" : "第二阶段实录";
+      $("replayMenuLabel").textContent = isReplay ? "返回实时对话" : "典型测试用例回放";
+      $("replayBadge").textContent = isReplay ? "使用中" : "6 项实测";
       $("faultBadge").textContent = s.timeout_once ? "开" : "关";
       $("faultBadge").className = "popover-badge" + (s.timeout_once ? " on" : "");
       $("faultMenuBtn").disabled = isReplay || app.busy;
-      $("resetMenuBtn").disabled = isReplay || app.busy;
+      $("newSessionMenuBtn").disabled = isReplay || app.busy;
       $("chatInput").disabled = isReplay || app.busy;
       $("sendBtn").disabled = isReplay || app.busy;
+      $("historyToggleBtn").setAttribute("aria-expanded", String(app.historyOpen && !isReplay));
+    }
+
+    function renderHistoryRail() {
+      const isReplay = app.mode === "replay";
+      const rail = $("historyRail");
+      rail.classList.toggle("collapsed", !app.historyOpen || isReplay);
+      if (isReplay || !app.state) return;
+
+      const list = app.state.sessions || [];
+      $("newChatBtn").disabled = app.busy;
+      $("historyList").innerHTML = list.map(item => `
+        <div class="history-item ${item.active ? "active" : ""}" onclick="switchSession('${esc(item.id)}')">
+          <div class="history-item-main">
+            <div class="history-item-title">${esc(item.title)}</div>
+            <div class="history-item-meta num">样本 ${esc(item.scenario)} · ${item.turn_count} 轮</div>
+          </div>
+          ${list.length > 1 ? `<button class="history-del-btn" type="button" title="删除该对话" aria-label="删除该对话" onclick="event.stopPropagation(); deleteSession('${esc(item.id)}')">×</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    window.switchSession = async function(id) {
+      if (app.busy || id === app.sessionId) return;
+      app.sessionId = id;
+      localStorage.setItem("shop_session_id", id);
+      app.openEvidenceTurns.clear();
+      await loadState();
+    };
+
+    window.deleteSession = async function(id) {
+      if (app.busy) return;
+      const nextState = await apiJson("/api/sessions/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: id }),
+      });
+      app.state = nextState;
+      app.sessionId = nextState.session_id;
+      localStorage.setItem("shop_session_id", app.sessionId);
+      app.openEvidenceTurns.clear();
+      await refreshBuckets();
+      renderAll();
+    };
+
+    async function createNewSession() {
+      closePopover();
+      if (app.busy || app.mode === "replay") return;
+      const nextState = await apiJson("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: app.state?.scenario || "A", timeout_once: false }),
+      });
+      app.state = nextState;
+      app.sessionId = nextState.session_id;
+      localStorage.setItem("shop_session_id", app.sessionId);
+      app.openEvidenceTurns.clear();
+      await refreshBuckets();
+      renderAll();
     }
 
     function renderStream() {
@@ -1109,7 +1295,7 @@
       const turns = (s && s.turns) || [];
       if (!turns.length) {
         const offlineNote = app.health && !app.health.live_available
-          ? `<p style="color:var(--caramel);font-size:13px;margin:0 0 18px;">${esc(app.health.hint)} <button type="button" style="margin-left:6px;padding:3px 10px;" onclick="enterReplayMode()">打开回放演示</button></p>`
+          ? `<p style="color:var(--caramel);font-size:13px;margin:0 0 18px;">${esc(app.health.hint)} <button type="button" style="margin-left:6px;padding:3px 10px;" onclick="enterReplayMode()">打开测试用例回放</button></p>`
           : "";
         box.innerHTML = `
           <div class="welcome-card">
@@ -1185,14 +1371,18 @@
       });
 
       const diff = b?.working_diff;
-      $("sideDiffBox").textContent = diff && diff.total_buckets
-        ? `即将对比改动：${diff.total_buckets} 个 15 分钟桶（${diff.availability_changes} 个可售变更，${diff.sales_only_changes} 个销量重分布）。`
-        : "点选上方样本或编辑明细，即可保留原问题重跑并对比判断变化。";
+      const diffEl = $("sideDiffBox");
+      if (diff && diff.total_buckets) {
+        diffEl.className = "diff-box ready";
+        diffEl.textContent = `✓ 已准备好「${workingLabel}」（改动 ${diff.total_buckets} 个时段桶：${diff.availability_changes} 个可售变更，${diff.sales_only_changes} 个销量重分布），点击下方按钮即可重新分析。`;
+      } else {
+        diffEl.className = "diff-box";
+        diffEl.textContent = "点选上方样本或编辑明细，即可保留原问题重跑并对比判断变化。";
+      }
 
       const canReanalyse = !isReplay && !app.busy && Boolean(s.question);
       $("reanalyseBtn").disabled = !canReanalyse;
       $("openEditorBtn").disabled = isReplay || app.busy;
-      $("maskMondayBtn").disabled = isReplay || app.busy;
 
       const cmpBox = $("compareCard");
       if (!s.previous_run) {
@@ -1222,22 +1412,26 @@
 
     function renderAll() {
       renderTopBar();
+      renderHistoryRail();
       renderStream();
       renderQuickReplies();
       renderSidebar();
     }
 
     async function refreshBuckets() {
-      app.buckets = await apiJson("/api/data/buckets").catch(() => null);
+      app.buckets = await apiJson(`/api/data/buckets?session_id=${encodeURIComponent(app.sessionId)}`).catch(() => null);
     }
 
     async function loadState() {
+      const sid = encodeURIComponent(app.sessionId);
       const [state, health, buckets] = await Promise.all([
-        apiJson("/api/state"),
+        apiJson(`/api/state?session_id=${sid}`),
         apiJson("/api/health").catch(() => null),
-        apiJson("/api/data/buckets").catch(() => null),
+        apiJson(`/api/data/buckets?session_id=${sid}`).catch(() => null),
       ]);
       app.state = state;
+      app.sessionId = state.session_id || app.sessionId;
+      localStorage.setItem("shop_session_id", app.sessionId);
       app.health = health;
       app.buckets = buckets;
       renderAll();
@@ -1249,7 +1443,7 @@
       $("chatInput").value = "";
       setBusy(true, "已发送，正在调用记录…");
       try {
-        await readSse("/api/chat/stream", { message: msg }, handleStreamEvent);
+        await readSse("/api/chat/stream", { session_id: app.sessionId, message: msg }, handleStreamEvent);
       } catch (err) {
         setBusy(false);
         alert(err.message);
@@ -1265,6 +1459,7 @@
       setBusy(true, "正在保留原问题在新数据上重新查证…");
       try {
         await readSse("/api/reanalyse/stream", {
+          session_id: app.sessionId,
           use_working_dataset: true,
           timeout_once: Boolean(app.state?.timeout_once),
         }, handleStreamEvent);
@@ -1274,14 +1469,24 @@
       }
     }
 
+    function showModalFeedback(msg, kind = "ok") {
+      const el = $("modalFeedback");
+      el.textContent = msg;
+      el.className = `modal-feedback visible ${kind}`;
+    }
+
     function renderDataModal() {
       const d = app.buckets;
       if (!d) return;
       $("modalLabelPill").textContent = `当前待分析：样本 ${d.working_label}`;
       const diff = d.working_diff;
       $("modalDiffSummary").textContent = diff.total_buckets
-        ? `已修改 ${diff.total_buckets} 个时段桶`
+        ? `已改动 ${diff.total_buckets} 个时段桶`
         : "尚未改动明细";
+      $("modalReanalyseBtn").disabled = !app.state?.question;
+      $("modalReanalyseBtn").textContent = app.state?.question
+        ? "应用并立即重新分析"
+        : "请先在主界面提问后再重新分析";
       $("bucketTbody").innerHTML = d.current_buckets.map((b, i) => `
         <tr>
           <td class="num">${esc(b.date)}</td>
@@ -1312,25 +1517,30 @@
         app.buckets = await apiJson("/api/data/edit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ date, start, cups, visits, availability }),
+          body: JSON.stringify({ session_id: app.sessionId, date, start, cups, visits, availability }),
         });
         renderDataModal();
         renderSidebar();
+        showModalFeedback(`✓ 已更新 ${date} ${start} 的记录。${app.state?.question ? "点右下角「应用并立即重新分析」即可生效。" : ""}`, "ok");
       } catch (err) {
         alert(err.message);
       }
     };
 
-    // Replay mode
+    // Replay mode (6 deduplicated cases + repeat selector)
     window.enterReplayMode = async function() {
       closePopover();
       try {
         const list = await apiJson("/api/replay/cases");
         app.replay.cases = list.cases;
         $("replayCaseSelect").innerHTML = list.cases
-          .map(c => `<option value="${esc(c.case)}:${c.repeat}">${esc(c.label)}（${c.passed ? "PASS" : "FAIL"}）</option>`)
+          .map(c => `<option value="${esc(c.case)}">${esc(c.label)} · ${esc(c.pass_summary)}</option>`)
           .join("");
-        await loadReplayCase("main", 1);
+        app.replay.currentCase = list.cases[0]?.case || "main";
+        app.replay.currentRepeat = 1;
+        $("replayCaseSelect").value = app.replay.currentCase;
+        $("replayRepeatSelect").value = "1";
+        await loadReplayCase(app.replay.currentCase, 1);
       } catch (err) {
         alert("加载回放失败：" + err.message);
       }
@@ -1340,6 +1550,8 @@
       stopReplayAuto();
       const data = await apiJson(`/api/replay/case?case=${encodeURIComponent(name)}&repeat=${repeat}`);
       app.mode = "replay";
+      app.replay.currentCase = name;
+      app.replay.currentRepeat = repeat;
       app.replay.data = data;
       app.replay.stepIndex = 0;
       app.openEvidenceTurns.clear();
@@ -1371,6 +1583,15 @@
       $("toolsMenuBtn").setAttribute("aria-expanded", "false");
     }
 
+    $("historyToggleBtn").onclick = () => {
+      app.historyOpen = !app.historyOpen;
+      localStorage.setItem("shop_history_open", String(app.historyOpen));
+      renderTopBar();
+      renderHistoryRail();
+    };
+    $("newChatBtn").onclick = createNewSession;
+    $("newSessionMenuBtn").onclick = createNewSession;
+
     $("toolsMenuBtn").onclick = e => {
       e.stopPropagation();
       const next = !$("toolsPopover").classList.contains("open");
@@ -1395,13 +1616,13 @@
         app.buckets = await apiJson("/api/data/stage", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ scenario: btn.dataset.sample }),
+          body: JSON.stringify({ session_id: app.sessionId, scenario: btn.dataset.sample }),
         });
         if (!app.state?.question) {
           app.state = await apiJson("/api/session/reset", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ scenario: btn.dataset.sample, timeout_once: Boolean(app.state?.timeout_once) }),
+            body: JSON.stringify({ session_id: app.sessionId, scenario: btn.dataset.sample, timeout_once: Boolean(app.state?.timeout_once) }),
           });
           await refreshBuckets();
         }
@@ -1411,6 +1632,7 @@
 
     $("reanalyseBtn").onclick = runReanalyse;
     $("openEditorBtn").onclick = async () => {
+      $("modalFeedback").className = "modal-feedback";
       await refreshBuckets();
       renderDataModal();
       $("dataModal").classList.add("open");
@@ -1424,23 +1646,17 @@
       app.buckets = await apiJson("/api/data/edit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mask_date: "2026-11-23" }),
+        body: JSON.stringify({ session_id: app.sessionId, mask_date: "2026-11-23" }),
       });
+      renderDataModal();
       renderSidebar();
+      showModalFeedback(
+        "✓ 已模拟 2026-11-23 14:00–16:00 漏记上下架（日志覆盖率降至 80%）。"
+        + (app.state?.question ? "请点击右下角「应用并立即重新分析」查看助手如何把可售时长和转化标为未知。" : "关闭弹窗后可直接提问验证效果。"),
+        "warn"
+      );
     };
 
-    $("resetMenuBtn").onclick = async () => {
-      closePopover();
-      if (app.busy || app.mode === "replay") return;
-      app.openEvidenceTurns.clear();
-      app.state = await apiJson("/api/session/reset", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario: app.state?.scenario || "A", timeout_once: false }),
-      });
-      await refreshBuckets();
-      renderAll();
-    };
     $("faultMenuBtn").onclick = async () => {
       closePopover();
       if (app.busy || app.mode === "replay") return;
@@ -1449,7 +1665,7 @@
       app.state = await apiJson("/api/session/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario: app.state?.scenario || "A", timeout_once: next }),
+        body: JSON.stringify({ session_id: app.sessionId, scenario: app.state?.scenario || "A", timeout_once: next }),
       });
       await refreshBuckets();
       renderAll();
@@ -1469,10 +1685,8 @@
       app.mode = "live";
       loadState();
     };
-    $("replayCaseSelect").onchange = e => {
-      const [name, rep] = e.target.value.split(":");
-      loadReplayCase(name, Number(rep || 1));
-    };
+    $("replayCaseSelect").onchange = e => loadReplayCase(e.target.value, Number($("replayRepeatSelect").value || 1));
+    $("replayRepeatSelect").onchange = e => loadReplayCase($("replayCaseSelect").value, Number(e.target.value || 1));
     $("replayPrevBtn").onclick = () => { stopReplayAuto(); app.replay.stepIndex -= 1; applyReplayStep(); };
     $("replayNextBtn").onclick = () => { stopReplayAuto(); app.replay.stepIndex += 1; applyReplayStep(); };
     $("replayAutoBtn").onclick = () => {
