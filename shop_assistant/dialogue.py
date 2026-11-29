@@ -11,10 +11,11 @@ from .runtime import ToolRun
 
 
 class Dialogue:
-    def __init__(self, provider, scenario="A", *, faults=None, dataset=None):
+    def __init__(self, provider, scenario="A", *, faults=None, dataset=None, on_event=None):
         self.provider = provider
         self.dataset = dataset if dataset is not None else build_dataset(scenario)
-        self.run = ToolRun(self.dataset, faults)
+        self._on_event = on_event
+        self.run = ToolRun(self.dataset, faults, on_event=on_event)
         self.products = sorted({row.product for row in self.dataset.buckets})
         self.scenario = scenario
         self.question = ""
@@ -26,16 +27,23 @@ class Dialogue:
         self.inferences = []
         self.last_action = None
 
+    def _emit(self, event_type, **payload):
+        if self._on_event is not None:
+            self._on_event({"type": event_type, "run_id": self.run.run_id, **payload})
+
     def _infer(self, kind, instructions, payload, schema=None):
         audit = {"kind": kind, "model": self.provider.label, "input": deepcopy(payload)}
         if schema:
             audit["response_schema"] = deepcopy(schema)
+        self._emit("model_start", kind=kind, model=self.provider.label)
         try:
             output = self.provider.complete(instructions, payload, schema=schema)
         except ModelError as exc:
             self.inferences.append({**audit, "error": str(exc)})
+            self._emit("model_end", kind=kind, model=self.provider.label, ok=False, error=str(exc))
             raise
         self.inferences.append({**audit, "output": deepcopy(output)})
+        self._emit("model_end", kind=kind, model=self.provider.label, ok=True)
         return output
 
     def _card(self, action, message):
@@ -258,9 +266,9 @@ class Dialogue:
         self.turns.append({"user": message, "assistant": deepcopy(reply)})
         return reply
 
-    def reanalyse(self, scenario):
+    def reanalyse(self, scenario, *, dataset=None, faults=None):
         """Repeat the confirmed question on a fresh snapshot; no old facts or prices migrate."""
-        new = Dialogue(self.provider, scenario)
+        new = Dialogue(self.provider, scenario, faults=faults, dataset=dataset, on_event=self._on_event)
         new.question, new.goal = self.question, self.goal
         if not new.question:
             raise ValueError("先提出一个经营问题。")

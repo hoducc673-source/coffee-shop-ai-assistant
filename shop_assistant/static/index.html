@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>街角咖啡 · 小店 AI 经营助手</title>
+  <style>
+    :root {
+      --bg: #FAF8F4;
+      --surface: #FFFFFF;
+      --surface-alt: #F3EFE6;
+      --border: #E4E0D8;
+      --border-strong: #CEC7B8;
+      --text: #1A1D1B;
+      --muted: #5C625E;
+      --primary: #1E563B;
+      --primary-soft: #E9F3ED;
+      --primary-text: #FFFFFF;
+      --amber: #B45309;
+      --amber-soft: #FEF3C7;
+      --red: #B91C1C;
+      --red-soft: #FEE2E2;
+      --shadow: 0 1px 3px rgba(26, 29, 27, 0.06), 0 6px 18px rgba(26, 29, 27, 0.04);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--surface-alt); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+      font-weight: 600;
+    }
+    button.primary:hover:not(:disabled) { opacity: 0.92; background: var(--primary); }
+    button.danger {
+      background: var(--red-soft);
+      border-color: #FCA5A5;
+      color: var(--red);
+      font-weight: 600;
+    }
+    button.active-pill {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 18px;
+      background: rgba(250, 248, 244, 0.96);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .pill.live { background: var(--primary-soft); border-color: #B7DFC7; color: var(--primary); font-weight: 600; }
+    .pill.replay { background: var(--amber-soft); border-color: #FCD34D; color: var(--amber); font-weight: 600; }
+    .pill.ok { background: var(--primary-soft); border-color: #B7DFC7; color: var(--primary); }
+    .pill.warn { background: var(--amber-soft); border-color: #FCD34D; color: var(--amber); }
+    .pill.err { background: var(--red-soft); border-color: #FCA5A5; color: var(--red); }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Replay bar */
+    .replay-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 18px;
+      background: var(--amber-soft);
+      border-bottom: 1px solid #F59E0B;
+      color: #78350F;
+      font-size: 13px;
+    }
+    .replay-bar.visible { display: flex; }
+    .replay-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, input[type="number"], input[type="text"] {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 5px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* Layout: 1280x720 projection split; narrow stacks right workbench FIRST */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 36%) minmax(0, 64%);
+      gap: 16px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 18px 24px;
+      min-height: calc(100vh - 58px);
+      align-items: start;
+    }
+    .left-pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 88px);
+      min-height: 520px;
+      position: sticky;
+      top: 66px;
+    }
+    .right-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .right-pane { order: -1; }
+      .left-pane {
+        position: static;
+        height: 460px;
+        min-height: 400px;
+      }
+    }
+
+    /* Chat pane */
+    .pane-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pane-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 92%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #FFFFFF;
+      border-bottom-right-radius: 3px;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+    .msg-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .msg.user .msg-meta { color: rgba(255,255,255,0.78); }
+    .reanalysis-divider {
+      text-align: center;
+      font-size: 12px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px dashed #9AC9B0;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    .progress-strip {
+      display: none;
+      margin: 0 14px 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      border: 1px solid #B7DFC7;
+      color: var(--primary);
+      font-size: 12.5px;
+      align-items: center;
+      gap: 8px;
+    }
+    .progress-strip.visible { display: flex; }
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: pulse 1s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+    .quick-replies {
+      padding: 8px 14px 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-top: 1px solid var(--border);
+      background: #FCFBF8;
+    }
+    .quick-chip {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid #C6D8CE;
+      color: var(--primary);
+      text-align: left;
+    }
+    .quick-chip:hover:not(:disabled) {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+    .composer {
+      padding: 10px 14px 12px;
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .composer input {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 13.5px;
+    }
+
+    /* Right workbench cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+    }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .decision-title {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 0;
+      color: var(--text);
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      margin: 12px 0 6px;
+      text-transform: uppercase;
+    }
+
+    /* KPIs & Timeline */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin: 10px 0 12px;
+    }
+    .kpi-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-value { font-size: 19px; font-weight: 700; margin-top: 2px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .timeline-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 10px 0;
+    }
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 110px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .timeline-row:last-of-type { margin-bottom: 4px; }
+    .timeline-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .timeline-note { font-size: 12px; color: var(--muted); text-align: right; }
+    .bar-track {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 2px;
+      height: 22px;
+      background: #E9E5DC;
+      padding: 2px;
+      border-radius: 6px;
+    }
+    .slot {
+      border-radius: 3px;
+      position: relative;
+    }
+    .slot.available { background: #2D7A52; }
+    .slot.sold_out {
+      background: repeating-linear-gradient(
+        -45deg,
+        #DC2626,
+        #DC2626 4px,
+        #FEE2E2 4px,
+        #FEE2E2 8px
+      );
+      border: 1px solid #DC2626;
+    }
+    .slot.unknown {
+      background: repeating-linear-gradient(
+        45deg,
+        #9CA3AF,
+        #9CA3AF 4px,
+        #F3F4F6 4px,
+        #F3F4F6 8px
+      );
+      border: 1px dashed #6B7280;
+    }
+    .axis-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 110px;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .axis-ticks {
+      display: flex;
+      justify-content: space-between;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      font-size: 12px;
+    }
+    td.num, th.num { text-align: right; }
+    tr.highlight-row { background: var(--primary-soft); font-weight: 600; }
+    tr.new-quote-row { background: #ECFDF5; font-weight: 700; }
+
+    /* Facts & Citations */
+    .fact-list, .step-list {
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fact-item, .step-item {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+    .cite-btn {
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--primary);
+    }
+    .cite-btn:hover { background: var(--primary-soft); }
+
+    .error-banner {
+      background: var(--red-soft);
+      border: 1px solid #FCA5A5;
+      color: var(--red);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .caveat {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      padding: 7px 10px;
+      background: var(--surface-alt);
+      border-radius: 7px;
+    }
+
+    /* Compare & Evidence collapsible */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 640px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .evidence-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      font-weight: 600;
+      padding: 10px 14px;
+    }
+    .record-item {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      background: var(--bg);
+      transition: box-shadow 0.25s, border-color 0.25s;
+    }
+    .record-item.flash {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 86, 59, 0.2);
+    }
+    pre.json-box {
+      margin: 6px 0 0;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 29, 27, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: min(920px, 100%);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    }
+    .modal-head, .modal-foot {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .modal-foot {
+      border-bottom: none;
+      border-top: 1px solid var(--border);
+    }
+    .modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .sample-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .bucket-table-wrap {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+    .empty-state {
+      color: var(--muted);
+      padding: 18px 4px 6px;
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">街角咖啡 · AI 经营助手</span>
+      <span class="pill num" id="dateRangePill">11/16–11/20 vs 11/23–11/27</span>
+      <span class="pill">模拟数据</span>
+      <span class="pill live" id="sourcePill">现场实时运行</span>
+      <span class="pill" id="samplePill">当前记录：样本 A</span>
+    </div>
+    <div class="top-actions">
+      <button id="faultBtn" title="下次漏斗查询注入一次超时以演示容错">故障注入：关</button>
+      <button id="dataBtn">数据记录</button>
+      <button id="replayBtn">历史运行回放</button>
+    </div>
+  </header>
+
+  <div class="replay-bar" id="replayBar">
+    <div>
+      <strong>历史运行回放</strong> · <span id="replaySourceText">来自 验收/第二阶段复测.json（真实模型运行记录，非现场调用）</span>
+    </div>
+    <div class="replay-controls">
+      <select id="replayCaseSelect"></select>
+      <span class="num" id="replayStepLabel">步骤 1 / 1</span>
+      <button id="replayPrevBtn">上一步</button>
+      <button id="replayNextBtn" class="primary">下一步</button>
+      <button id="replayAutoBtn">自动演示</button>
+      <button id="exitReplayBtn">返回实时模式</button>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <section class="left-pane">
+      <div class="pane-head">
+        <span class="pane-title">店主对话</span>
+        <button id="resetBtn" style="padding:4px 10px;font-size:12px;">重置对话</button>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="progress-strip" id="progressStrip">
+        <span class="dot-pulse"></span>
+        <span id="progressText">正在执行…</span>
+      </div>
+      <div class="quick-replies" id="quickReplies"></div>
+      <form class="composer" id="chatForm">
+        <input id="chatInput" type="text" placeholder="输入经营问题，例如：最近生椰拿铁卖不动了，下周要不要发券？" autocomplete="off" />
+        <button id="sendBtn" type="submit" class="primary">发送</button>
+      </form>
+    </section>
+
+    <section class="right-pane">
+      <article class="card" id="actionCard"></article>
+
+      <article class="card" id="compareCard" style="display:none;"></article>
+
+      <article class="card" style="padding:0; overflow:hidden;" id="evidenceCard">
+        <button class="evidence-toggle" id="evidenceToggle" type="button">
+          <span id="evidenceTitle">查看依据与真实调用记录（0 条）</span>
+          <span id="evidenceArrow">展开 ▾</span>
+        </button>
+        <div id="evidenceBody" style="display:none; padding: 0 16px 14px;"></div>
+      </article>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="dataModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:15px;">底层数据记录（15 分钟明细）</strong>
+          <span class="pill" id="modalLabelPill">样本 A</span>
+        </div>
+        <button id="closeModalBtn">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="sample-tabs">
+          <button data-sample="A">样本 A</button>
+          <button data-sample="B">样本 B</button>
+          <button data-sample="C">样本 C</button>
+          <button data-sample="T2">样本 T2</button>
+          <button id="maskMondayBtn" class="danger" style="margin-left:auto;">屏蔽周一 14–16 点日志（覆盖率 80%）</button>
+        </div>
+        <div id="modalDiffSummary" class="caveat"></div>
+        <div class="bucket-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>时段</th>
+                <th class="num">售出杯数</th>
+                <th class="num">访问次数</th>
+                <th>可售状态</th>
+                <th>修改单条</th>
+              </tr>
+            </thead>
+            <tbody id="bucketTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span style="font-size:12px;color:var(--muted);">切换样本或修改原始桶后，可用同一句提问和目标重新调用工具。</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="loadNewSessionBtn">重置为该样本新对话</button>
+          <button id="reanalyseBtn" class="primary">用同一个问题重新分析</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const app = {
+      mode: "live",
+      state: null,
+      busy: false,
+      evidenceOpen: false,
+      highlightIndex: null,
+      health: null,
+      replay: {
+        cases: [],
+        data: null,
+        stepIndex: 0,
+        timer: null,
+      },
+      modalBuckets: null,
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function apiJson(url, opts) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "请求失败");
+      return data;
+    }
+
+    async function readSse(url, body, onEvent) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || "流式请求失败");
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buf = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split("\n\n");
+        buf = parts.pop();
+        for (const chunk of parts) {
+          for (const line of chunk.split("\n")) {
+            if (line.startsWith("data: ")) {
+              onEvent(JSON.parse(line.slice(6)));
+            }
+          }
+        }
+      }
+    }
+
+    function setBusy(flag, text) {
+      app.busy = flag;
+      $("sendBtn").disabled = flag;
+      $("chatInput").disabled = flag;
+      $("dataBtn").disabled = flag || app.mode === "replay";
+      $("progressStrip").classList.toggle("visible", flag);
+      if (text) $("progressText").textContent = text;
+      renderQuickReplies();
+    }
+
+    function handleStreamEvent(ev) {
+      if (ev.type === "model_start") {
+        const map = {
+          sales_query: "模型正在识别商品与经营意图…",
+          goal: "模型正在确认经营目标…",
+          coupon_inputs: "模型正在提取实收、成本与券额…",
+          choose_card: "模型正在依据本轮工具结果组织行动卡…",
+        };
+        setBusy(true, map[ev.kind] || "模型正在推理…");
+      } else if (ev.type === "tool_start") {
+        const paramNote = ev.name === "coupon_breakeven" ? `（${ev.params.coupon_value} 元券）` : "";
+        setBusy(true, `正在调用 ${ev.name}${paramNote}…`);
+      } else if (ev.type === "tool_end") {
+        const rec = ev.record;
+        setBusy(true, `已完成 ${rec.name}（${rec.status} · ${rec.elapsed_ms} ms）`);
+      } else if (ev.type === "done") {
+        app.state = ev.state;
+        setBusy(false);
+        renderAll();
+      } else if (ev.type === "error") {
+        if (ev.state) app.state = ev.state;
+        setBusy(false);
+        renderAll();
+        alert(ev.message);
+      }
+    }
+
+    function renderTopBar() {
+      const s = app.state;
+      if (!s) return;
+      const isReplay = app.mode === "replay";
+      $("sourcePill").textContent = s.source_label || (isReplay ? "历史运行回放" : "现场实时运行");
+      $("sourcePill").className = "pill " + (isReplay ? "replay" : "live");
+      $("samplePill").textContent = `当前记录：样本 ${s.scenario || "A"}`;
+      $("faultBtn").classList.toggle("active-pill", Boolean(s.timeout_once));
+      $("faultBtn").textContent = s.timeout_once ? "故障注入：开" : "故障注入：关";
+      $("faultBtn").disabled = isReplay || app.busy;
+      $("dataBtn").disabled = isReplay || app.busy;
+      $("resetBtn").disabled = isReplay || app.busy;
+      $("replayBtn").textContent = isReplay ? "返回实时模式" : "历史运行回放";
+      $("replayBtn").classList.toggle("active-pill", isReplay);
+      $("replayBar").classList.toggle("visible", isReplay);
+      $("chatInput").disabled = isReplay || app.busy;
+      $("sendBtn").disabled = isReplay || app.busy;
+    }
+
+    function renderChat() {
+      const s = app.state;
+      const log = $("chatLog");
+      if (!s || !s.turns || s.turns.length === 0) {
+        const healthHint = app.health && !app.health.live_available
+          ? `<div class="caveat" style="margin-top:10px;border-left:3px solid var(--amber);"><strong>提示：</strong>${esc(app.health.hint)}</div>`
+          : "";
+        log.innerHTML = `<div class="empty-state">
+          <p>可直接点击下方示例提问开始演示：</p>
+          <p>① 第一幕：定位少卖时段并澄清目标<br>② 第二幕：在「数据记录」切到样本 B，观察结论反转<br>③ 第三幕：追问「那我只发1元呢？」现场重算</p>
+          ${healthHint}
+        </div>`;
+        return;
+      }
+      const parts = [];
+      for (const turn of s.turns) {
+        if (turn.reanalysis) {
+          parts.push(`<div class="reanalysis-divider">已沿用原提问与目标，在新数据快照（样本 ${esc(s.scenario)}）上重新查询</div>`);
+        }
+        parts.push(`<div class="msg user"><div class="msg-meta">店主</div>${esc(turn.user)}</div>`);
+        const a = turn.assistant || {};
+        const label = a.kind === "card" ? "助手 · 已更新右侧行动卡" : "助手 · 澄清";
+        parts.push(`<div class="msg assistant"><div class="msg-meta">${label}</div>${esc(a.text || "")}</div>`);
+      }
+      log.innerHTML = parts.join("");
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function renderQuickReplies() {
+      const box = $("quickReplies");
+      const s = app.state;
+      if (!s || app.mode === "replay") {
+        box.innerHTML = "";
+        return;
+      }
+      const items = s.quick_replies || [];
+      box.innerHTML = items.map(t => `<button class="quick-chip" type="button" ${app.busy ? "disabled" : ""} data-text="${esc(t)}">${esc(t)}</button>`).join("");
+      box.querySelectorAll(".quick-chip").forEach(btn => {
+        btn.onclick = () => sendChatMessage(btn.dataset.text);
+      });
+    }
+
+    function buildSlotStates(summary, totalSlots = 8) {
+      const slots = Array(totalSlots).fill("available");
+      if (!summary) return slots;
+      const toIndex = hhmm => {
+        const [h, m] = hhmm.split(":").map(Number);
+        return Math.max(0, Math.min(totalSlots, Math.round(((h * 60 + m) - 14 * 60) / 15)));
+      };
+      if (summary.missing_reason === "full_log_missing") {
+        return Array(totalSlots).fill("unknown");
+      }
+      for (const w of (summary.sold_out_windows || [])) {
+        for (let i = toIndex(w.start); i < toIndex(w.end); i++) slots[i] = "sold_out";
+      }
+      for (const w of (summary.missing_windows || [])) {
+        for (let i = toIndex(w.start); i < toIndex(w.end); i++) slots[i] = "unknown";
+      }
+      return slots;
+    }
+
+    function renderTimeline(funnel) {
+      if (!funnel) return "";
+      const base = funnel.baseline;
+      const cur = funnel.current;
+      const baseSlots = buildSlotStates(base);
+      const curSlots = buildSlotStates(cur);
+
+      const curNote = cur.missing_reason
+        ? `日志覆盖 ${(cur.log_coverage * 100).toFixed(0)}%`
+        : (cur.sold_out_windows && cur.sold_out_windows.length
+            ? `${cur.sold_out_windows[0].start}–${cur.sold_out_windows[0].end} 售罄`
+            : `${cur.available_minutes} 分钟全可售`);
+      const baseNote = `${base.available_minutes ?? "?"} 分钟全可售`;
+
+      return `<div class="timeline-box">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">可售区间对照（14:00–16:00，每格 15 分钟）</div>
+        <div class="timeline-row">
+          <div class="timeline-name">上周基准</div>
+          <div class="bar-track">${baseSlots.map(st => `<div class="slot ${st}"></div>`).join("")}</div>
+          <div class="timeline-note num">${esc(baseNote)}</div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-name">本周诊断</div>
+          <div class="bar-track">${curSlots.map(st => `<div class="slot ${st}"></div>`).join("")}</div>
+          <div class="timeline-note num" style="${cur.sold_out_windows && cur.sold_out_windows.length ? "color:var(--red);font-weight:600;" : ""}">${esc(curNote)}</div>
+        </div>
+        <div class="axis-row">
+          <div></div>
+          <div class="axis-ticks num"><span>14:00</span><span>14:30</span><span>15:00</span><span>15:30</span><span>16:00</span></div>
+          <div></div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch" style="background:#2D7A52;"></i>可售</span>
+          <span><i class="swatch" style="background:repeating-linear-gradient(-45deg,#DC2626,#DC2626 3px,#FEE2E2 3px,#FEE2E2 6px);border:1px solid #DC2626;"></i>已标售罄</span>
+          <span><i class="swatch" style="background:repeating-linear-gradient(45deg,#9CA3AF,#9CA3AF 3px,#F3F4F6 3px,#F3F4F6 6px);border:1px dashed #6B7280;"></i>日志缺失（未知）</span>
+        </div>
+      </div>`;
+    }
+
+    function renderBreakdownTable(breakdown) {
+      if (!breakdown) return "";
+      const rows = breakdown.channel_timeslot && breakdown.channel_timeslot.length
+        ? breakdown.channel_timeslot
+        : breakdown.product;
+      if (!rows || rows.length === 0) return "";
+      const isProduct = !breakdown.channel_timeslot || breakdown.channel_timeslot.length === 0;
+      return `<div style="margin-top:8px;">
+        <div class="section-label">${isProduct ? "全店商品销量拆解" : "外卖 / 堂食分时段销量拆解"}</div>
+        <table>
+          <thead><tr>
+            <th>${isProduct ? "商品" : "渠道与时段"}</th>
+            <th class="num">上周</th>
+            <th class="num">本周</th>
+            <th class="num">变化</th>
+          </tr></thead>
+          <tbody>
+            ${rows.map((r, idx) => {
+              const label = isProduct ? r.product : `${r.channel} ${r.timeslot}`;
+              const hi = idx === 0 && r.change < 0 ? "highlight-row" : "";
+              const diffStr = r.change == null ? "—" : (r.change > 0 ? `+${r.change}` : `${r.change}`);
+              return `<tr class="${hi}">
+                <td>${esc(label)}</td>
+                <td class="num">${r.cups_a ?? "—"}</td>
+                <td class="num">${r.cups_b ?? "—"}</td>
+                <td class="num">${esc(diffStr)}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>`;
+    }
+
+    function renderCouponTable(quotes) {
+      if (!quotes || quotes.length === 0) return "";
+      return `<div style="margin-top:12px;">
+        <div class="section-label">发券保本门槛对比（每杯都用券 · 商家承担）</div>
+        <table>
+          <thead><tr>
+            <th>方案</th>
+            <th class="num">每杯贡献</th>
+            <th class="num">追平需卖到</th>
+            <th class="num">比现状多卖</th>
+            <th class="num">3 天参考基线</th>
+          </tr></thead>
+          <tbody>
+            ${quotes.map((q, idx) => {
+              const p = q.params;
+              const r = q.result;
+              const isLatest = idx === quotes.length - 1 && quotes.length > 1;
+              return `<tr class="${isLatest ? "new-quote-row" : ""}">
+                <td>发 ${p.coupon_value} 元券${isLatest ? "（新重算）" : ""}</td>
+                <td class="num">${r.post_coupon_margin ?? "—"} 元</td>
+                <td class="num">${r.breakeven_cups ?? "不可行"} 杯</td>
+                <td class="num">${r.extra_cups_needed != null ? `${r.extra_cups_needed} 杯` : "—"}</td>
+                <td class="num">${r.trial_baseline_contribution ?? "—"} 元（实绩待记录）</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+        <div class="caveat">说明：此表仅回答「让利需要靠多少新增销量补平当前贡献」；发券后实际能带来多少新订单仍需三个可比下午实测验证。</div>
+      </div>`;
+    }
+
+    function renderActionCard() {
+      const s = app.state;
+      const box = $("actionCard");
+      if (!s) return;
+
+      const card = s.latest_card;
+      const funnel = s.latest_funnel;
+      const bd = s.latest_breakdown;
+      const quotes = s.coupon_comparisons || [];
+      const failed = s.failed_tool;
+
+      if (!card && (!bd || (!bd.product.length && !bd.channel_timeslot.length)) && !failed) {
+        box.innerHTML = `
+          <div class="card-header">
+            <h2 class="decision-title">等待店主提问</h2>
+            <span class="pill">就绪</span>
+          </div>
+          <div class="empty-state">
+            店主在左侧提出问题后，助手会先拆解全店与时段销量定位问题，再按「供给 → 流量 → 转化」顺序查证底层 15 分钟明细并生成可执行行动卡。
+            ${app.health && !app.health.live_available ? `<div style="margin-top:12px;"><button class="primary" onclick="enterReplayMode()">查看第二阶段真实模型回放</button></div>` : ""}
+          </div>`;
+        return;
+      }
+
+      let badge = `<span class="pill ok">证据已校验</span>`;
+      if (failed) badge = `<span class="pill err">查询中断</span>`;
+      else if (card && (card.action === "missing" || card.action === "unknown_cost")) badge = `<span class="pill warn">待补充信息</span>`;
+
+      const title = card ? card.title : "已定位主要销量波动，等待确认经营目标";
+
+      let errorHtml = "";
+      if (failed) {
+        errorHtml = `<div class="error-banner">
+          <div><strong>工具 ${esc(failed.name)} 调用超时（${esc(failed.status)}）</strong>：${esc(failed.error?.message || "")}；已保留先前查到的销量记录。</div>
+          ${app.mode === "live" ? `<button class="danger" onclick="sendChatMessage('请用刚才的范围重新查询。')">重试查询</button>` : ""}
+        </div>`;
+      }
+
+      let kpiHtml = "";
+      if (funnel) {
+        const b = funnel.baseline;
+        const c = funnel.current;
+        const promoEnd = (funnel.promotion_changes || []).find(p => p.change === "ended");
+        const promoText = promoEnd ? `${promoEnd.face_value} 元券 ${promoEnd.end_date} 到期` : "无变更";
+        kpiHtml = `<div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">外卖 14:00–16:00 销量</div>
+            <div class="kpi-value num">${b.cups_sold ?? "—"} → ${c.cups_sold ?? c.observed_cups ?? "—"} 杯</div>
+            <div class="kpi-sub">总访问 ${c.total_visits ?? c.observed_visits ?? "—"} 次</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">可售时长</div>
+            <div class="kpi-value num">${c.available_minutes != null ? `${b.available_minutes} → ${c.available_minutes} 分` : "未知"}</div>
+            <div class="kpi-sub">日志覆盖 ${Math.round((c.log_coverage ?? 0) * 100)}%</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">可售期间每百次访问</div>
+            <div class="kpi-value num">${c.conv_per_100_avail_visits != null ? `${b.conv_per_100_avail_visits} → ${c.conv_per_100_avail_visits} 杯` : "无法计算"}</div>
+            <div class="kpi-sub">不可售访问 ${c.unavailable_visits ?? "未知"} 次</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">活动记录</div>
+            <div class="kpi-value" style="font-size:15px;margin-top:6px;">${esc(promoText)}</div>
+            <div class="kpi-sub">本周生效活动 ${c.promotions.length} 项</div>
+          </div>
+        </div>`;
+      }
+
+      let sectionsHtml = "";
+      if (card) {
+        const nextSteps = (card.steps || []).filter(st => st.section === "下一步");
+        const reviewSteps = (card.steps || []).filter(st => st.section === "复查");
+        sectionsHtml = `
+          <div class="section-label">关键依据（点击编号跳转原始调用记录）</div>
+          <ul class="fact-list">
+            ${(card.facts || []).map(f => {
+              const ref = f.evidence_ref;
+              return `<li class="fact-item">
+                <span>${esc(f.text)}</span>
+                <button class="cite-btn" type="button" onclick="jumpToRecord(${ref.record_index})">#${ref.record_index} · ${esc(ref.tool)}</button>
+              </li>`;
+            }).join("")}
+          </ul>
+          ${nextSteps.length ? `<div class="section-label">下一步</div>
+            <ul class="step-list">${nextSteps.map(st => `<li class="step-item">${esc(st.text)}</li>`).join("")}</ul>` : ""}
+          ${reviewSteps.length ? `<div class="section-label">怎么判断有效（复查）</div>
+            <ul class="step-list">${reviewSteps.map(st => `<li class="step-item">${esc(st.text)}</li>`).join("")}</ul>` : ""}
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="card-header">
+          <h2 class="decision-title">${esc(title)}</h2>
+          ${badge}
+        </div>
+        ${errorHtml}
+        ${kpiHtml}
+        ${renderTimeline(funnel)}
+        ${renderCouponTable(quotes)}
+        ${sectionsHtml}
+        ${!funnel ? renderBreakdownTable(bd) : ""}
+      `;
+    }
+
+    function renderCompareCard() {
+      const s = app.state;
+      const box = $("compareCard");
+      if (!s || !s.previous_run) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      const prev = s.previous_run;
+      const curF = (s.latest_funnel || {}).current || {};
+      const curCard = s.latest_card || {};
+      const diff = s.diff_summary;
+      const diffNote = diff
+        ? `底层明细共变化 ${diff.total_buckets} 个 15 分钟桶：${diff.availability_changes} 个桶可售状态改变，${diff.sales_only_changes} 个桶销量重新分布。`
+        : "";
+      box.innerHTML = `
+        <div class="card-header" style="margin-bottom:6px;">
+          <strong style="font-size:15px;">与上次相比（数据变化导致判断改变）</strong>
+          <span class="pill ok">同一问题重跑</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);">${esc(diffNote)}</div>
+        <div class="compare-grid">
+          <div class="compare-box">
+            <div style="font-size:12px;color:var(--muted);">上次（样本 ${esc(prev.scenario)}）</div>
+            <div style="font-weight:700;margin:4px 0;">${esc(prev.title || "—")}</div>
+            <div class="num" style="font-size:12.5px;">销量 ${prev.cups_sold ?? "—"} 杯 · 可售 ${prev.available_minutes ?? "未知"} 分 · 可售转化 ${prev.conv_per_100_avail_visits ?? "未知"}</div>
+          </div>
+          <div class="compare-box" style="border-color:#9AC9B0;background:var(--primary-soft);">
+            <div style="font-size:12px;color:var(--primary);">本次（样本 ${esc(s.scenario)}）</div>
+            <div style="font-weight:700;margin:4px 0;">${esc(curCard.title || "—")}</div>
+            <div class="num" style="font-size:12.5px;">销量 ${curF.cups_sold ?? "—"} 杯 · 可售 ${curF.available_minutes ?? "未知"} 分 · 可售转化 ${curF.conv_per_100_avail_visits ?? "未知"}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEvidencePanel() {
+      const s = app.state;
+      const records = (s && s.records) || [];
+      $("evidenceTitle").textContent = `查看依据与真实调用记录（${records.length} 条工具/规则记录）`;
+      $("evidenceArrow").textContent = app.evidenceOpen ? "收起 ▴" : "展开 ▾";
+      const body = $("evidenceBody");
+      body.style.display = app.evidenceOpen ? "block" : "none";
+      if (!app.evidenceOpen) return;
+
+      if (records.length === 0) {
+        body.innerHTML = `<div class="empty-state">本轮尚未触发工具调用。</div>`;
+        return;
+      }
+      body.innerHTML = records.map((r, idx) => {
+        const cls = r.status === "success" ? "ok" : (r.status === "partial" ? "warn" : "err");
+        const flash = app.highlightIndex === idx ? "flash" : "";
+        return `<div class="record-item ${flash}" id="record-${idx}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>#${idx} · ${esc(r.name)} ${r.kind === "rule" ? "（固定规则）" : ""}</strong>
+            <span class="pill ${cls} num">${esc(r.status)} · ${r.elapsed_ms ?? 0} ms</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">调用参数：</div>
+          <pre class="json-box">${esc(JSON.stringify(r.params, null, 2))}</pre>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">${r.error ? "错误信息：" : "返回值："}</div>
+          <pre class="json-box">${esc(JSON.stringify(r.error || r.result, null, 2))}</pre>
+        </div>`;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderTopBar();
+      renderChat();
+      renderQuickReplies();
+      renderActionCard();
+      renderCompareCard();
+      renderEvidencePanel();
+    }
+
+    window.jumpToRecord = function(idx) {
+      app.evidenceOpen = true;
+      app.highlightIndex = idx;
+      renderEvidencePanel();
+      const el = document.getElementById(`record-${idx}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    async function sendChatMessage(text) {
+      const msg = (text ?? $("chatInput").value).trim();
+      if (!msg || app.busy || app.mode === "replay") return;
+      $("chatInput").value = "";
+      setBusy(true, "已发送问题，正在等待执行…");
+      try {
+        await readSse("/api/chat/stream", { message: msg }, handleStreamEvent);
+      } catch (err) {
+        setBusy(false);
+        alert(err.message);
+      }
+    }
+
+    async function loadState() {
+      const [state, health] = await Promise.all([
+        apiJson("/api/state"),
+        apiJson("/api/health").catch(() => null),
+      ]);
+      app.state = state;
+      app.health = health;
+      renderAll();
+    }
+
+    // Data modal
+    async function openDataModal() {
+      const res = await apiJson("/api/data/buckets");
+      app.modalBuckets = res;
+      renderDataModal();
+      $("dataModal").classList.add("open");
+    }
+
+    function renderDataModal() {
+      const d = app.modalBuckets;
+      if (!d) return;
+      $("modalLabelPill").textContent = `待分析快照：${d.working_label}`;
+      document.querySelectorAll(".sample-tabs button[data-sample]").forEach(b => {
+        b.classList.toggle("active-pill", b.dataset.sample === d.working_label);
+      });
+      const diff = d.working_diff;
+      $("modalDiffSummary").textContent = diff.total_buckets
+        ? `相对当前已分析快照已改动 ${diff.total_buckets} 个 15 分钟桶（${diff.availability_changes} 个可售状态变更，${diff.sales_only_changes} 个销量变更）。`
+        : "与当前已分析快照完全一致。可直接切换样本或手动修改下面任一 15 分钟桶。";
+
+      const tbody = $("bucketTbody");
+      tbody.innerHTML = d.current_buckets.map((b, i) => `
+        <tr>
+          <td class="num">${esc(b.date)}</td>
+          <td class="num">${esc(b.start)}</td>
+          <td class="num"><input id="cups-${i}" type="number" min="0" max="999" value="${b.cups}" style="width:66px;text-align:right;" /></td>
+          <td class="num"><input id="visits-${i}" type="number" min="0" max="9999" value="${b.visits}" style="width:74px;text-align:right;" /></td>
+          <td>
+            <select id="avail-${i}" onchange="onAvailSelect(${i})">
+              <option value="available" ${b.availability === "available" ? "selected" : ""}>available</option>
+              <option value="sold_out" ${b.availability === "sold_out" ? "selected" : ""}>sold_out</option>
+              <option value="unknown" ${b.availability === "unknown" ? "selected" : ""}>unknown</option>
+            </select>
+          </td>
+          <td><button type="button" onclick="saveBucketRow('${b.date}','${b.start}',${i})">应用</button></td>
+        </tr>
+      `).join("");
+    }
+
+    window.onAvailSelect = function(i) {
+      if ($(`avail-${i}`).value === "sold_out") {
+        $(`cups-${i}`).value = 0;
+      }
+    };
+
+    window.saveBucketRow = async function(date, start, i) {
+      const cups = Number($(`cups-${i}`).value);
+      const visits = Number($(`visits-${i}`).value);
+      const availability = $(`avail-${i}`).value;
+      try {
+        app.modalBuckets = await apiJson("/api/data/edit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date, start, cups, visits, availability }),
+        });
+        renderDataModal();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    // Replay mode
+    window.enterReplayMode = async function() {
+      try {
+        const list = await apiJson("/api/replay/cases");
+        app.replay.cases = list.cases;
+        const sel = $("replayCaseSelect");
+        sel.innerHTML = list.cases.map(c => `<option value="${esc(c.case)}:${c.repeat}">${esc(c.label)}（${c.passed ? "PASS" : "FAIL"}）</option>`).join("");
+        await loadReplayCase("main", 1);
+      } catch (err) {
+        alert("加载回放失败：" + err.message);
+      }
+    };
+
+    async function loadReplayCase(name, repeat) {
+      stopReplayAuto();
+      const data = await apiJson(`/api/replay/case?case=${encodeURIComponent(name)}&repeat=${repeat}`);
+      app.mode = "replay";
+      app.replay.data = data;
+      app.replay.stepIndex = 0;
+      applyReplayStep();
+    }
+
+    function applyReplayStep() {
+      const d = app.replay.data;
+      if (!d || !d.steps.length) return;
+      const idx = Math.max(0, Math.min(d.steps.length - 1, app.replay.stepIndex));
+      app.replay.stepIndex = idx;
+      app.state = d.steps[idx].state;
+      $("replayStepLabel").textContent = `步骤 ${idx + 1} / ${d.steps.length}`;
+      $("replayPrevBtn").disabled = idx === 0;
+      $("replayNextBtn").disabled = idx === d.steps.length - 1;
+      renderAll();
+    }
+
+    function stopReplayAuto() {
+      if (app.replay.timer) {
+        clearInterval(app.replay.timer);
+        app.replay.timer = null;
+        $("replayAutoBtn").textContent = "自动演示";
+      }
+    }
+
+    // Event wiring
+    $("chatForm").onsubmit = e => {
+      e.preventDefault();
+      sendChatMessage();
+    };
+    $("resetBtn").onclick = async () => {
+      if (app.busy || app.mode === "replay") return;
+      app.state = await apiJson("/api/session/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: app.state?.scenario || "A", timeout_once: false }),
+      });
+      app.highlightIndex = null;
+      renderAll();
+    };
+    $("faultBtn").onclick = async () => {
+      if (app.busy || app.mode === "replay") return;
+      const next = !app.state?.timeout_once;
+      app.state = await apiJson("/api/session/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: app.state?.scenario || "A", timeout_once: next }),
+      });
+      renderAll();
+    };
+    $("evidenceToggle").onclick = () => {
+      app.evidenceOpen = !app.evidenceOpen;
+      renderEvidencePanel();
+    };
+    $("dataBtn").onclick = openDataModal;
+    $("closeModalBtn").onclick = () => $("dataModal").classList.remove("open");
+    document.querySelectorAll(".sample-tabs button[data-sample]").forEach(btn => {
+      btn.onclick = async () => {
+        app.modalBuckets = await apiJson("/api/data/stage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scenario: btn.dataset.sample }),
+        });
+        renderDataModal();
+      };
+    });
+    $("maskMondayBtn").onclick = async () => {
+      app.modalBuckets = await apiJson("/api/data/edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mask_date: "2026-11-23" }),
+      });
+      renderDataModal();
+    };
+    $("loadNewSessionBtn").onclick = async () => {
+      const label = app.modalBuckets?.working_label;
+      if (!["A", "B", "C", "T2"].includes(label)) {
+        alert("自定义记录请使用「用同一个问题重新分析」。");
+        return;
+      }
+      $("dataModal").classList.remove("open");
+      app.state = await apiJson("/api/session/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: label, timeout_once: false }),
+      });
+      renderAll();
+    };
+    $("reanalyseBtn").onclick = async () => {
+      $("dataModal").classList.remove("open");
+      setBusy(true, "正在沿用原问题在新数据上重新分析…");
+      try {
+        await readSse("/api/reanalyse/stream", {
+          use_working_dataset: true,
+          timeout_once: Boolean(app.state?.timeout_once),
+        }, handleStreamEvent);
+      } catch (err) {
+        setBusy(false);
+        alert(err.message);
+      }
+    };
+    $("replayBtn").onclick = () => {
+      if (app.mode === "replay") {
+        stopReplayAuto();
+        app.mode = "live";
+        loadState();
+      } else {
+        enterReplayMode();
+      }
+    };
+    $("exitReplayBtn").onclick = () => {
+      stopReplayAuto();
+      app.mode = "live";
+      loadState();
+    };
+    $("replayCaseSelect").onchange = e => {
+      const [name, rep] = e.target.value.split(":");
+      loadReplayCase(name, Number(rep || 1));
+    };
+    $("replayPrevBtn").onclick = () => {
+      stopReplayAuto();
+      app.replay.stepIndex -= 1;
+      applyReplayStep();
+    };
+    $("replayNextBtn").onclick = () => {
+      stopReplayAuto();
+      app.replay.stepIndex += 1;
+      applyReplayStep();
+    };
+    $("replayAutoBtn").onclick = () => {
+      if (app.replay.timer) {
+        stopReplayAuto();
+        return;
+      }
+      $("replayAutoBtn").textContent = "暂停演示";
+      app.replay.timer = setInterval(() => {
+        if (app.replay.stepIndex >= app.replay.data.steps.length - 1) {
+          stopReplayAuto();
+          return;
+        }
+        app.replay.stepIndex += 1;
+        applyReplayStep();
+      }, 1500);
+    };
+
+    loadState();
+  </script>
+</body>
+</html>
