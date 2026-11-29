@@ -3,7 +3,7 @@
 import re
 import unicodedata
 from collections import defaultdict
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 
 _NUMBER = r"(?:(?<!\d)[+−-](?!\d{1,2}[:点时]|\d{4}[-/.年]))?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
@@ -22,6 +22,14 @@ _TOKENS = re.compile(
 _BARE_RANGE_HOUR = re.compile(r"\s*[-–—~至到]\s*(?:" + _PERIOD + r"\s*)?" + _CLOCK_WORD)
 _COVERAGE_CONTEXT = re.compile(r"(?:覆盖率?|coverage)\s*(?:为|有|达到|约|是|仅|=|:|\s)*$", re.I)
 _DECLINE_CONTEXT = re.compile(r"(?:少卖|减少|下降|下滑|降幅|降低|跌幅|跌|少了)\s*(?:了|约|为|达|:|\s)*$")
+_ESTIMATE_FIELDS = {"estimated_recoverable_cups", "estimated_recoverable_cups_per_day",
+                    "recoverable_cups_estimate"}
+_APPROX_BEFORE = re.compile(r"(?:大约|约为|约|大概|接近|近)\s*$")
+_CAUSE = re.compile(r"导致|造成|致使|带来|归因|归咎|归于|\b由于|由于|因为|所致|引起|使得|因此|"
+                   r"(?:售罄|缺货|断货|价格|涨价|转化|流量|供给|库存|优惠券|券到期)[^，,；;。！？]{0,8}"
+                   r"(?:损失|少卖|少了|占|带走|影响)")
+_CLAUSE_STOP = re.compile(r"[，,；;。！？!?\n]")
+_NEGATED_CAUSE = re.compile(r"(?:不能|不可|无法|尚难|难以|不(?:代表|等于|足以|宜|能))[^，,；;。！？]{0,18}$")
 _CN_DIGITS = {ch: n for n, ch in enumerate("零一二三四五六七八九")}
 _CN_DIGITS.update({"〇": 0, "两": 2})
 _CN_UNITS = {"十": 10, "百": 100, "千": 1000, "万": 10000, "亿": 100000000}
@@ -125,8 +133,10 @@ def _collect(value, field, facts):
     if "coverage" in field and isinstance(value, (dict, list, tuple)):
         return
     if isinstance(value, dict):
+        if field in _ESTIMATE_FIELDS and value.get("is_estimate") and value.get("value") is not None:
+            facts["estimated_cups"].add(_decimal(value["value"]))
         for key, item in value.items():
-            child = field if key == "value" and field.startswith("estimated_recoverable_cups") else str(key).lower()
+            child = field if key == "value" and field in _ESTIMATE_FIELDS else str(key).lower()
             _collect(item, child, facts)
         return
     if isinstance(value, (list, tuple)):
@@ -170,6 +180,22 @@ def _collect(value, field, facts):
             facts["has_per_100"].add(True)
 
 
+def _attributed_cups(text, start, end):
+    """Catch a numeric assignment to a cause; keep measured totals and rates usable."""
+    left = _CLAUSE_STOP.split(text[:start])
+    right = _CLAUSE_STOP.split(text[end:], maxsplit=1)[0]
+    clause = left[-1] + text[start:end] + right
+    if not right.lstrip().startswith("杯"):
+        return False
+    cause = _CAUSE.search(clause)
+    if cause:
+        return not _NEGATED_CAUSE.search(clause[:cause.start()])
+    # A causal subordinate clause can be separated from its count by a comma.
+    if len(left) > 1 and re.match(r"\s*(?:因为|由于)", left[-2]):
+        return bool(re.search(r"(?:少卖|少了|损失|减少|占)", left[-1]))
+    return False
+
+
 def verify_number_provenance(text, tool_records):
     """Return unmatched written claims, in first-seen order and without repeats.
 
@@ -180,6 +206,7 @@ def verify_number_provenance(text, tool_records):
     """
     facts = defaultdict(set)
     run_id = None
+    mixed = False
     for record in tool_records:
         if record.get("run_id") is not None:
             if run_id is not None and run_id != record["run_id"]:
@@ -187,7 +214,10 @@ def verify_number_provenance(text, tool_records):
             run_id = record["run_id"]
         _collect(record.get("params"), "", facts)
         if record.get("status") in ("success", "partial"):
-            _collect(record.get("result"), "", facts)
+            result = record.get("result")
+            if isinstance(result, dict) and "mixed_signals" in result:
+                mixed = result["mixed_signals"]
+            _collect(result, "", facts)
 
     text = _CN_QUANTITY.sub(_quantity_digits, _normalized(text))
     missing = []
@@ -210,10 +240,19 @@ def verify_number_provenance(text, tool_records):
             else:
                 candidates = facts["pct" if match.group("percent") else "number"]
             supported = number in candidates
+            if not supported and candidates is facts["cups"]:
+                after = text[match.end():].lstrip()
+                if _APPROX_BEFORE.search(before) or re.match(r"杯\s*左右", after):
+                    # Use the stated precision only for an explicitly qualified estimate.
+                    precision = Decimal(1).scaleb(number.as_tuple().exponent)
+                    supported = any(estimate.quantize(precision, rounding=ROUND_HALF_UP) == number
+                                    for estimate in facts["estimated_cups"])
             if number >= 0 and _DECLINE_CONTEXT.search(before):
                 supported = supported or -number in candidates
             if number == 100 and (before.endswith("/") or before.endswith("每")) and facts["has_per_100"]:
                 supported = True
+            if mixed and _attributed_cups(text, match.start(), match.end()):
+                supported = False
         if not supported and token not in missing:
             missing.append(token)
     return missing

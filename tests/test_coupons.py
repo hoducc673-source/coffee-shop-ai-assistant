@@ -34,7 +34,7 @@ class CouponTests(unittest.TestCase):
 
     def test_zero_and_money_precision(self):
         self.assertIsNone(coupon_breakeven(0, 10, 2, 0)["breakeven_conv_per_100"])
-        self.assertEqual(coupon_breakeven(0, 10, 2, 1000)["breakeven_cups"], 0)
+        self.assertIsNone(coupon_breakeven(0, 10, 2, 1000)["breakeven_cups"])
         self.assertIsNone(coupon_breakeven(150, 10, 2, 0)["breakeven_conv_per_100"])
         self.assertEqual(coupon_breakeven(2, 0.30, 0.10, 10)["breakeven_cups"], 3)
 

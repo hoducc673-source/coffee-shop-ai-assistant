@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from dataclasses import asdict
 from datetime import date, timedelta
+from .rules import DEFAULT_DECLINE_THRESHOLD, assess_funnel
 
 
 DIMENSIONS = ("product", "channel", "timeslot")
@@ -174,7 +175,8 @@ def _recoverable(current, baseline, sold_out, complete):
     return round(estimate, 6), _ratio(old_cups, old_visits, 100), None
 
 
-def funnel_and_supply(dataset, store, product, channel, period_a, period_b, time_window):
+def funnel_and_supply(dataset, store, product, channel, period_a, period_b, time_window,
+                     decline_threshold=DEFAULT_DECLINE_THRESHOLD):
     """Compute both sides using the same local weekday/time filter and full log coverage."""
     start, end = _bounds(time_window)
     days_a, days_b = _workdays(period_a), _workdays(period_b)
@@ -198,19 +200,36 @@ def funnel_and_supply(dataset, store, product, channel, period_a, period_b, time
     value, historical_rate, reason = _recoverable(current_rows, previous_rows, sold_out,
                                                  not (baseline["missing_reason"] or current["missing_reason"]))
     current["baseline_conv_in_sold_out_window"] = historical_rate
+    result = {"baseline": baseline, "current": current, "decline_threshold": decline_threshold}
+    mixed = assess_funnel(result)["mixed_signals"]
+    if mixed:
+        value, reason = None, "mixed_signals"
     evidence = {
         "is_estimate": True,
+        "attributable": reason is None and bool(sold_out),
+        "mixed_signals": mixed,
         "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
         "assumptions": ["恢复可售后购买率与对应历史时段相同", "仅估算该商品，未扣除跨商品替代"],
         "reason": reason,
     }
-    return {
-        "baseline": baseline,
-        "current": current,
+    # Only say a promotion ended when its recorded end predates the comparison.
+    # A promotion present on both sides might also end partway through the second period.
+    changes = []
+    for promo in baseline["promotions"] + [p for p in current["promotions"] if p not in baseline["promotions"]]:
+        if promo in baseline["promotions"] and promo["end_date"] < min(days_b):
+            changes.append({**promo, "change": "ended"})
+        elif min(days_b) <= promo["end_date"] <= max(days_b) and promo in current["promotions"]:
+            changes.append({**promo, "change": "ends_in_current_period"})
+        if promo not in baseline["promotions"] and promo in current["promotions"] and min(days_b) <= promo["start_date"]:
+            changes.append({**promo, "change": "started"})
+    result.update({
+        "promotion_changes": changes,
+        "mixed_signals": mixed,
         "estimated_recoverable_cups": {"value": value, **evidence},
         "estimated_recoverable_cups_per_day": {
             "value": round(value / len(days_b), 6) if value is not None else None,
             **evidence,
             "days": len(days_b),
         },
-    }
+    })
+    return result

@@ -5,8 +5,13 @@ from decimal import Decimal
 from .provenance import verify_number_provenance
 
 
-def assess_funnel(funnel, decline_threshold=0.10):
+DEFAULT_DECLINE_THRESHOLD = 0.10
+
+
+def assess_funnel(funnel, decline_threshold=None):
     """R1/R2/R4/R6。供给、访问与转化按固定顺序检查，逐项保留未知值。"""
+    if decline_threshold is None:
+        decline_threshold = funnel.get("decline_threshold", DEFAULT_DECLINE_THRESHOLD)
     threshold = Decimal(str(decline_threshold))
     if not threshold.is_finite() or not 0 < threshold <= 1:
         raise ValueError("decline_threshold 应在 (0, 1] 范围内")
@@ -28,7 +33,9 @@ def assess_funnel(funnel, decline_threshold=0.10):
         if status == "decline":
             anomalies.append(name)
         checks.append({"name": name, "metric": field, "baseline": previous, "current": current,
-                       "relative_change": float(change) if change is not None else None, "status": status})
+                       "relative_change": float(change) if change is not None else None,
+                       "relative_change_pct": float(change * 100) if change is not None else None,
+                       "status": status})
 
     if before["missing_reason"] or after["missing_reason"]:
         action = "request_missing_records"
@@ -42,9 +49,10 @@ def assess_funnel(funnel, decline_threshold=0.10):
         action = "review_comparability" if any(c["status"] in ("unknown", "no_positive_baseline")
                                                 for c in checks) else "monitor"
     # In a mixed case present the review order, without assigning lost sales to a cause.
-    return {"checks": checks, "anomalies": anomalies, "next_action": action,
+    return {"threshold_pct": float(threshold * 100), "checks": checks, "anomalies": anomalies,
+            "next_action": action,
             "mixed_signals": len(anomalies) > 1,
-            "recoverable_cups_estimate": (funnel["estimated_recoverable_cups"]
+            "recoverable_cups_estimate": (funnel.get("estimated_recoverable_cups")
                                          if action == "check_unavailable_reason" and anomalies == ["supply"]
                                          else None)}
 

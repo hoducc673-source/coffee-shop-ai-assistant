@@ -37,7 +37,7 @@ def coupon_breakeven(cups_now, margin_per_cup, coupon_value, visits, days=5, tri
         "trial_status": "pending", "assumptions": assumptions,
     }
     if margin_per_cup is None:
-        result["reason"] = "missing_margin"
+        result["reason"] = "no_current_sales" if cups_now == 0 else "missing_margin"
         return result
 
     # A loss-making item is a valid input. More discounted sales cannot fix its margin.
@@ -58,6 +58,9 @@ def coupon_breakeven(cups_now, margin_per_cup, coupon_value, visits, days=5, tri
         coupon_cost_if_flat=float(face * cups_now),
         trial_baseline_contribution=float(daily * trial_days),
     )
+    if cups_now == 0:
+        result.update(feasible=None, reason="no_current_sales")
+        return result
     if discounted_margin <= 0:
         result["reason"] = "nonpositive_post_coupon_margin"
         return result

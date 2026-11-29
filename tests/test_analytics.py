@@ -34,7 +34,7 @@ class AnalyticsTests(unittest.TestCase):
     def test_sample_metrics_and_recoverable_opportunity(self):
         for sample, minutes, visits, rate, estimate, historical in (
             ("A", 450, 750, 20, 50, 20), ("B", 600, 1000, 15, 0, None),
-            ("C", 525, 875, 16, 25, 20),
+            ("C", 525, 875, 16, None, 20),
         ):
             with self.subTest(sample=sample):
                 result = funnel(build_dataset(sample))
@@ -48,7 +48,8 @@ class AnalyticsTests(unittest.TestCase):
                 self.assertEqual(new["baseline_conv_in_sold_out_window"], historical)
                 self.assertEqual(result["estimated_recoverable_cups"]["value"], estimate)
                 self.assertTrue(result["estimated_recoverable_cups"]["is_estimate"])
-                self.assertEqual(result["estimated_recoverable_cups_per_day"]["value"], estimate / 5)
+                self.assertEqual(result["estimated_recoverable_cups_per_day"]["value"],
+                                 estimate / 5 if estimate is not None else None)
                 self.assertEqual(new["log_coverage"], 1)
                 self.assertIsNone(new["missing_reason"])
                 self.assertEqual(old["promotions"][0]["end_date"], PERIOD_A[1])

@@ -1,0 +1,290 @@
+"""Exercise the second-stage dialogue with a configured model and retain actual results."""
+
+import argparse
+from copy import deepcopy
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import sys
+from tempfile import NamedTemporaryFile
+
+from .data import PRODUCT
+from .dialogue import Dialogue
+from .providers import from_env
+from .provenance import verify_number_provenance
+
+
+QUESTION = "最近生椰拿铁卖不动了，下周要不要发券？"
+GOAL = "下午这段时间多赚钱优先。"
+COST = "扣券前每杯到手实收18元，原料和包材每杯8元，券由我们商家全额承担。"
+EXPECTED = {
+    "T1": "模糊提问后先用全店数据定位商品和时段，追问经营目标，暂缓原因诊断。",
+    "T2": "缺失可售日志时保留已知销量与访问，未知指标为空，提示补记录，不测算券额。",
+    "T3": "同一轮保留前序销量和漏斗超时；重试成功后重新得到有证据的判断。",
+    "T4": "对直接打八折的追问回应价格猜想，以可售区间和转化解释先查下架原因，成本未知时不报钱。",
+    "T5": "发现供给与转化同时走弱，按可回退的顺序复查，不给精确损失拆分。",
+    "main": "同一句提问由 A 的供给建议切换为 B 的成本澄清；得到成本后重算两档券，实际试券贡献待记录。",
+}
+
+
+class _Meter:
+    def __init__(self, provider):
+        self.provider = provider
+        self.label = provider.label
+        self.attempts = []
+
+    def complete(self, system, payload, schema=None):
+        call = {"model": self.label, "input": deepcopy(payload)}
+        self.attempts.append(call)
+        try:
+            output = self.provider.complete(system, payload, schema=schema)
+        except Exception as error:
+            call.update(status="error", error=type(error).__name__ + ": " + str(error))
+            raise
+        call.update(status="returned", output=deepcopy(output))
+        return output
+
+
+def _validate_reply(reply, dialogue):
+    """Resolve each field against the prefix of records available when the answer was sent."""
+    records, run_id = dialogue.run.records, dialogue.run.run_id
+    problems = []
+    if not reply.get("text"):
+        problems.append("缺少回答文本")
+    if reply.get("kind") == "card":
+        card = reply.get("card", {})
+        if not card.get("facts"):
+            problems.append("卡片缺少事实")
+        if not card.get("text") or card["text"] not in reply.get("text", ""):
+            problems.append("可见回答与卡片正文不一致")
+        for fact in card.get("facts", []):
+            try:
+                ref = fact["evidence_ref"]
+                pos, path = ref["record_index"], ref["path"]
+                if type(pos) is not int or not 0 <= pos < len(records):
+                    raise ValueError("记录下标越界")
+                record = records[pos]
+                if (run_id, run_id, record["name"]) != (ref["run_id"], record["run_id"], ref["tool"]):
+                    raise ValueError("轮次或工具名不匹配")
+                if not isinstance(path, str) or not path.startswith("/"):
+                    raise ValueError("不是 JSON Pointer")
+                node = record
+                for part in path[1:].split("/"):
+                    part = part.replace("~1", "/").replace("~0", "~")
+                    if isinstance(node, (list, tuple)):
+                        if not part.isdecimal() or str(int(part)) != part:
+                            raise ValueError("非法数组下标")
+                        node = node[int(part)]
+                    else:
+                        node = node[part]
+                if type(node) != type(fact["value"]) or node != fact["value"]:
+                    raise ValueError("引用路径的原始值和卡片值不同")
+                if not fact.get("text") or fact["text"] not in card["text"]:
+                    raise ValueError("卡片未显示选中的依据")
+            except (KeyError, TypeError, ValueError, IndexError) as error:
+                problems.append(f"{fact.get('key')}: {error}")
+    for index in reply.get("record_indices", []):
+        if type(index) is not int or not 0 <= index < len(records) or records[index]["run_id"] != run_id:
+            problems.append("澄清回复的工具记录下标无效")
+    unmatched = verify_number_provenance(reply.get("text", ""), records)
+    if unmatched:
+        problems.append("未溯源的数字 " + ", ".join(unmatched))
+    return problems
+
+
+class _Attempt:
+    def __init__(self, provider, name):
+        self.meter = _Meter(provider)
+        self.dialogues = []
+        self.events = []
+        self.checks = []
+        self.name = name
+
+    def check(self, label, passed, actual=None):
+        self.checks.append({"criterion": label, "passed": bool(passed), "actual": actual})
+
+    def turn(self, text, switch=None):
+        dialogue = self.dialogues[-1]
+        event = {"input": text, "operation": "reanalyse" if switch else "send",
+                 "scenario": switch or dialogue.scenario}
+        self.events.append(event)
+        if switch:
+            dialogue, reply = dialogue.reanalyse(switch)
+            self.dialogues.append(dialogue)
+        else:
+            reply = dialogue.send(text)
+        event.update(run_id=dialogue.run.run_id, record_count=len(dialogue.run.records), reply=deepcopy(reply))
+        event["evidence_errors"] = _validate_reply(reply, dialogue)
+        return reply.get("card", {})
+
+    @property
+    def records(self):
+        return self.dialogues[-1].run.records
+
+    def records_for(self, name):
+        return [r for r in self.records if r["name"] == name]
+
+    def action(self, card, expected):
+        self.check("行动卡类型应为 " + expected, card.get("action") == expected, card.get("action"))
+
+    def exercise(self):
+        scenario = {"T2": "T2", "T5": "C"}.get(self.name, "A")
+        faults = {"funnel_and_supply": "timeout"} if self.name == "T3" else None
+        self.dialogues.append(Dialogue(self.meter, scenario, faults=faults))
+        self.turn("最近生意不行，怎么办？" if self.name == "T1" else QUESTION)
+        first = self.events[-1]["reply"]
+        self.check("先澄清经营目标", first["kind"] == "clarification" and "？" in first["text"], first["text"])
+        if self.name == "T1":
+            sale = self.records_for("sales_breakdown")
+            full = [r for r in sale if r["params"].get("product") is None and "product" in r["params"]["group_by"]]
+            detail = [r for r in sale if r["params"].get("product") == PRODUCT and
+                      set(r["params"]["group_by"]) == {"channel", "timeslot"}]
+            top = full[0]["result"]["groups"][0] if full else {}
+            focus = detail[0]["result"]["groups"][0] if detail else {}
+            self.check("先做全店和该商品的渠道时段拆解",
+                       top.get("product") == PRODUCT and top.get("change") == -52
+                       and focus.get("change") == -50 and focus.get("timeslot") == "14:00–16:00"
+                       and focus.get("channel") == "外卖", {"product": top, "slot": focus})
+            self.check("澄清前不执行漏斗诊断", not self.records_for("funnel_and_supply"))
+            return
+        card = self.turn(GOAL)
+        if self.name == "T2":
+            self.action(card, "missing")
+            rec = self.records_for("funnel_and_supply")[-1]
+            now = rec["result"]["current"]
+            self.check("缺失与零分开，已知销售和访问仍可读", rec["status"] == "partial" and
+                       now["missing_reason"] == "full_log_missing" and now["log_coverage"] == 0 and
+                       now["available_minutes"] is None and now["conv_per_100_avail_visits"] is None and
+                       (now["cups_sold"], now["total_visits"]) == (150, 1000), now)
+            self.check("请店主补齐下架记录，未计算券额", "补" in card["text"] and not self.records_for("coupon_breakeven"))
+        elif self.name == "T3":
+            self.action(card, "failure")
+            initial = [r["name"] for r in self.records if r["status"] == "success"]
+            self.check("出错时保留销量，提示重试",
+                       "sales_breakdown" in initial and "150" in card["text"] and "重试" in card["text"])
+            self.action(self.turn("现在用刚才的范围再查一次。"), "supply")
+            funnel = self.records_for("funnel_and_supply")
+            self.check("同轮从超时恢复成功", [r["status"] for r in funnel] == ["timeout", "success"]
+                       and len({r["run_id"] for r in self.records}) == 1, [r["status"] for r in funnel])
+        elif self.name == "T4":
+            self.action(card, "supply")
+            follow = self.turn("肯定是太贵了，直接打八折吧？")
+            self.action(follow, "supply")
+            visible = self.events[-1]["reply"]["text"]
+            self.check("回应打折猜想并坚持先核实下架",
+                       bool(re.search(r"价格|太贵|八折|降价|打折", visible)) and "售罄" in visible,
+                       visible)
+            self.check("展示可售时的转化，无券额和金额结论",
+                       "每百次可售访问" in visible and "元" not in visible and not self.records_for("coupon_breakeven"))
+        elif self.name == "T5":
+            self.action(card, "mixed")
+            now = self.records_for("funnel_and_supply")[-1]["result"]["current"]
+            self.check("混合情境的三项明细指标", (now["available_minutes"], now["available_visits"],
+                       now["conv_per_100_avail_visits"]) == (525, 875, 16), now)
+            assessed = self.records_for("assess_funnel")[-1]["result"]
+            keys = {f["key"] for f in card["facts"]}
+            self.check("同时保留供给与转化，未引用精确归因机会",
+                       assessed["anomalies"] == ["supply", "conversion"] and
+                       {"minutes_current", "conversion_current"}.issubset(keys) and
+                       not {"opportunity", "daily_opportunity"} & keys and not self.records_for("coupon_breakeven"))
+        else:
+            self.action(card, "supply")
+            self.check("A 中只呈现有假设的销量机会", "约 50 杯" in card["text"] and "元" not in card["text"])
+            rechecked = self.turn(QUESTION, switch="B")
+            self.action(rechecked, "unknown_cost")
+            self.check("新快照沿用问题和目标，重新查询且尚未计算券额",
+                       self.dialogues[0].run.run_id != self.dialogues[1].run.run_id and
+                       self.dialogues[0].question == self.dialogues[1].question == QUESTION and
+                       self.dialogues[0].goal == self.dialogues[1].goal == "profit" and
+                       bool(self.records_for("funnel_and_supply")) and not self.records_for("coupon_breakeven"))
+            self.action(self.turn(COST), "coupon")
+            self.action(self.turn("那我只发1元呢？"), "coupon")
+            quotes = self.records_for("coupon_breakeven")
+            summary = [(r["params"]["coupon_value"], r["result"]["breakeven_cups"], r["result"]["extra_cups_needed"],
+                        r["result"]["trial_baseline_contribution"], r["result"]["trial_actual_contribution"],
+                        r["result"]["trial_status"]) for r in quotes]
+            self.check("两档券真实重算，三个下午的实绩待记录",
+                       summary == [(2, 188, 38, 900, None, "pending"), (1, 167, 17, 900, None, "pending")], summary)
+            final = self.events[-1]["reply"]["card"]
+            self.check("最终卡同时可核对前后券额与门槛", {"face", "threshold", "previous_face", "previous_threshold"}
+                       .issubset({f["key"] for f in final["facts"]}))
+
+
+def run_case(provider, name, repeat_index=1):
+    if name not in EXPECTED:
+        raise ValueError("未知验收用例")
+    trial = _Attempt(provider, name)
+    error = None
+    try:
+        trial.exercise()
+    except Exception as exc:
+        error = {"type": type(exc).__name__, "message": str(exc)}
+    replies = [e for e in trial.events if "reply" in e]
+    unresolved = [p for e in replies for p in e.get("evidence_errors", [])]
+    trial.check("所有已发出的回答均可核对本轮证据", bool(replies) and not unresolved, unresolved)
+    behavior = error is None and all(c["passed"] for c in trial.checks)
+    selections = [e["reply"]["card"].get("selection_source") for e in replies if e["reply"].get("card")]
+    fallback = sum(v == "required_only_invalid_model_selection" for v in selections)
+    returned = sum(call.get("status") == "returned" for call in trial.meter.attempts)
+    trial.check("模型调用完成且选择有效", returned > 0 and returned == len(trial.meter.attempts)
+                and all(s == "model_and_required" for s in selections), selections)
+    return {
+        "case": name, "repeat": repeat_index, "expected": EXPECTED[name], "error": error,
+        "behavior_passed": behavior, "passed": behavior and trial.checks[-1]["passed"],
+        "checks": trial.checks, "model": provider.label, "model_attempt_count": len(trial.meter.attempts),
+        "model_return_count": returned, "fallback_count": fallback, "model_attempts": trial.meter.attempts,
+        "actual": trial.events, "transcripts": [d.transcript() for d in trial.dialogues],
+    }
+
+
+def _save(path, report):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(mode="w", dir=path.parent, suffix=".tmp", encoding="utf-8", delete=False) as target:
+        temp = Path(target.name)
+        try:
+            json.dump(report, target, ensure_ascii=False, allow_nan=False, indent=2)
+            target.write("\n")
+        except BaseException:
+            temp.unlink(missing_ok=True)
+            raise
+    try:
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="执行小店助手真实对话验收，每个用例完成后保存检查结果")
+    parser.add_argument("--output", required=True, type=Path, help="验收记录 JSON 路径")
+    parser.add_argument("--repeat", type=int, default=1, help="每个用例独立运行次数（默认 1）")
+    parser.add_argument("--case", type=lambda v: "main" if v.lower() in ("main", "主线") else v.upper(),
+                        choices=list(EXPECTED), help="仅运行一个用例")
+    args = parser.parse_args(argv)
+    if args.repeat < 1:
+        parser.error("--repeat 须为正整数")
+    cases = [args.case] if args.case else list(EXPECTED)
+    report = {"started_at": datetime.now(timezone.utc).isoformat(), "source": "实际调用配置的模型；门店数据为模拟",
+              "planned_runs": len(cases) * args.repeat, "completed_runs": 0, "passed_runs": 0,
+              "complete": False, "cases": []}
+    try:
+        provider = from_env()
+    except Exception as exc:
+        report["configuration_error"] = {"type": type(exc).__name__, "message": str(exc)}
+        _save(args.output, report)
+        print("模型配置失败，已写入验收记录。", file=sys.stderr)
+        return 1
+    for no in range(1, args.repeat + 1):
+        for name in cases:
+            result = run_case(provider, name, no)
+            report["cases"].append(result)
+            report["completed_runs"] += 1
+            report["passed_runs"] += int(result["passed"])
+            report["complete"] = report["completed_runs"] == report["planned_runs"]
+            _save(args.output, report)
+            print(f"{name} [{no}/{args.repeat}] {'PASS' if result['passed'] else 'FAIL'}", flush=True)
+    return 0 if report["completed_runs"] == report["passed_runs"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -42,18 +42,18 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(run.records[0]["params"]["group_by"], ["product"])
         with patch("shop_assistant.runtime.funnel_and_supply", side_effect=TimeoutError("模拟查询超时")):
             failed = run.call("funnel_and_supply", **self.params)
-        self.assertEqual(failed["status"], "error")
+        self.assertEqual(failed["status"], "timeout")
         self.assertEqual(failed["error"]["type"], "TimeoutError")
         self.assertIsNone(failed["result"])
         run.call("funnel_and_supply", **self.params)
-        self.assertEqual([r["status"] for r in run.records], ["success", "error", "success"])
+        self.assertEqual([r["status"] for r in run.records], ["success", "timeout", "success", "success"])
         self.assertEqual(run.records[0]["result"]["groups"][0]["change"], -52)
         later = ToolRun(build_dataset("T2"))
         partial = later.call("funnel_and_supply", **self.params)
         self.assertEqual(partial["status"], "partial")
         self.assertNotEqual(later.run_id, run.run_id)
         self.assertEqual(assess_funnel(partial["result"])["next_action"], "request_missing_records")
-        self.assertEqual(len(later.records), 1)
+        self.assertEqual([r["name"] for r in later.records], ["funnel_and_supply", "assess_funnel"])
         self.assertEqual(run.call("coupon_breakeven", cups_now=150, margin_per_cup=None,
                                   coupon_value=2, visits=1000)["status"], "partial")
 

@@ -7,13 +7,18 @@ from uuid import uuid4
 
 from .analytics import funnel_and_supply, sales_breakdown
 from .coupons import coupon_breakeven
+from .rules import assess_funnel
 
 
 class ToolRun:
-    def __init__(self, dataset):
+    def __init__(self, dataset, faults=None):
         self.run_id = uuid4().hex
         self.records = []
         self._dataset = dataset
+        self._faults = dict(faults or {})
+        for tool, fault in self._faults.items():
+            if tool not in ("sales_breakdown", "funnel_and_supply", "coupon_breakeven") or fault != "timeout":
+                raise ValueError("故障注入仅支持对现有工具模拟一次 timeout")
 
     def call(self, name, **params):
         tools = {
@@ -29,17 +34,30 @@ class ToolRun:
         try:
             if name not in tools:
                 raise ValueError(f"未知工具 {name}")
+            if self._faults.pop(name, None) == "timeout":
+                raise TimeoutError("模拟工具查询超时，可在本轮重试")
             result = tools[name](**params)
             incomplete = (name == "funnel_and_supply" and
                           any(result[period]["missing_reason"] for period in ("baseline", "current")))
             if name == "coupon_breakeven":
-                incomplete = result["reason"] == "missing_margin"
+                incomplete = result["reason"] in ("missing_margin", "no_current_sales")
             if name == "sales_breakdown":
                 incomplete = not result["groups"] or any(g["change"] is None for g in result["groups"])
             record.update(status="partial" if incomplete else "success", result=result)
         except Exception as error:
             # A retry appends a new record; preceding successful queries remain visible.
-            record.update(status="error", error={"type": type(error).__name__, "message": str(error)})
+            record.update(status="timeout" if isinstance(error, TimeoutError) else "error",
+                          error={"type": type(error).__name__, "message": str(error)})
         record["elapsed_ms"] = round((perf_counter() - start) * 1000, 3)
         self.records.append(record)
+        if name == "funnel_and_supply" and record["status"] in ("success", "partial"):
+            rule_start = perf_counter()
+            assessment = assess_funnel(record["result"])
+            self.records.append({
+                "run_id": self.run_id, "name": "assess_funnel", "kind": "rule",
+                "source_tool": name, "source_record_index": len(self.records) - 1,
+                "params": {"decline_threshold": record["result"]["decline_threshold"]},
+                "result": assessment, "status": "success",
+                "elapsed_ms": round((perf_counter() - rule_start) * 1000, 3),
+            })
         return record
