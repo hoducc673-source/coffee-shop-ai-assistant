@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import threading
 import time
 from urllib.error import URLError
@@ -229,8 +230,9 @@ def _focus_buckets(dataset):
 
 
 class _Session:
-    def __init__(self, session_id, provider, scenario="A", timeout_once=False):
+    def __init__(self, session_id, provider, scenario="A", timeout_once=False, owner_id="default"):
         self.session_id = session_id
+        self.owner_id = owner_id
         self.scenario = scenario
         self.timeout_once = bool(timeout_once)
         self.dataset = build_dataset(scenario)
@@ -294,48 +296,53 @@ class DemoController:
             q.append(now)
         return None
 
-    def _get_session(self, session_id="default"):
+    def _get_session(self, session_id="default", *, owner_id="default"):
+        key = (owner_id, session_id)
         with self._sessions_lock:
-            session = self._sessions.get(session_id)
+            session = self._sessions.get(key)
             if session is None:
                 provider = self._provider_factory()
-                session = _Session(session_id, provider, "A", False)
-                self._sessions[session_id] = session
+                session = _Session(session_id, provider, "A", False, owner_id=owner_id)
+                self._sessions[key] = session
             return session
 
-    def list_sessions(self, active_id="default"):
+    def list_sessions(self, active_id="default", *, owner_id="default"):
         with self._sessions_lock:
-            items = [s.summary(active_id) for s in self._sessions.values()]
+            items = [s.summary(active_id) for s in self._sessions.values() if s.owner_id == owner_id]
         items.sort(key=lambda item: item["updated_at"], reverse=True)
         return items
 
-    def create_session(self, *, scenario="A", timeout_once=False):
+    def create_session(self, *, scenario="A", timeout_once=False, owner_id="default"):
         if scenario not in ("A", "B", "C", "T2"):
             raise ValueError("情境仅支持 A、B、C 或 T2")
         sid = "s_" + uuid4().hex[:8]
         provider = self._provider_factory()
-        session = _Session(sid, provider, scenario, timeout_once)
+        session = _Session(sid, provider, scenario, timeout_once, owner_id=owner_id)
         with self._sessions_lock:
-            self._sessions[sid] = session
-        return self.get_state(sid)
+            self._sessions[(owner_id, sid)] = session
+        return self.get_state(sid, owner_id=owner_id)
 
-    def delete_session(self, session_id):
+    def delete_session(self, session_id, *, owner_id="default"):
         with self._sessions_lock:
-            self._sessions.pop(session_id, None)
-            remaining = sorted(self._sessions.values(), key=lambda s: s.updated_at, reverse=True)
+            self._sessions.pop((owner_id, session_id), None)
+            remaining = sorted(
+                (s for s in self._sessions.values() if s.owner_id == owner_id),
+                key=lambda s: s.updated_at,
+                reverse=True,
+            )
             next_id = remaining[0].session_id if remaining else None
         if next_id is None:
-            return self.create_session()
-        return self.get_state(next_id)
+            return self.create_session(owner_id=owner_id)
+        return self.get_state(next_id, owner_id=owner_id)
 
-    def reset_session(self, session_id="default", *, scenario="A", timeout_once=False):
+    def reset_session(self, session_id="default", *, scenario="A", timeout_once=False, owner_id="default"):
         if scenario not in ("A", "B", "C", "T2"):
             raise ValueError("情境仅支持 A、B、C 或 T2")
         provider = self._provider_factory()
-        new_session = _Session(session_id, provider, scenario, timeout_once)
+        new_session = _Session(session_id, provider, scenario, timeout_once, owner_id=owner_id)
         with self._sessions_lock:
-            self._sessions[session_id] = new_session
-        return self.get_state(session_id)
+            self._sessions[(owner_id, session_id)] = new_session
+        return self.get_state(session_id, owner_id=owner_id)
 
     def _state_payload(self, session):
         d = session.agent
@@ -343,7 +350,7 @@ class DemoController:
         return {
             "mode": "live",
             "session_id": session.session_id,
-            "sessions": self.list_sessions(session.session_id),
+            "sessions": self.list_sessions(session.session_id, owner_id=session.owner_id),
             "source_label": f"实时对话 · {d.provider.label}",
             "store": STORE,
             "product": PRODUCT,
@@ -366,13 +373,13 @@ class DemoController:
             "diff_summary": deepcopy(session.diff_summary),
         }
 
-    def get_state(self, session_id="default"):
-        session = self._get_session(session_id)
+    def get_state(self, session_id="default", *, owner_id="default"):
+        session = self._get_session(session_id, owner_id=owner_id)
         with session.lock:
             return self._state_payload(session)
 
-    def stream_chat(self, session_id="default", message="", *, client_key="local"):
-        session = self._get_session(session_id)
+    def stream_chat(self, session_id="default", message="", *, client_key="local", owner_id="default"):
+        session = self._get_session(session_id, owner_id=owner_id)
         if len(message or "") > MAX_MESSAGE_CHARS:
             with session.lock:
                 yield {"type": "error", "message": f"单次提问请控制在 {MAX_MESSAGE_CHARS} 字以内。", "state": self._state_payload(session)}
@@ -414,8 +421,8 @@ class DemoController:
                 break
             yield item
 
-    def stream_reanalyse(self, session_id="default", *, scenario=None, use_working_dataset=False, timeout_once=False, client_key="local"):
-        session = self._get_session(session_id)
+    def stream_reanalyse(self, session_id="default", *, scenario=None, use_working_dataset=False, timeout_once=False, client_key="local", owner_id="default"):
+        session = self._get_session(session_id, owner_id=owner_id)
         rate_msg = self._check_rate_limit(client_key)
         if rate_msg:
             with session.lock:
@@ -486,8 +493,8 @@ class DemoController:
                 break
             yield item
 
-    def get_buckets(self, session_id="default", compare_scenario=None):
-        session = self._get_session(session_id)
+    def get_buckets(self, session_id="default", compare_scenario=None, *, owner_id="default"):
+        session = self._get_session(session_id, owner_id=owner_id)
         with session.lock:
             baseline, current = _focus_buckets(session.working_dataset)
             working_diff = _summarize_diff(diff_snapshots(session.dataset, session.working_dataset))
@@ -505,17 +512,17 @@ class DemoController:
                 "compare_diff": compare_diff,
             }
 
-    def stage_scenario(self, session_id="default", scenario="B"):
+    def stage_scenario(self, session_id="default", scenario="B", *, owner_id="default"):
         if scenario not in ("A", "B", "C", "T2"):
             raise ValueError("情境仅支持 A、B、C 或 T2")
-        session = self._get_session(session_id)
+        session = self._get_session(session_id, owner_id=owner_id)
         with session.lock:
             session.working_dataset = build_dataset(scenario)
             session.working_label = scenario
-        return self.get_buckets(session_id, compare_scenario=scenario)
+        return self.get_buckets(session_id, compare_scenario=scenario, owner_id=owner_id)
 
-    def edit_current_bucket(self, session_id="default", *, date, start, cups=None, visits=None, availability=None):
-        session = self._get_session(session_id)
+    def edit_current_bucket(self, session_id="default", *, date, start, cups=None, visits=None, availability=None, owner_id="default"):
+        session = self._get_session(session_id, owner_id=owner_id)
         with session.lock:
             updated = edit_bucket(
                 session.working_dataset, date=date, start=start,
@@ -523,15 +530,15 @@ class DemoController:
             )
             session.working_dataset = updated
             session.working_label = "自定义记录"
-        return self.get_buckets(session_id)
+        return self.get_buckets(session_id, owner_id=owner_id)
 
-    def mask_day_coverage(self, session_id="default", *, date=PERIOD_B[0]):
-        session = self._get_session(session_id)
+    def mask_day_coverage(self, session_id="default", *, date=PERIOD_B[0], owner_id="default"):
+        session = self._get_session(session_id, owner_id=owner_id)
         with session.lock:
             updated = remove_coverage(session.working_dataset, period=(date, date), time_window=AFTERNOON)
             session.working_dataset = updated
             session.working_label = "自定义记录"
-        return self.get_buckets(session_id)
+        return self.get_buckets(session_id, owner_id=owner_id)
 
     def check_health(self):
         try:
@@ -724,6 +731,11 @@ def make_handler(controller):
                 return fwd.split(",")[0].strip() or "local"
             return self.client_address[0] if self.client_address else "local"
 
+        def _visitor_id(self):
+            raw = (self.headers.get("X-Visitor-Id") or "").strip()
+            cleaned = re.sub(r"[^A-Za-z0-9_-]", "", raw)[:64]
+            return cleaned or "default"
+
         def _send_bytes(self, status, content_type, data):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
@@ -749,6 +761,7 @@ def make_handler(controller):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
+            self.send_header("X-Accel-Buffering", "no")
             self.send_header("Connection", "close")
             self.end_headers()
             for item in events:
@@ -760,6 +773,7 @@ def make_handler(controller):
             parsed = urlsplit(self.path)
             qs = parse_qs(parsed.query)
             sid = qs.get("session_id", ["default"])[0]
+            owner_id = self._visitor_id()
             try:
                 if parsed.path in ("/", "/index.html"):
                     html = STATIC_INDEX.read_bytes()
@@ -767,10 +781,10 @@ def make_handler(controller):
                 elif parsed.path == "/api/health":
                     self._send_json(HTTPStatus.OK, controller.check_health())
                 elif parsed.path == "/api/state":
-                    self._send_json(HTTPStatus.OK, controller.get_state(sid))
+                    self._send_json(HTTPStatus.OK, controller.get_state(sid, owner_id=owner_id))
                 elif parsed.path == "/api/data/buckets":
                     compare = qs.get("compare", [None])[0]
-                    self._send_json(HTTPStatus.OK, controller.get_buckets(sid, compare_scenario=compare))
+                    self._send_json(HTTPStatus.OK, controller.get_buckets(sid, compare_scenario=compare, owner_id=owner_id))
                 elif parsed.path == "/api/replay/cases":
                     self._send_json(HTTPStatus.OK, controller.list_replay_cases())
                 elif parsed.path == "/api/replay/case":
@@ -788,24 +802,27 @@ def make_handler(controller):
                 body = self._read_json()
                 sid = body.get("session_id") or "default"
                 client_key = self._client_key()
+                owner_id = self._visitor_id()
                 if parsed.path == "/api/sessions":
                     state = controller.create_session(
                         scenario=body.get("scenario", "A"),
                         timeout_once=bool(body.get("timeout_once", False)),
+                        owner_id=owner_id,
                     )
                     self._send_json(HTTPStatus.OK, state)
                 elif parsed.path == "/api/sessions/delete":
-                    state = controller.delete_session(sid)
+                    state = controller.delete_session(sid, owner_id=owner_id)
                     self._send_json(HTTPStatus.OK, state)
                 elif parsed.path == "/api/session/reset":
                     state = controller.reset_session(
                         sid,
                         scenario=body.get("scenario", "A"),
                         timeout_once=bool(body.get("timeout_once", False)),
+                        owner_id=owner_id,
                     )
                     self._send_json(HTTPStatus.OK, state)
                 elif parsed.path == "/api/chat/stream":
-                    self._send_sse(controller.stream_chat(sid, str(body.get("message", "")), client_key=client_key))
+                    self._send_sse(controller.stream_chat(sid, str(body.get("message", "")), client_key=client_key, owner_id=owner_id))
                 elif parsed.path == "/api/reanalyse/stream":
                     self._send_sse(controller.stream_reanalyse(
                         sid,
@@ -813,13 +830,14 @@ def make_handler(controller):
                         use_working_dataset=bool(body.get("use_working_dataset", False)),
                         timeout_once=bool(body.get("timeout_once", False)),
                         client_key=client_key,
+                        owner_id=owner_id,
                     ))
                 elif parsed.path == "/api/data/stage":
-                    res = controller.stage_scenario(sid, scenario=body.get("scenario", "B"))
+                    res = controller.stage_scenario(sid, scenario=body.get("scenario", "B"), owner_id=owner_id)
                     self._send_json(HTTPStatus.OK, res)
                 elif parsed.path == "/api/data/edit":
                     if body.get("mask_date"):
-                        res = controller.mask_day_coverage(sid, date=body["mask_date"])
+                        res = controller.mask_day_coverage(sid, date=body["mask_date"], owner_id=owner_id)
                     else:
                         res = controller.edit_current_bucket(
                             sid,
@@ -828,6 +846,7 @@ def make_handler(controller):
                             cups=body.get("cups"),
                             visits=body.get("visits"),
                             availability=body.get("availability"),
+                            owner_id=owner_id,
                         )
                     self._send_json(HTTPStatus.OK, res)
                 else:

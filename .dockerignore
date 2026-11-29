@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.env.local
+.DS_Store
+.demo_sessions.json
+__pycache__/
+*.py[cod]
+dist/
+过程留档/

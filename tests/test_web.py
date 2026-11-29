@@ -252,9 +252,58 @@ class WebControllerTests(unittest.TestCase):
 
         head, sse_body = invoke("POST", "/api/chat/stream", {"message": "冰美式这周卖得怎么样？"})
         self.assertIn("text/event-stream", head)
+        self.assertIn("X-Accel-Buffering: no", head)
         events = [json.loads(line[6:]) for line in sse_body.splitlines() if line.startswith("data: ")]
         self.assertEqual(events[-1]["type"], "done")
         self.assertIn("518", events[-1]["state"]["turns"][0]["assistant"]["text"])
+
+    def test_public_deployment_visitor_isolation_and_sse_no_buffering(self):
+        handler_cls = make_handler(self.ctrl)
+
+        def invoke(method, path, body=None, visitor_id=None):
+            raw_body = json.dumps(body).encode("utf-8") if body is not None else b""
+            req_lines = [f"{method} {path} HTTP/1.1", "Host: localhost"]
+            if visitor_id:
+                req_lines.append(f"X-Visitor-Id: {visitor_id}")
+            if body is not None:
+                req_lines.append("Content-Type: application/json")
+                req_lines.append(f"Content-Length: {len(raw_body)}")
+            raw_req = ("\r\n".join(req_lines) + "\r\n\r\n").encode("utf-8") + raw_body
+            out = io.BytesIO()
+
+            class _FakeSock:
+                def makefile(self, mode, *args, **kwargs):
+                    return io.BytesIO(raw_req) if "r" in mode else out
+
+                def sendall(self, data):
+                    out.write(data)
+
+            handler_cls(_FakeSock(), ("127.0.0.1", 0), None)
+            raw_resp = out.getvalue().decode("utf-8")
+            head, resp_body = raw_resp.split("\r\n\r\n", 1)
+            return head, resp_body
+
+        head, sse_body = invoke(
+            "POST",
+            "/api/chat/stream",
+            {"session_id": "s_a", "message": "冰美式这周卖得怎么样？"},
+            visitor_id="v_judge_1",
+        )
+        self.assertIn("X-Accel-Buffering: no", head)
+        self.assertIn("518", sse_body)
+
+        _, state_v1 = invoke("GET", "/api/state?session_id=s_a", visitor_id="v_judge_1")
+        parsed_v1 = json.loads(state_v1)
+        self.assertEqual(len(parsed_v1["turns"]), 1)
+        self.assertEqual([s["id"] for s in parsed_v1["sessions"]], ["s_a"])
+
+        _, state_v2 = invoke("GET", "/api/state?session_id=s_other", visitor_id="v_judge_2")
+        parsed_v2 = json.loads(state_v2)
+        self.assertEqual(parsed_v2["turns"], [])
+        self.assertEqual([s["id"] for s in parsed_v2["sessions"]], ["s_other"])
+
+        _, state_v2_same_sid = invoke("GET", "/api/state?session_id=s_a", visitor_id="v_judge_2")
+        self.assertEqual(json.loads(state_v2_same_sid)["turns"], [])
 
     def test_http_server_loopback(self):
         try:

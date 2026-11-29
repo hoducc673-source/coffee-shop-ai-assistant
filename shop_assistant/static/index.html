@@ -876,9 +876,22 @@
   </div>
 
   <script>
+    function makeClientId(prefix) {
+      return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    }
+    function getOrCreateStorageId(key, prefix) {
+      let val = (localStorage.getItem(key) || "").trim();
+      if (!val || val === "default") {
+        val = makeClientId(prefix);
+        localStorage.setItem(key, val);
+      }
+      return val;
+    }
+
     const app = {
       mode: "live",
-      sessionId: localStorage.getItem("shop_session_id") || "default",
+      visitorId: getOrCreateStorageId("shop_visitor_id", "v"),
+      sessionId: getOrCreateStorageId("shop_session_id", "s"),
       state: null,
       buckets: null,
       health: null,
@@ -968,8 +981,9 @@
       return out.join("");
     }
 
-    async function apiJson(url, opts) {
-      const res = await fetch(url, opts);
+    async function apiJson(url, opts = {}) {
+      const headers = Object.assign({ "X-Visitor-Id": app.visitorId }, opts.headers || {});
+      const res = await fetch(url, Object.assign({}, opts, { headers }));
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "请求失败");
       return data;
@@ -978,7 +992,10 @@
     async function readSse(url, body, onEvent) {
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Visitor-Id": app.visitorId,
+        },
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error((await res.text()) || "请求失败");
