@@ -165,11 +165,12 @@ class ChatProvider:
             body = {
                 "model": self.model,
                 "messages": messages,
-                "temperature": 0.2,
+                "temperature": 0.0,
             }
             if tools:
                 body["tools"] = tools
                 body["tool_choice"] = "auto"
+                body["parallel_tool_calls"] = False
 
         reply = self._post_json(path, body)
         try:
@@ -194,7 +195,7 @@ class ChatProvider:
                 name = fn["name"]
                 raw_args = fn.get("arguments")
                 if isinstance(raw_args, str):
-                    args = json.loads(raw_args or "{}", parse_constant=_reject_constant)
+                    args = json.loads(raw_args.strip() or "{}", parse_constant=_reject_constant)
                 elif isinstance(raw_args, dict):
                     args = raw_args
                 elif raw_args is None:

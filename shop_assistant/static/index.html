@@ -896,9 +896,16 @@
       buckets: null,
       health: null,
       busy: false,
+      activeStreamId: 0,
+      streamAbort: null,
       openEvidenceTurns: new Set(),
       replay: { cases: [], currentCase: "main", currentRepeat: 1, data: null, stepIndex: 0, timer: null },
     };
+
+    function formatScenarioTag(v) {
+      if (!v) return "样本 A";
+      return v === "自定义记录" ? "自定义记录" : `样本 ${v}`;
+    }
 
     const STARTERS = [
       {
@@ -989,7 +996,7 @@
       return data;
     }
 
-    async function readSse(url, body, onEvent) {
+    async function readSse(url, body, onEvent, signal) {
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -997,23 +1004,43 @@
           "X-Visitor-Id": app.visitorId,
         },
         body: JSON.stringify(body),
+        signal,
       });
       if (!res.ok) throw new Error((await res.text()) || "请求失败");
       const reader = res.body.getReader();
       const decoder = new TextDecoder("utf-8");
       let buf = "";
+      let gotTerminal = false;
+      const emitChunk = chunk => {
+        for (const line of chunk.split("\n")) {
+          if (line.startsWith("data: ")) {
+            const ev = JSON.parse(line.slice(6));
+            if (ev.type === "done" || ev.type === "error") gotTerminal = true;
+            onEvent(ev);
+          }
+        }
+      };
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
         buf += decoder.decode(value, { stream: true });
         const parts = buf.split("\n\n");
         buf = parts.pop();
-        for (const chunk of parts) {
-          for (const line of chunk.split("\n")) {
-            if (line.startsWith("data: ")) onEvent(JSON.parse(line.slice(6)));
-          }
-        }
+        for (const chunk of parts) emitChunk(chunk);
       }
+      if (buf && buf.trim()) emitChunk(buf);
+      if (!gotTerminal && !signal?.aborted) {
+        throw new Error("连接意外断开，未收到完整回复，请再试一次。");
+      }
+    }
+
+    function cancelActiveStream() {
+      app.activeStreamId += 1;
+      if (app.streamAbort) {
+        try { app.streamAbort.abort(); } catch (_) {}
+        app.streamAbort = null;
+      }
+      setBusy(false);
     }
 
     function setBusy(flag, text) {
@@ -1026,7 +1053,10 @@
       renderDrawer();
     }
 
-    function handleStreamEvent(ev) {
+    function handleStreamEvent(ev, reqId, reqSid) {
+      if (reqId !== app.activeStreamId || app.mode !== "live" || reqSid !== app.sessionId) {
+        return;
+      }
       if (ev.type === "model_start") {
         setBusy(true, ev.kind === "r5_rewrite" ? "正在核对数字依据…" : "正在阅读问题并调取门店记录…");
       } else if (ev.type === "tool_start") {
@@ -1039,6 +1069,7 @@
       } else if (ev.type === "tool_end") {
         setBusy(true, `已核对 ${ev.record.name}（${ev.record.elapsed_ms} ms）`);
       } else if (ev.type === "done") {
+        app.streamAbort = null;
         app.state = ev.state;
         if (ev.state?.session_id) {
           app.sessionId = ev.state.session_id;
@@ -1047,6 +1078,7 @@
         setBusy(false);
         refreshBuckets().then(renderAll);
       } else if (ev.type === "error") {
+        app.streamAbort = null;
         if (ev.state) app.state = ev.state;
         setBusy(false);
         renderAll();
@@ -1054,12 +1086,40 @@
       }
     }
 
-    function buildSlotStates(summary, totalSlots = 8) {
+    function parseTimeWindow(tw) {
+      let parts;
+      if (Array.isArray(tw) && tw.length >= 2) {
+        parts = [String(tw[0]), String(tw[1])];
+      } else {
+        parts = String(tw || "14:00-16:00").replace(/–|—|~|至|到/g, "-").split("-");
+      }
+      const toMin = s => {
+        const m = String(s || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+        return m ? (Number(m[1]) * 60 + Number(m[2])) : NaN;
+      };
+      let startMin = toMin(parts[0]);
+      let endMin = toMin(parts[1]);
+      if (!Number.isFinite(startMin) || !Number.isFinite(endMin) || endMin <= startMin) {
+        startMin = 14 * 60;
+        endMin = 16 * 60;
+      }
+      const totalSlots = Math.max(1, Math.round((endMin - startMin) / 15));
+      const fmtMin = mins => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+      const tickCount = Math.min(5, totalSlots + 1);
+      const ticks = [];
+      for (let i = 0; i < tickCount; i++) {
+        const raw = startMin + Math.round(((endMin - startMin) * i) / Math.max(1, tickCount - 1));
+        ticks.push(fmtMin(raw));
+      }
+      return { startMin, endMin, totalSlots, ticks };
+    }
+
+    function buildSlotStates(summary, startMin = 14 * 60, totalSlots = 8) {
       const slots = Array(totalSlots).fill("available");
       if (!summary) return slots;
       const toIndex = hhmm => {
         const [h, m] = hhmm.split(":").map(Number);
-        return Math.max(0, Math.min(totalSlots, Math.round(((h * 60 + m) - 14 * 60) / 15)));
+        return Math.max(0, Math.min(totalSlots, Math.round(((h * 60 + m) - startMin) / 15)));
       };
       if (summary.missing_reason === "full_log_missing") return Array(totalSlots).fill("unknown");
       for (const w of (summary.sold_out_windows || [])) {
@@ -1091,6 +1151,7 @@
         const f = v.funnel;
         const b = f.baseline;
         const c = f.current;
+        const twMeta = parseTimeWindow(v.funnel_params?.time_window);
         const promoEnd = (f.promotion_changes || []).find(p => p.change === "ended");
         const curNote = c.missing_reason
           ? `日志覆盖 ${(c.log_coverage * 100).toFixed(0)}%`
@@ -1123,17 +1184,17 @@
           <div style="margin-bottom:4px;">
             <div class="timeline-row">
               <div class="timeline-name">上周基准</div>
-              <div class="bar-track">${buildSlotStates(b).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
+              <div class="bar-track">${buildSlotStates(b, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
               <div class="timeline-note num">${b.available_minutes ?? "?"} 分钟全可售</div>
             </div>
             <div class="timeline-row">
               <div class="timeline-name">本周诊断</div>
-              <div class="bar-track">${buildSlotStates(c).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
+              <div class="bar-track">${buildSlotStates(c, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
               <div class="timeline-note num" style="${c.sold_out_windows && c.sold_out_windows.length ? "color:var(--rust);font-weight:600;" : ""}">${esc(curNote)}</div>
             </div>
             <div class="axis-row">
               <div></div>
-              <div class="axis-ticks num"><span>14:00</span><span>14:30</span><span>15:00</span><span>15:30</span><span>16:00</span></div>
+              <div class="axis-ticks num">${twMeta.ticks.map(t => `<span>${esc(t)}</span>`).join("")}</div>
               <div></div>
             </div>
             <div class="legend">
@@ -1145,18 +1206,20 @@
         `);
       } else if (hasBd) {
         const rows = v.breakdown.channel_timeslot.length ? v.breakdown.channel_timeslot : v.breakdown.product;
-        const isProduct = v.breakdown.channel_timeslot.length === 0;
+        const firstRow = rows[0] || {};
+        const cols = [firstRow.product && "商品", firstRow.channel && "渠道", firstRow.timeslot && "时段"].filter(Boolean);
+        const colTitle = cols.length === 1 && cols[0] === "商品" ? "全店商品" : (cols.length ? cols.join("与") : "销量分组");
         parts.push(`
           <table>
             <thead><tr>
-              <th>${isProduct ? "全店商品" : "渠道与时段"}</th>
+              <th>${esc(colTitle)}</th>
               <th class="num">上周</th>
               <th class="num">本周</th>
               <th class="num">变化</th>
             </tr></thead>
             <tbody>
               ${rows.map((r, idx) => {
-                const label = isProduct ? r.product : `${r.channel} ${r.timeslot}`;
+                const label = [r.product, r.channel, r.timeslot].filter(Boolean).join(" · ") || "全店汇总";
                 const hi = idx === 0 && r.change < 0 ? "highlight-row" : "";
                 const diff = r.change == null ? "—" : (r.change > 0 ? `+${r.change}` : `${r.change}`);
                 return `<tr class="${hi}">
@@ -1254,7 +1317,7 @@
       const s = app.state;
       if (!s) return;
       const isReplay = app.mode === "replay";
-      $("drawerBtn").textContent = `样本 ${s.scenario || "A"} ▾`;
+      $("drawerBtn").textContent = `${formatScenarioTag(s.scenario)} ▾`;
       $("drawerBtn").disabled = isReplay;
       $("replayBar").classList.toggle("visible", isReplay);
       $("replayMenuLabel").textContent = isReplay ? "返回实时对话" : "典型测试用例回放";
@@ -1278,7 +1341,7 @@
       box.classList.add("has-items");
       box.innerHTML = list.map(item => `
         <div class="popover-session-row ${item.active ? "active" : ""}" onclick="switchSession('${esc(item.id)}')">
-          <span class="popover-session-title">${esc(item.title)} · 样本${esc(item.scenario)}</span>
+          <span class="popover-session-title">${esc(item.title)} · ${esc(formatScenarioTag(item.scenario))}</span>
           <button class="history-del-btn" type="button" title="删除该对话" aria-label="删除该对话" onclick="event.stopPropagation(); deleteSession('${esc(item.id)}')">×</button>
         </div>
       `).join("");
@@ -1286,7 +1349,9 @@
 
     window.switchSession = async function(id) {
       closePopover();
-      if (app.busy || id === app.sessionId) return;
+      if (id === app.sessionId && app.mode === "live") return;
+      cancelActiveStream();
+      app.mode = "live";
       app.sessionId = id;
       localStorage.setItem("shop_session_id", id);
       app.openEvidenceTurns.clear();
@@ -1294,7 +1359,7 @@
     };
 
     window.deleteSession = async function(id) {
-      if (app.busy) return;
+      cancelActiveStream();
       const nextState = await apiJson("/api/sessions/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1310,11 +1375,12 @@
 
     async function createNewSession() {
       closePopover();
-      if (app.busy || app.mode === "replay") return;
+      if (app.mode === "replay") return;
+      cancelActiveStream();
       const nextState = await apiJson("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario: app.state?.scenario || "A", timeout_once: false }),
+        body: JSON.stringify({ scenario: app.state?.base_scenario || "A", timeout_once: false }),
       });
       app.state = nextState;
       app.sessionId = nextState.session_id;
@@ -1327,13 +1393,13 @@
     function renderComparisonHtml(prev, cur, scenarioNow) {
       return `
         <div class="cmp-box">
-          <div style="color:var(--ink-muted);">上次 · 样本 ${esc(prev.scenario)}</div>
+          <div style="color:var(--ink-muted);">上次 · ${esc(formatScenarioTag(prev.scenario))}</div>
           <div style="font-weight:600;margin:2px 0;">${esc(prev.headline)}</div>
           <div class="num">销量 ${prev.cups_sold ?? "—"} 杯 · 可售 ${prev.available_minutes ?? "未知"} 分 · 转化 ${prev.conv_per_100_avail_visits ?? "未知"}</div>
         </div>
         <div class="cmp-arrow" aria-hidden="true">→</div>
         <div class="cmp-box now">
-          <div style="color:var(--pine);">本次 · 样本 ${esc(scenarioNow)}</div>
+          <div style="color:var(--pine);">本次 · ${esc(formatScenarioTag(scenarioNow))}</div>
           <div style="font-weight:600;margin:2px 0;">${esc(cur.headline || "已完成重算")}</div>
           <div class="num">销量 ${cur.cups_sold ?? "—"} 杯 · 可售 ${cur.available_minutes ?? "未知"} 分 · 转化 ${cur.conv_per_100_avail_visits ?? "未知"}</div>
         </div>
@@ -1425,8 +1491,8 @@
       const isReplay = app.mode === "replay";
       const workingLabel = b?.working_label || s.scenario;
       $("drawerActiveLabel").textContent = b?.has_working_edits
-        ? `当前已分析：样本 ${s.scenario} · 待重算：${workingLabel}`
-        : `当前使用：样本 ${s.scenario}`;
+        ? `当前已分析：${formatScenarioTag(s.scenario)} · 待重算：${formatScenarioTag(workingLabel)}`
+        : `当前使用：${formatScenarioTag(s.scenario)}`;
 
       document.querySelectorAll(".seg-grid button[data-sample]").forEach(btn => {
         btn.classList.toggle("active-pill", btn.dataset.sample === workingLabel);
@@ -1458,12 +1524,12 @@
         const c = s.current_summary || {};
         $("drawerCompareBody").innerHTML = `
           <div class="cmp-box">
-            <div style="color:var(--ink-muted);">上次 · 样本 ${esc(p.scenario)}</div>
+            <div style="color:var(--ink-muted);">上次 · ${esc(formatScenarioTag(p.scenario))}</div>
             <div style="font-weight:600;margin:2px 0;">${esc(p.headline)}</div>
             <div class="num">销量 ${p.cups_sold ?? "—"} 杯 · 可售 ${p.available_minutes ?? "未知"} 分 · 转化 ${p.conv_per_100_avail_visits ?? "未知"}</div>
           </div>
           <div class="cmp-box now">
-            <div style="color:var(--pine);">本次 · 样本 ${esc(s.scenario)}</div>
+            <div style="color:var(--pine);">本次 · ${esc(formatScenarioTag(s.scenario))}</div>
             <div style="font-weight:600;margin:2px 0;">${esc(c.headline || "已完成重算")}</div>
             <div class="num">销量 ${c.cups_sold ?? "—"} 杯 · 可售 ${c.available_minutes ?? "未知"} 分 · 转化 ${c.conv_per_100_avail_visits ?? "未知"}</div>
           </div>
@@ -1502,12 +1568,27 @@
       const msg = (text ?? $("chatInput").value).trim();
       if (!msg || app.busy || app.mode === "replay") return;
       $("chatInput").value = "";
+      const reqId = ++app.activeStreamId;
+      const reqSid = app.sessionId;
+      const controller = new AbortController();
+      app.streamAbort = controller;
       setBusy(true, "已发送，正在调用记录…");
       try {
-        await readSse("/api/chat/stream", { session_id: app.sessionId, message: msg }, handleStreamEvent);
+        await readSse(
+          "/api/chat/stream",
+          { session_id: reqSid, message: msg },
+          ev => handleStreamEvent(ev, reqId, reqSid),
+          controller.signal
+        );
       } catch (err) {
-        setBusy(false);
-        alert(err.message);
+        if (err.name !== "AbortError" && reqId === app.activeStreamId) {
+          alert(err.message);
+        }
+      } finally {
+        if (reqId === app.activeStreamId) {
+          app.streamAbort = null;
+          setBusy(false);
+        }
       }
     };
 
@@ -1518,16 +1599,31 @@
         return;
       }
       closeDrawer();
+      const reqId = ++app.activeStreamId;
+      const reqSid = app.sessionId;
+      const controller = new AbortController();
+      app.streamAbort = controller;
       setBusy(true, "正在保留原问题在新数据上重新查证…");
       try {
-        await readSse("/api/reanalyse/stream", {
-          session_id: app.sessionId,
-          use_working_dataset: true,
-          timeout_once: Boolean(app.state?.timeout_once),
-        }, handleStreamEvent);
+        await readSse(
+          "/api/reanalyse/stream",
+          {
+            session_id: reqSid,
+            use_working_dataset: true,
+            timeout_once: Boolean(app.state?.timeout_once),
+          },
+          ev => handleStreamEvent(ev, reqId, reqSid),
+          controller.signal
+        );
       } catch (err) {
-        setBusy(false);
-        alert(err.message);
+        if (err.name !== "AbortError" && reqId === app.activeStreamId) {
+          alert(err.message);
+        }
+      } finally {
+        if (reqId === app.activeStreamId) {
+          app.streamAbort = null;
+          setBusy(false);
+        }
       }
     }
 
@@ -1540,7 +1636,7 @@
     function renderDataModal() {
       const d = app.buckets;
       if (!d) return;
-      $("modalLabelPill").textContent = `当前待分析：样本 ${d.working_label}`;
+      $("modalLabelPill").textContent = `当前待分析：${formatScenarioTag(d.working_label)}`;
       const diff = d.working_diff;
       $("modalDiffSummary").textContent = diff.total_buckets ? `已改动 ${diff.total_buckets} 个时段桶` : "尚未改动明细";
       $("modalReanalyseBtn").disabled = !app.state?.question;
@@ -1591,6 +1687,7 @@
     window.enterReplayMode = async function() {
       closePopover();
       closeDrawer();
+      cancelActiveStream();
       try {
         const list = await apiJson("/api/replay/cases");
         app.replay.cases = list.cases;
@@ -1735,7 +1832,7 @@
       app.state = await apiJson("/api/session/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: app.sessionId, scenario: app.state?.scenario || "A", timeout_once: next }),
+        body: JSON.stringify({ session_id: app.sessionId, scenario: app.state?.base_scenario || "A", timeout_once: next }),
       });
       await refreshBuckets();
       renderAll();

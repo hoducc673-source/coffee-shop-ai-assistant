@@ -58,6 +58,11 @@ class AgentWebStub:
                 "content": "",
                 "tool_calls": [{"id": "c2", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}],
             }
+        if "贡献改成20元" in text:
+            return {
+                "content": "",
+                "tool_calls": [{"id": "c_m20", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 20, "coupon_value": 1, "visits": 1000}}],
+            }
         if "1元" in text:
             return {
                 "content": "",
@@ -67,6 +72,16 @@ class AgentWebStub:
             return {
                 "content": "",
                 "tool_calls": [{"id": "c4", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}],
+            }
+        if "仅按渠道" in text:
+            return {
+                "content": "",
+                "tool_calls": [{"id": "c_ch", "name": "sales_breakdown", "arguments": {"product": None, "group_by": ["channel"]}}],
+            }
+        if "15:30" in text:
+            return {
+                "content": "",
+                "tool_calls": [{"id": "c_tw", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "15:30-16:00"}}],
             }
         return {
             "content": "",
@@ -304,6 +319,49 @@ class WebControllerTests(unittest.TestCase):
 
         _, state_v2_same_sid = invoke("GET", "/api/state?session_id=s_a", visitor_id="v_judge_2")
         self.assertEqual(json.loads(state_v2_same_sid)["turns"], [])
+
+    def test_p2_coupon_comparison_separates_changed_cost_baselines(self):
+        self.ctrl.reset_session("s_cmp", scenario="B")
+        list(self.ctrl.stream_chat("s_cmp", "多赚钱优先"))
+        ev1 = list(self.ctrl.stream_chat("s_cmp", "扣券前实收18元，原料成本8元，商家全额承担。"))
+        self.assertEqual(
+            [q["result"]["breakeven_cups"] for q in ev1[-1]["state"]["turns"][-1]["turn_visuals"]["coupon_comparisons"]],
+            [188],
+        )
+        # Update contribution baseline to 20 yuan -> must NOT keep old margin=10 188-cup row in comparison table
+        ev2 = list(self.ctrl.stream_chat("s_cmp", "单杯贡献改成20元，发1元券呢？"))
+        quotes = ev2[-1]["state"]["turns"][-1]["turn_visuals"]["coupon_comparisons"]
+        self.assertEqual([q["result"]["breakeven_cups"] for q in quotes], [158])
+        self.assertEqual([q["params"]["margin_per_cup"] for q in quotes], [20.0])
+
+    def test_p2_edit_before_first_question_and_base_scenario_session_actions(self):
+        self.ctrl.reset_session("s_pre", scenario="A")
+        self.ctrl.mask_day_coverage("s_pre", date=PERIOD_B[0])
+        ev1 = list(self.ctrl.stream_chat("s_pre", "多赚钱优先"))
+        st1 = ev1[-1]["state"]
+        self.assertEqual(st1["scenario"], "自定义记录")
+        self.assertEqual(st1["base_scenario"], "A")
+        cur = st1["turns"][-1]["turn_visuals"]["funnel"]["current"]
+        self.assertEqual(cur["log_coverage"], 0.8)
+        self.assertEqual(cur["missing_reason"], "partial_log_missing")
+
+        # Using base_scenario for new session & reset works without HTTP 400
+        s_new = self.ctrl.create_session(scenario=st1["base_scenario"])
+        self.assertEqual(s_new["base_scenario"], "A")
+        s_reset = self.ctrl.reset_session(s_new["session_id"], scenario=st1["base_scenario"], timeout_once=True)
+        self.assertTrue(s_reset["timeout_once"])
+
+    def test_p2_custom_time_window_and_channel_only_breakdown_metadata(self):
+        ev_bd = list(self.ctrl.stream_chat("s_meta", "仅按渠道汇总全店销量"))
+        bd_groups = ev_bd[-1]["state"]["turns"][-1]["turn_visuals"]["breakdown"]["product"]
+        self.assertTrue(bd_groups)
+        self.assertIn("channel", bd_groups[0])
+        self.assertNotIn("timeslot", bd_groups[0])
+
+        ev_tw = list(self.ctrl.stream_chat("s_meta2", "查一下15:30这段外卖"))
+        v_tw = ev_tw[-1]["state"]["turns"][-1]["turn_visuals"]
+        self.assertEqual(v_tw["funnel_params"]["time_window"], "15:30-16:00")
+        self.assertEqual(v_tw["funnel"]["current"]["available_minutes"], 0)
 
     def test_http_server_loopback(self):
         try:

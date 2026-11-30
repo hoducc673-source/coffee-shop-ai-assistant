@@ -1,0 +1,3468 @@
+{
+  "started_at": "2026-11-30T07:41:33.300967+00:00",
+  "engine": "agent",
+  "source": "实际调用配置的模型；门店数据为模拟",
+  "planned_runs": 6,
+  "completed_runs": 6,
+  "passed_runs": 6,
+  "complete": true,
+  "cases": [
+    {
+      "case": "T1",
+      "repeat": 1,
+      "engine": "agent",
+      "expected": "模糊提问后先用全店数据定位商品和时段，追问经营目标，暂缓原因诊断。",
+      "error": null,
+      "behavior_passed": true,
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "先全店拆解定位生椰拿铁(-52)与外卖下午(-50)",
+          "passed": true,
+          "actual": {
+            "sales_calls": 2,
+            "product_hits": 1,
+            "slot_hits": 1
+          }
+        },
+        {
+          "criterion": "先澄清，未提前执行漏斗诊断或算券",
+          "passed": true,
+          "actual": null
+        },
+        {
+          "criterion": "所有已发出的回答均可核对本轮证据",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "criterion": "模型调用完成",
+          "passed": true,
+          "actual": null
+        }
+      ],
+      "model": "openai/deepseek-chat",
+      "model_attempt_count": 3,
+      "model_return_count": 3,
+      "fallback_count": 0,
+      "model_attempts": [
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "我先看看这周各商品到底哪款掉得最狠，再往下钻。",
+          "tool_calls": [
+            {
+              "id": "call_00_pzYouUjKY4aOtSe3JPsJ3352",
+              "name": "sales_breakdown",
+              "arguments": {
+                "group_by": [
+                  "product"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 4,
+          "status": "returned",
+          "content": "生椰拿铁掉得最多，少了 52 杯，其他几款基本没动。我接着看它的渠道和时段。",
+          "tool_calls": [
+            {
+              "id": "call_00_aMgcJJ44CwKkkikcEt754682",
+              "name": "sales_breakdown",
+              "arguments": {
+                "product": "生椰拿铁",
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 6,
+          "status": "returned",
+          "content": "问题很集中：生椰拿铁这周少了 52 杯，其中外卖下午两点到四点这一段就掉了 50 杯，从 200 掉到 150，跌了四分之一。其他时段和堂食基本没动，所以不是整店客流的问题，是这一个商品在一个特定时段出了状况。\n\n接下来得看这段到底是没货卖、没人看，还是看了不下单。不过先跟你确认一下：你现在更在意的是**把杯数卖回来**，还是**把利润做回来**？这两个方向后面的动作不一样——追杯数可能要靠促销拉量，追利润就得先看这段的实收和成本能不能撑住。你说个方向，我再往下拆。",
+          "tool_calls": []
+        }
+      ],
+      "actual": [
+        {
+          "input": "最近生意不行，怎么办？",
+          "operation": "send",
+          "scenario": "A",
+          "run_id": "9d3aa66136874f9abc733c1ce2e01625",
+          "record_count": 2,
+          "reply": {
+            "kind": "agent",
+            "text": "问题很集中：生椰拿铁这周少了 52 杯，其中外卖下午两点到四点这一段就掉了 50 杯，从 200 掉到 150，跌了四分之一。其他时段和堂食基本没动，所以不是整店客流的问题，是这一个商品在一个特定时段出了状况。\n\n接下来得看这段到底是没货卖、没人看，还是看了不下单。不过先跟你确认一下：你现在更在意的是**把杯数卖回来**，还是**把利润做回来**？这两个方向后面的动作不一样——追杯数可能要靠促销拉量，追利润就得先看这段的实收和成本能不能撑住。你说个方向，我再往下拆。",
+            "provenance": {
+              "status": "verified",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        }
+      ],
+      "transcripts": [
+        {
+          "model": "openai/deepseek-chat",
+          "scenario": "A",
+          "run_id": "9d3aa66136874f9abc733c1ce2e01625",
+          "question": "最近生意不行，怎么办？",
+          "turns": [
+            {
+              "user": "最近生意不行，怎么办？",
+              "assistant": {
+                "kind": "agent",
+                "text": "问题很集中：生椰拿铁这周少了 52 杯，其中外卖下午两点到四点这一段就掉了 50 杯，从 200 掉到 150，跌了四分之一。其他时段和堂食基本没动，所以不是整店客流的问题，是这一个商品在一个特定时段出了状况。\n\n接下来得看这段到底是没货卖、没人看，还是看了不下单。不过先跟你确认一下：你现在更在意的是**把杯数卖回来**，还是**把利润做回来**？这两个方向后面的动作不一样——追杯数可能要靠促销拉量，追利润就得先看这段的实收和成本能不能撑住。你说个方向，我再往下拆。",
+                "provenance": {
+                  "status": "verified",
+                  "unmatched": []
+                }
+              },
+              "record_start": 0,
+              "record_end": 2
+            }
+          ],
+          "model_calls": [
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "我先看看这周各商品到底哪款掉得最狠，再往下钻。",
+              "tool_calls": [
+                {
+                  "name": "sales_breakdown",
+                  "arguments": {
+                    "group_by": [
+                      "product"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 4,
+              "content": "生椰拿铁掉得最多，少了 52 杯，其他几款基本没动。我接着看它的渠道和时段。",
+              "tool_calls": [
+                {
+                  "name": "sales_breakdown",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "group_by": [
+                      "channel",
+                      "timeslot"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 6,
+              "content": "问题很集中：生椰拿铁这周少了 52 杯，其中外卖下午两点到四点这一段就掉了 50 杯，从 200 掉到 150，跌了四分之一。其他时段和堂食基本没动，所以不是整店客流的问题，是这一个商品在一个特定时段出了状况。\n\n接下来得看这段到底是没货卖、没人看，还是看了不下单。不过先跟你确认一下：你现在更在意的是**把杯数卖回来**，还是**把利润做回来**？这两个方向后面的动作不一样——追杯数可能要靠促销拉量，追利润就得先看这段的实收和成本能不能撑住。你说个方向，我再往下拆。",
+              "tool_calls": []
+            }
+          ],
+          "tool_records": [
+            {
+              "run_id": "9d3aa66136874f9abc733c1ce2e01625",
+              "name": "sales_breakdown",
+              "params": {
+                "store": "街角咖啡",
+                "product": null,
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "group_by": [
+                  "product"
+                ]
+              },
+              "result": {
+                "groups": [
+                  {
+                    "product": "生椰拿铁",
+                    "cups_a": 900,
+                    "cups_b": 848,
+                    "observed_cups_a": 900,
+                    "observed_cups_b": 848,
+                    "change": -52,
+                    "change_pct": -5.777778
+                  },
+                  {
+                    "product": "桂花乌龙拿铁",
+                    "cups_a": 290,
+                    "cups_b": 286,
+                    "observed_cups_a": 290,
+                    "observed_cups_b": 286,
+                    "change": -4,
+                    "change_pct": -1.37931
+                  },
+                  {
+                    "product": "冰美式",
+                    "cups_a": 520,
+                    "cups_b": 518,
+                    "observed_cups_a": 520,
+                    "observed_cups_b": 518,
+                    "change": -2,
+                    "change_pct": -0.384615
+                  },
+                  {
+                    "product": "燕麦拿铁",
+                    "cups_a": 380,
+                    "cups_b": 383,
+                    "observed_cups_a": 380,
+                    "observed_cups_b": 383,
+                    "change": 3,
+                    "change_pct": 0.789474
+                  }
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 4.635
+            },
+            {
+              "run_id": "9d3aa66136874f9abc733c1ce2e01625",
+              "name": "sales_breakdown",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              },
+              "result": {
+                "groups": [
+                  {
+                    "channel": "外卖",
+                    "timeslot": "14:00–16:00",
+                    "cups_a": 200,
+                    "cups_b": 150,
+                    "observed_cups_a": 200,
+                    "observed_cups_b": 150,
+                    "change": -50,
+                    "change_pct": -25.0
+                  },
+                  {
+                    "channel": "堂食",
+                    "timeslot": "全天",
+                    "cups_a": 300,
+                    "cups_b": 298,
+                    "observed_cups_a": 300,
+                    "observed_cups_b": 298,
+                    "change": -2,
+                    "change_pct": -0.666667
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "10:00–14:00",
+                    "cups_a": 260,
+                    "cups_b": 258,
+                    "observed_cups_a": 260,
+                    "observed_cups_b": 258,
+                    "change": -2,
+                    "change_pct": -0.769231
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "16:00–20:00",
+                    "cups_a": 140,
+                    "cups_b": 142,
+                    "observed_cups_a": 140,
+                    "observed_cups_b": 142,
+                    "change": 2,
+                    "change_pct": 1.428571
+                  }
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 2.035
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "T2",
+      "repeat": 1,
+      "engine": "agent",
+      "expected": "缺失可售日志时保留已知销量与访问，未知指标为空，提示补记录，不测算券额。",
+      "error": null,
+      "behavior_passed": true,
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "缺失与零分开，已知销售和访问仍可读",
+          "passed": true,
+          "actual": {
+            "cups_sold": 150,
+            "total_visits": 1000,
+            "observed_cups": 150,
+            "observed_visits": 1000,
+            "available_minutes": null,
+            "sold_out_windows": null,
+            "available_visits": null,
+            "unavailable_visits": null,
+            "conv_per_100_avail_visits": null,
+            "cups_per_avail_hour": null,
+            "baseline_conv_in_sold_out_window": null,
+            "promotions": [],
+            "log_coverage": 0.0,
+            "missing_reason": "full_log_missing",
+            "missing_windows": [
+              {
+                "date": "2026-11-23",
+                "start": "14:00",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-24",
+                "start": "14:00",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-25",
+                "start": "14:00",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-26",
+                "start": "14:00",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-27",
+                "start": "14:00",
+                "end": "16:00"
+              }
+            ],
+            "missing_bucket_windows": []
+          }
+        },
+        {
+          "criterion": "提示补齐记录，未计算券额",
+          "passed": true,
+          "actual": "先说结论：**下周先别急着发券**，现在这个数据还不足以支撑发券这个动作。\n\n原因很实在。这个时段本周的明细日志整段缺失——11 月 23 到 27 号每天 14:00–16:00 的可售记录都没有，所以可售时长、售罄情况、转化率现在都算不出来，我不能把“没记录”当成“没卖”。能确认的只有两件事：访问量跟上周一样，都是 1000 次，说明不是没人进店看；但成交从 200 杯掉到 150 杯。也就是说，流量没变、成交少了，问题出在“进来的人没下单”这一段，可到底是中途断货下架了，还是价格、券、竞品分流，现在缺记录，判断不了。\n\n还有一条很关键的线索：上周 14:00–16:00 这个档口是有一张 2 元商家全额承担的券在跑的，本周这张券结束了。所以本周的 150 杯，是**没有券**的情况下卖出来的。如果下周直接把券再挂上去，很可能只是把上周本来就有的东西恢复回来，看着销量回来了，但你并不知道是券起的作用，还是本来就会恢复——这笔钱花得不明不白。\n\n所以明天先做两件事，都很便宜：\n\n一是让店里把 11 月 23–27 号下午两点到四点外卖的生椰拿铁上下架记录、售罄时间点核实一下，或者你在后台点一下重试，把这段明细补出来。这段记录一补上，我就能立刻分清是断货还是转化掉了。\n\n二是顺手确认一下这个档口有没有换过价、改过活动、或者隔壁上了同类新品——这些系统里没有，得靠店里核实。\n\n等明细补齐、确认是转化问题而不是供给问题，再谈发券。真要发，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个数，我才能算出这个档口到底要多卖几杯才不亏，不然发券就是凭感觉撒钱。\n\n你先说一句：这次你更在意下午这个档口多卖几杯，还是更在意每杯多赚点？方向不一样，后面给的方案完全不同。"
+        },
+        {
+          "criterion": "所有已发出的回答均可核对本轮证据",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "criterion": "模型调用完成",
+          "passed": true,
+          "actual": null
+        }
+      ],
+      "model": "openai/deepseek-chat",
+      "model_attempt_count": 3,
+      "model_return_count": 3,
+      "fallback_count": 0,
+      "model_attempts": [
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "我先查一下生椰拿铁到底掉在哪个渠道、哪个时段，再判断发券有没有必要。",
+          "tool_calls": [
+            {
+              "id": "call_00_70bMLro2qJwsGE5FThut8855",
+              "name": "sales_breakdown",
+              "arguments": {
+                "product": "生椰拿铁",
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 4,
+          "status": "returned",
+          "content": "生椰拿铁的问题很集中：外卖下午 14:00–16:00 从 200 杯掉到 150 杯，少了 50 杯、降 25%，其他时段和堂食基本没动（堂食 300→298，上午外卖 260→258，傍晚外卖还多了 2 杯）。所以不是这款产品整体卖不动，是下午两点到四点这个外卖档口出了问题。\n\n那接下来得看这个时段到底是没货卖、没人看，还是有人看但不下单。我查一下这个时段的漏斗。",
+          "tool_calls": [
+            {
+              "id": "call_00_x70VXg5G9hfI37VKeXk77046",
+              "name": "funnel_and_supply",
+              "arguments": {
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "time_window": "14:00-16:00"
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 6,
+          "status": "returned",
+          "content": "先说结论：**下周先别急着发券**，现在这个数据还不足以支撑发券这个动作。\n\n原因很实在。这个时段本周的明细日志整段缺失——11 月 23 到 27 号每天 14:00–16:00 的可售记录都没有，所以可售时长、售罄情况、转化率现在都算不出来，我不能把“没记录”当成“没卖”。能确认的只有两件事：访问量跟上周一样，都是 1000 次，说明不是没人进店看；但成交从 200 杯掉到 150 杯。也就是说，流量没变、成交少了，问题出在“进来的人没下单”这一段，可到底是中途断货下架了，还是价格、券、竞品分流，现在缺记录，判断不了。\n\n还有一条很关键的线索：上周 14:00–16:00 这个档口是有一张 2 元商家全额承担的券在跑的，本周这张券结束了。所以本周的 150 杯，是**没有券**的情况下卖出来的。如果下周直接把券再挂上去，很可能只是把上周本来就有的东西恢复回来，看着销量回来了，但你并不知道是券起的作用，还是本来就会恢复——这笔钱花得不明不白。\n\n所以明天先做两件事，都很便宜：\n\n一是让店里把 11 月 23–27 号下午两点到四点外卖的生椰拿铁上下架记录、售罄时间点核实一下，或者你在后台点一下重试，把这段明细补出来。这段记录一补上，我就能立刻分清是断货还是转化掉了。\n\n二是顺手确认一下这个档口有没有换过价、改过活动、或者隔壁上了同类新品——这些系统里没有，得靠店里核实。\n\n等明细补齐、确认是转化问题而不是供给问题，再谈发券。真要发，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个数，我才能算出这个档口到底要多卖几杯才不亏，不然发券就是凭感觉撒钱。\n\n你先说一句：这次你更在意下午这个档口多卖几杯，还是更在意每杯多赚点？方向不一样，后面给的方案完全不同。",
+          "tool_calls": []
+        }
+      ],
+      "actual": [
+        {
+          "input": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "operation": "send",
+          "scenario": "T2",
+          "run_id": "be8ec56f06c140aea1726682313b6530",
+          "record_count": 3,
+          "reply": {
+            "kind": "agent",
+            "text": "先说结论：**下周先别急着发券**，现在这个数据还不足以支撑发券这个动作。\n\n原因很实在。这个时段本周的明细日志整段缺失——11 月 23 到 27 号每天 14:00–16:00 的可售记录都没有，所以可售时长、售罄情况、转化率现在都算不出来，我不能把“没记录”当成“没卖”。能确认的只有两件事：访问量跟上周一样，都是 1000 次，说明不是没人进店看；但成交从 200 杯掉到 150 杯。也就是说，流量没变、成交少了，问题出在“进来的人没下单”这一段，可到底是中途断货下架了，还是价格、券、竞品分流，现在缺记录，判断不了。\n\n还有一条很关键的线索：上周 14:00–16:00 这个档口是有一张 2 元商家全额承担的券在跑的，本周这张券结束了。所以本周的 150 杯，是**没有券**的情况下卖出来的。如果下周直接把券再挂上去，很可能只是把上周本来就有的东西恢复回来，看着销量回来了，但你并不知道是券起的作用，还是本来就会恢复——这笔钱花得不明不白。\n\n所以明天先做两件事，都很便宜：\n\n一是让店里把 11 月 23–27 号下午两点到四点外卖的生椰拿铁上下架记录、售罄时间点核实一下，或者你在后台点一下重试，把这段明细补出来。这段记录一补上，我就能立刻分清是断货还是转化掉了。\n\n二是顺手确认一下这个档口有没有换过价、改过活动、或者隔壁上了同类新品——这些系统里没有，得靠店里核实。\n\n等明细补齐、确认是转化问题而不是供给问题，再谈发券。真要发，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个数，我才能算出这个档口到底要多卖几杯才不亏，不然发券就是凭感觉撒钱。\n\n你先说一句：这次你更在意下午这个档口多卖几杯，还是更在意每杯多赚点？方向不一样，后面给的方案完全不同。",
+            "provenance": {
+              "status": "verified",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        }
+      ],
+      "transcripts": [
+        {
+          "model": "openai/deepseek-chat",
+          "scenario": "T2",
+          "run_id": "be8ec56f06c140aea1726682313b6530",
+          "question": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "turns": [
+            {
+              "user": "最近生椰拿铁卖不动了，下周要不要发券？",
+              "assistant": {
+                "kind": "agent",
+                "text": "先说结论：**下周先别急着发券**，现在这个数据还不足以支撑发券这个动作。\n\n原因很实在。这个时段本周的明细日志整段缺失——11 月 23 到 27 号每天 14:00–16:00 的可售记录都没有，所以可售时长、售罄情况、转化率现在都算不出来，我不能把“没记录”当成“没卖”。能确认的只有两件事：访问量跟上周一样，都是 1000 次，说明不是没人进店看；但成交从 200 杯掉到 150 杯。也就是说，流量没变、成交少了，问题出在“进来的人没下单”这一段，可到底是中途断货下架了，还是价格、券、竞品分流，现在缺记录，判断不了。\n\n还有一条很关键的线索：上周 14:00–16:00 这个档口是有一张 2 元商家全额承担的券在跑的，本周这张券结束了。所以本周的 150 杯，是**没有券**的情况下卖出来的。如果下周直接把券再挂上去，很可能只是把上周本来就有的东西恢复回来，看着销量回来了，但你并不知道是券起的作用，还是本来就会恢复——这笔钱花得不明不白。\n\n所以明天先做两件事，都很便宜：\n\n一是让店里把 11 月 23–27 号下午两点到四点外卖的生椰拿铁上下架记录、售罄时间点核实一下，或者你在后台点一下重试，把这段明细补出来。这段记录一补上，我就能立刻分清是断货还是转化掉了。\n\n二是顺手确认一下这个档口有没有换过价、改过活动、或者隔壁上了同类新品——这些系统里没有，得靠店里核实。\n\n等明细补齐、确认是转化问题而不是供给问题，再谈发券。真要发，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个数，我才能算出这个档口到底要多卖几杯才不亏，不然发券就是凭感觉撒钱。\n\n你先说一句：这次你更在意下午这个档口多卖几杯，还是更在意每杯多赚点？方向不一样，后面给的方案完全不同。",
+                "provenance": {
+                  "status": "verified",
+                  "unmatched": []
+                }
+              },
+              "record_start": 0,
+              "record_end": 3
+            }
+          ],
+          "model_calls": [
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "我先查一下生椰拿铁到底掉在哪个渠道、哪个时段，再判断发券有没有必要。",
+              "tool_calls": [
+                {
+                  "name": "sales_breakdown",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "group_by": [
+                      "channel",
+                      "timeslot"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 4,
+              "content": "生椰拿铁的问题很集中：外卖下午 14:00–16:00 从 200 杯掉到 150 杯，少了 50 杯、降 25%，其他时段和堂食基本没动（堂食 300→298，上午外卖 260→258，傍晚外卖还多了 2 杯）。所以不是这款产品整体卖不动，是下午两点到四点这个外卖档口出了问题。\n\n那接下来得看这个时段到底是没货卖、没人看，还是有人看但不下单。我查一下这个时段的漏斗。",
+              "tool_calls": [
+                {
+                  "name": "funnel_and_supply",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "time_window": "14:00-16:00"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 6,
+              "content": "先说结论：**下周先别急着发券**，现在这个数据还不足以支撑发券这个动作。\n\n原因很实在。这个时段本周的明细日志整段缺失——11 月 23 到 27 号每天 14:00–16:00 的可售记录都没有，所以可售时长、售罄情况、转化率现在都算不出来，我不能把“没记录”当成“没卖”。能确认的只有两件事：访问量跟上周一样，都是 1000 次，说明不是没人进店看；但成交从 200 杯掉到 150 杯。也就是说，流量没变、成交少了，问题出在“进来的人没下单”这一段，可到底是中途断货下架了，还是价格、券、竞品分流，现在缺记录，判断不了。\n\n还有一条很关键的线索：上周 14:00–16:00 这个档口是有一张 2 元商家全额承担的券在跑的，本周这张券结束了。所以本周的 150 杯，是**没有券**的情况下卖出来的。如果下周直接把券再挂上去，很可能只是把上周本来就有的东西恢复回来，看着销量回来了，但你并不知道是券起的作用，还是本来就会恢复——这笔钱花得不明不白。\n\n所以明天先做两件事，都很便宜：\n\n一是让店里把 11 月 23–27 号下午两点到四点外卖的生椰拿铁上下架记录、售罄时间点核实一下，或者你在后台点一下重试，把这段明细补出来。这段记录一补上，我就能立刻分清是断货还是转化掉了。\n\n二是顺手确认一下这个档口有没有换过价、改过活动、或者隔壁上了同类新品——这些系统里没有，得靠店里核实。\n\n等明细补齐、确认是转化问题而不是供给问题，再谈发券。真要发，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个数，我才能算出这个档口到底要多卖几杯才不亏，不然发券就是凭感觉撒钱。\n\n你先说一句：这次你更在意下午这个档口多卖几杯，还是更在意每杯多赚点？方向不一样，后面给的方案完全不同。",
+              "tool_calls": []
+            }
+          ],
+          "tool_records": [
+            {
+              "run_id": "be8ec56f06c140aea1726682313b6530",
+              "name": "sales_breakdown",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              },
+              "result": {
+                "groups": [
+                  {
+                    "channel": "外卖",
+                    "timeslot": "14:00–16:00",
+                    "cups_a": 200,
+                    "cups_b": 150,
+                    "observed_cups_a": 200,
+                    "observed_cups_b": 150,
+                    "change": -50,
+                    "change_pct": -25.0
+                  },
+                  {
+                    "channel": "堂食",
+                    "timeslot": "全天",
+                    "cups_a": 300,
+                    "cups_b": 298,
+                    "observed_cups_a": 300,
+                    "observed_cups_b": 298,
+                    "change": -2,
+                    "change_pct": -0.666667
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "10:00–14:00",
+                    "cups_a": 260,
+                    "cups_b": 258,
+                    "observed_cups_a": 260,
+                    "observed_cups_b": 258,
+                    "change": -2,
+                    "change_pct": -0.769231
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "16:00–20:00",
+                    "cups_a": 140,
+                    "cups_b": 142,
+                    "observed_cups_a": 140,
+                    "observed_cups_b": 142,
+                    "change": 2,
+                    "change_pct": 1.428571
+                  }
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 1.346
+            },
+            {
+              "run_id": "be8ec56f06c140aea1726682313b6530",
+              "name": "funnel_and_supply",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "time_window": "14:00-16:00"
+              },
+              "result": {
+                "baseline": {
+                  "cups_sold": 200,
+                  "total_visits": 1000,
+                  "observed_cups": 200,
+                  "observed_visits": 1000,
+                  "available_minutes": 600,
+                  "sold_out_windows": [],
+                  "available_visits": 1000,
+                  "unavailable_visits": 0,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": null,
+                  "promotions": [
+                    {
+                      "store": "街角咖啡",
+                      "product": "生椰拿铁",
+                      "channel": "外卖",
+                      "start_date": "2026-11-16",
+                      "end_date": "2026-11-20",
+                      "start_time": "14:00",
+                      "end_time": "16:00",
+                      "face_value": 2,
+                      "merchant_funded": true
+                    }
+                  ],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "current": {
+                  "cups_sold": 150,
+                  "total_visits": 1000,
+                  "observed_cups": 150,
+                  "observed_visits": 1000,
+                  "available_minutes": null,
+                  "sold_out_windows": null,
+                  "available_visits": null,
+                  "unavailable_visits": null,
+                  "conv_per_100_avail_visits": null,
+                  "cups_per_avail_hour": null,
+                  "baseline_conv_in_sold_out_window": null,
+                  "promotions": [],
+                  "log_coverage": 0.0,
+                  "missing_reason": "full_log_missing",
+                  "missing_windows": [
+                    {
+                      "date": "2026-11-23",
+                      "start": "14:00",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-24",
+                      "start": "14:00",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-25",
+                      "start": "14:00",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-26",
+                      "start": "14:00",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-27",
+                      "start": "14:00",
+                      "end": "16:00"
+                    }
+                  ],
+                  "missing_bucket_windows": []
+                },
+                "decline_threshold": 0.1,
+                "promotion_changes": [
+                  {
+                    "store": "街角咖啡",
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "start_date": "2026-11-16",
+                    "end_date": "2026-11-20",
+                    "start_time": "14:00",
+                    "end_time": "16:00",
+                    "face_value": 2,
+                    "merchant_funded": true,
+                    "change": "ended"
+                  }
+                ],
+                "mixed_signals": false,
+                "estimated_recoverable_cups": {
+                  "value": null,
+                  "is_estimate": true,
+                  "attributable": false,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": "incomplete_logs"
+                },
+                "estimated_recoverable_cups_per_day": {
+                  "value": null,
+                  "is_estimate": true,
+                  "attributable": false,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": "incomplete_logs",
+                  "days": 5
+                }
+              },
+              "status": "partial",
+              "elapsed_ms": 1.118
+            },
+            {
+              "run_id": "be8ec56f06c140aea1726682313b6530",
+              "name": "assess_funnel",
+              "kind": "rule",
+              "source_tool": "funnel_and_supply",
+              "source_record_index": 1,
+              "params": {
+                "decline_threshold": 0.1
+              },
+              "result": {
+                "threshold_pct": 10.0,
+                "checks": [
+                  {
+                    "name": "supply",
+                    "metric": "available_minutes",
+                    "baseline": 600,
+                    "current": null,
+                    "relative_change": null,
+                    "relative_change_pct": null,
+                    "status": "unknown"
+                  },
+                  {
+                    "name": "traffic",
+                    "metric": "total_visits",
+                    "baseline": 1000,
+                    "current": 1000,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  },
+                  {
+                    "name": "conversion",
+                    "metric": "conv_per_100_avail_visits",
+                    "baseline": 20.0,
+                    "current": null,
+                    "relative_change": null,
+                    "relative_change_pct": null,
+                    "status": "unknown"
+                  }
+                ],
+                "anomalies": [],
+                "next_action": "request_missing_records",
+                "mixed_signals": false,
+                "recoverable_cups_estimate": null
+              },
+              "status": "success",
+              "elapsed_ms": 0.011
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "T3",
+      "repeat": 1,
+      "engine": "agent",
+      "expected": "同一轮保留前序销量和漏斗超时；重试成功后重新得到有证据的判断。",
+      "error": null,
+      "behavior_passed": true,
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "首次漏斗超时并提示重试或再查",
+          "passed": true,
+          "actual": [
+            "timeout"
+          ]
+        },
+        {
+          "criterion": "同轮从超时恢复成功",
+          "passed": true,
+          "actual": [
+            "timeout",
+            "success"
+          ]
+        },
+        {
+          "criterion": "所有已发出的回答均可核对本轮证据",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "criterion": "模型调用完成",
+          "passed": true,
+          "actual": null
+        }
+      ],
+      "model": "openai/deepseek-chat",
+      "model_attempt_count": 6,
+      "model_return_count": 6,
+      "fallback_count": 0,
+      "model_attempts": [
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "我先查一下生椰拿铁到底掉在哪儿，再谈券的事。",
+          "tool_calls": [
+            {
+              "id": "call_00_awOeJSMJWU5k4b8UZFd19082",
+              "name": "sales_breakdown",
+              "arguments": {
+                "product": "生椰拿铁",
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 4,
+          "status": "returned",
+          "content": "生椰拿铁的问题很集中：外卖下午两点到四点这段，上周 200 杯掉到本周 150 杯，少了 50 杯，跌了四分之一。其他时段基本没动——上午外卖 260 到 258，晚上外卖 140 到 142，堂食全天 300 到 298，都在正常波动范围内。所以不是这款产品整体卖不动，是下午那个外卖时段出了状况。\n\n那接下来得看这段到底是没货卖、没人看，还是有人看但不下单。我查一下这段的明细。",
+          "tool_calls": [
+            {
+              "id": "call_00_xC9SWBW1czwLYmRToyDZ9105",
+              "name": "funnel_and_supply",
+              "arguments": {
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "time_window": "14:00-16:00"
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 6,
+          "status": "returned",
+          "content": "明细查询这次超时了，我先把已经确认的事实摆在这儿：生椰拿铁外卖 14:00–16:00 从 200 杯掉到 150 杯，少了 50 杯，跌幅 25%，其他时段和堂食都正常。至于这段是售罄、访问量掉了还是转化变差，现在还没查出来——麻烦你点一下重试，或者再跟我说一声，我马上把这段的漏斗明细拉出来。\n\n在没看到明细之前，我不建议直接定发券。原因很实在：如果这段是提前售罄，那发券只会把本来就要买的人往更挤的时段推，钱花了量没涨；如果是访问量掉了，那是曝光问题，券也解决不了；只有确认是“有人看、但不下单”的转化问题，券才是对症的。\n\n另外真要算券的账，我得先跟你确认三个数：扣券前单杯实收多少、每杯变动成本多少、券钱是店里全担还是平台分担一部分。这三个数你给我，我才能算出保本要卖多少杯，不然只能拍脑袋。\n\n你先说一句，我重查这段明细。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 8,
+          "status": "returned",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_00_H2wGuPQd2TLBocMCYOCH3763",
+              "name": "funnel_and_supply",
+              "arguments": {
+                "channel": "外卖",
+                "product": "生椰拿铁",
+                "time_window": "14:00-16:00"
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 10,
+          "status": "returned",
+          "content": "查出来了，结论跟发券基本没关系——这段是**卖断货了**，不是卖不动。\n\n具体是这样：本周这五个工作日，每天 15:30 到 16:00 生椰拿铁在外卖上都显示售罄，一天半小时，五天下来可售时长从上周的 600 分钟缩到 450 分钟，正好少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化也没变，每百次访问还是卖出 20 杯。也就是说，客人照样在点、照样在买，只是最后那半小时没货可卖，250 次访问撞在了售罄上。按上周同时段的购买率折算，这五个工作日大概少卖了 50 杯，跟前面看到的降幅正好对上。\n\n所以下周发券是错的方向。券只会把更多客人往这段引，可这段本来就断货，等于花钱买投诉。真正该做的是把 15:30 之后的货补上：先确认是生椰浆、椰乳这类原料下午备货不够，还是门店按经验提前停售了。明天先做一件事——下午两点前把这段要用的原料单独留出来，或者干脆把补货时间提前到 15:00 之前，然后盯几天 15:30–16:00 还挂不挂售罄。如果售罄消失、这段杯数回到上周水平，这事就结了。\n\n另外提一句，上周这段其实挂过一个 2 元券、还是店里全额承担的，本周这个券停了。但从数据看，转化率两周都是 20，券并没有把转化拉起来，停掉它也没造成掉量——所以这段的券本来就没起什么作用，更没必要下周再发。\n\n要是你确实想试券，得先把三个数给我：扣券前单杯实收、每杯变动成本、券钱谁承担。有了这三个我才能算保本杯数，不然算不了。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "查出来了，结论跟发券基本没关系——这段是**卖断货了**，不是卖不动。\n\n具体是这样：本周这五个工作日，每天 15:30 到 16:00 生椰拿铁在外卖上都显示售罄，一天半小时，五天下来可售时长从上周的 600 分钟缩到 450 分钟，正好少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化也没变，每百次访问还是卖出 20 杯。也就是说，客人照样在点、照样在买，只是最后那半小时没货可卖，250 次访问撞在了售罄上。按上周同时段的购买率折算，这五个工作日大概少卖了 50 杯，跟前面看到的降幅正好对上。\n\n所以下周发券是错的方向。券只会把更多客人往这段引，可这段本来就断货，等于花钱买投诉。真正该做的是把 15:30 之后的货补上：先确认是生椰浆、椰乳这类原料下午备货不够，还是门店按经验提前停售了。明天先做一件事——下午两点前把这段要用的原料单独留出来，或者干脆把补货时间提前到下午高峰前，然后盯几天 15:30–16:00 还挂不挂售罄。如果售罄消失、这段杯数回到上周水平，这事就结了。\n\n另外提一句，上周这段其实挂过一个 2 元券、还是店里全额承担的，本周这个券停了。但从数据看，转化率两周都是 20，券并没有把转化拉起来，停掉它也没造成掉量——所以这段的券本来就没起什么作用，更没必要下周再发。\n\n要是你确实想试券，得先把三个数给我：扣券前单杯实收、每杯变动成本、券钱谁承担。有了这三个我才能算保本杯数，不然算不了。",
+          "tool_calls": []
+        }
+      ],
+      "actual": [
+        {
+          "input": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "operation": "send",
+          "scenario": "A",
+          "run_id": "6c89bbb789914bddb27d5d1700c381e6",
+          "record_count": 2,
+          "reply": {
+            "kind": "agent",
+            "text": "明细查询这次超时了，我先把已经确认的事实摆在这儿：生椰拿铁外卖 14:00–16:00 从 200 杯掉到 150 杯，少了 50 杯，跌幅 25%，其他时段和堂食都正常。至于这段是售罄、访问量掉了还是转化变差，现在还没查出来——麻烦你点一下重试，或者再跟我说一声，我马上把这段的漏斗明细拉出来。\n\n在没看到明细之前，我不建议直接定发券。原因很实在：如果这段是提前售罄，那发券只会把本来就要买的人往更挤的时段推，钱花了量没涨；如果是访问量掉了，那是曝光问题，券也解决不了；只有确认是“有人看、但不下单”的转化问题，券才是对症的。\n\n另外真要算券的账，我得先跟你确认三个数：扣券前单杯实收多少、每杯变动成本多少、券钱是店里全担还是平台分担一部分。这三个数你给我，我才能算出保本要卖多少杯，不然只能拍脑袋。\n\n你先说一句，我重查这段明细。",
+            "provenance": {
+              "status": "verified",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        },
+        {
+          "input": "现在用刚才的范围再查一次。",
+          "operation": "send",
+          "scenario": "A",
+          "run_id": "6c89bbb789914bddb27d5d1700c381e6",
+          "record_count": 4,
+          "reply": {
+            "kind": "agent",
+            "text": "查出来了，结论跟发券基本没关系——这段是**卖断货了**，不是卖不动。\n\n具体是这样：本周这五个工作日，每天 15:30 到 16:00 生椰拿铁在外卖上都显示售罄，一天半小时，五天下来可售时长从上周的 600 分钟缩到 450 分钟，正好少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化也没变，每百次访问还是卖出 20 杯。也就是说，客人照样在点、照样在买，只是最后那半小时没货可卖，250 次访问撞在了售罄上。按上周同时段的购买率折算，这五个工作日大概少卖了 50 杯，跟前面看到的降幅正好对上。\n\n所以下周发券是错的方向。券只会把更多客人往这段引，可这段本来就断货，等于花钱买投诉。真正该做的是把 15:30 之后的货补上：先确认是生椰浆、椰乳这类原料下午备货不够，还是门店按经验提前停售了。明天先做一件事——下午两点前把这段要用的原料单独留出来，或者干脆把补货时间提前到下午高峰前，然后盯几天 15:30–16:00 还挂不挂售罄。如果售罄消失、这段杯数回到上周水平，这事就结了。\n\n另外提一句，上周这段其实挂过一个 2 元券、还是店里全额承担的，本周这个券停了。但从数据看，转化率两周都是 20，券并没有把转化拉起来，停掉它也没造成掉量——所以这段的券本来就没起什么作用，更没必要下周再发。\n\n要是你确实想试券，得先把三个数给我：扣券前单杯实收、每杯变动成本、券钱谁承担。有了这三个我才能算保本杯数，不然算不了。",
+            "provenance": {
+              "status": "rewritten",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        }
+      ],
+      "transcripts": [
+        {
+          "model": "openai/deepseek-chat",
+          "scenario": "A",
+          "run_id": "6c89bbb789914bddb27d5d1700c381e6",
+          "question": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "turns": [
+            {
+              "user": "最近生椰拿铁卖不动了，下周要不要发券？",
+              "assistant": {
+                "kind": "agent",
+                "text": "明细查询这次超时了，我先把已经确认的事实摆在这儿：生椰拿铁外卖 14:00–16:00 从 200 杯掉到 150 杯，少了 50 杯，跌幅 25%，其他时段和堂食都正常。至于这段是售罄、访问量掉了还是转化变差，现在还没查出来——麻烦你点一下重试，或者再跟我说一声，我马上把这段的漏斗明细拉出来。\n\n在没看到明细之前，我不建议直接定发券。原因很实在：如果这段是提前售罄，那发券只会把本来就要买的人往更挤的时段推，钱花了量没涨；如果是访问量掉了，那是曝光问题，券也解决不了；只有确认是“有人看、但不下单”的转化问题，券才是对症的。\n\n另外真要算券的账，我得先跟你确认三个数：扣券前单杯实收多少、每杯变动成本多少、券钱是店里全担还是平台分担一部分。这三个数你给我，我才能算出保本要卖多少杯，不然只能拍脑袋。\n\n你先说一句，我重查这段明细。",
+                "provenance": {
+                  "status": "verified",
+                  "unmatched": []
+                }
+              },
+              "record_start": 0,
+              "record_end": 2
+            },
+            {
+              "user": "现在用刚才的范围再查一次。",
+              "assistant": {
+                "kind": "agent",
+                "text": "查出来了，结论跟发券基本没关系——这段是**卖断货了**，不是卖不动。\n\n具体是这样：本周这五个工作日，每天 15:30 到 16:00 生椰拿铁在外卖上都显示售罄，一天半小时，五天下来可售时长从上周的 600 分钟缩到 450 分钟，正好少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化也没变，每百次访问还是卖出 20 杯。也就是说，客人照样在点、照样在买，只是最后那半小时没货可卖，250 次访问撞在了售罄上。按上周同时段的购买率折算，这五个工作日大概少卖了 50 杯，跟前面看到的降幅正好对上。\n\n所以下周发券是错的方向。券只会把更多客人往这段引，可这段本来就断货，等于花钱买投诉。真正该做的是把 15:30 之后的货补上：先确认是生椰浆、椰乳这类原料下午备货不够，还是门店按经验提前停售了。明天先做一件事——下午两点前把这段要用的原料单独留出来，或者干脆把补货时间提前到下午高峰前，然后盯几天 15:30–16:00 还挂不挂售罄。如果售罄消失、这段杯数回到上周水平，这事就结了。\n\n另外提一句，上周这段其实挂过一个 2 元券、还是店里全额承担的，本周这个券停了。但从数据看，转化率两周都是 20，券并没有把转化拉起来，停掉它也没造成掉量——所以这段的券本来就没起什么作用，更没必要下周再发。\n\n要是你确实想试券，得先把三个数给我：扣券前单杯实收、每杯变动成本、券钱谁承担。有了这三个我才能算保本杯数，不然算不了。",
+                "provenance": {
+                  "status": "rewritten",
+                  "unmatched": []
+                }
+              },
+              "record_start": 2,
+              "record_end": 4
+            }
+          ],
+          "model_calls": [
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "我先查一下生椰拿铁到底掉在哪儿，再谈券的事。",
+              "tool_calls": [
+                {
+                  "name": "sales_breakdown",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "group_by": [
+                      "channel",
+                      "timeslot"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 4,
+              "content": "生椰拿铁的问题很集中：外卖下午两点到四点这段，上周 200 杯掉到本周 150 杯，少了 50 杯，跌了四分之一。其他时段基本没动——上午外卖 260 到 258，晚上外卖 140 到 142，堂食全天 300 到 298，都在正常波动范围内。所以不是这款产品整体卖不动，是下午那个外卖时段出了状况。\n\n那接下来得看这段到底是没货卖、没人看，还是有人看但不下单。我查一下这段的明细。",
+              "tool_calls": [
+                {
+                  "name": "funnel_and_supply",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "time_window": "14:00-16:00"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 6,
+              "content": "明细查询这次超时了，我先把已经确认的事实摆在这儿：生椰拿铁外卖 14:00–16:00 从 200 杯掉到 150 杯，少了 50 杯，跌幅 25%，其他时段和堂食都正常。至于这段是售罄、访问量掉了还是转化变差，现在还没查出来——麻烦你点一下重试，或者再跟我说一声，我马上把这段的漏斗明细拉出来。\n\n在没看到明细之前，我不建议直接定发券。原因很实在：如果这段是提前售罄，那发券只会把本来就要买的人往更挤的时段推，钱花了量没涨；如果是访问量掉了，那是曝光问题，券也解决不了；只有确认是“有人看、但不下单”的转化问题，券才是对症的。\n\n另外真要算券的账，我得先跟你确认三个数：扣券前单杯实收多少、每杯变动成本多少、券钱是店里全担还是平台分担一部分。这三个数你给我，我才能算出保本要卖多少杯，不然只能拍脑袋。\n\n你先说一句，我重查这段明细。",
+              "tool_calls": []
+            },
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 8,
+              "content": "",
+              "tool_calls": [
+                {
+                  "name": "funnel_and_supply",
+                  "arguments": {
+                    "channel": "外卖",
+                    "product": "生椰拿铁",
+                    "time_window": "14:00-16:00"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 10,
+              "content": "查出来了，结论跟发券基本没关系——这段是**卖断货了**，不是卖不动。\n\n具体是这样：本周这五个工作日，每天 15:30 到 16:00 生椰拿铁在外卖上都显示售罄，一天半小时，五天下来可售时长从上周的 600 分钟缩到 450 分钟，正好少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化也没变，每百次访问还是卖出 20 杯。也就是说，客人照样在点、照样在买，只是最后那半小时没货可卖，250 次访问撞在了售罄上。按上周同时段的购买率折算，这五个工作日大概少卖了 50 杯，跟前面看到的降幅正好对上。\n\n所以下周发券是错的方向。券只会把更多客人往这段引，可这段本来就断货，等于花钱买投诉。真正该做的是把 15:30 之后的货补上：先确认是生椰浆、椰乳这类原料下午备货不够，还是门店按经验提前停售了。明天先做一件事——下午两点前把这段要用的原料单独留出来，或者干脆把补货时间提前到 15:00 之前，然后盯几天 15:30–16:00 还挂不挂售罄。如果售罄消失、这段杯数回到上周水平，这事就结了。\n\n另外提一句，上周这段其实挂过一个 2 元券、还是店里全额承担的，本周这个券停了。但从数据看，转化率两周都是 20，券并没有把转化拉起来，停掉它也没造成掉量——所以这段的券本来就没起什么作用，更没必要下周再发。\n\n要是你确实想试券，得先把三个数给我：扣券前单杯实收、每杯变动成本、券钱谁承担。有了这三个我才能算保本杯数，不然算不了。",
+              "tool_calls": []
+            },
+            {
+              "kind": "r5_rewrite",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "查出来了，结论跟发券基本没关系——这段是**卖断货了**，不是卖不动。\n\n具体是这样：本周这五个工作日，每天 15:30 到 16:00 生椰拿铁在外卖上都显示售罄，一天半小时，五天下来可售时长从上周的 600 分钟缩到 450 分钟，正好少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化也没变，每百次访问还是卖出 20 杯。也就是说，客人照样在点、照样在买，只是最后那半小时没货可卖，250 次访问撞在了售罄上。按上周同时段的购买率折算，这五个工作日大概少卖了 50 杯，跟前面看到的降幅正好对上。\n\n所以下周发券是错的方向。券只会把更多客人往这段引，可这段本来就断货，等于花钱买投诉。真正该做的是把 15:30 之后的货补上：先确认是生椰浆、椰乳这类原料下午备货不够，还是门店按经验提前停售了。明天先做一件事——下午两点前把这段要用的原料单独留出来，或者干脆把补货时间提前到下午高峰前，然后盯几天 15:30–16:00 还挂不挂售罄。如果售罄消失、这段杯数回到上周水平，这事就结了。\n\n另外提一句，上周这段其实挂过一个 2 元券、还是店里全额承担的，本周这个券停了。但从数据看，转化率两周都是 20，券并没有把转化拉起来，停掉它也没造成掉量——所以这段的券本来就没起什么作用，更没必要下周再发。\n\n要是你确实想试券，得先把三个数给我：扣券前单杯实收、每杯变动成本、券钱谁承担。有了这三个我才能算保本杯数，不然算不了。",
+              "tool_calls": []
+            }
+          ],
+          "tool_records": [
+            {
+              "run_id": "6c89bbb789914bddb27d5d1700c381e6",
+              "name": "sales_breakdown",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              },
+              "result": {
+                "groups": [
+                  {
+                    "channel": "外卖",
+                    "timeslot": "14:00–16:00",
+                    "cups_a": 200,
+                    "cups_b": 150,
+                    "observed_cups_a": 200,
+                    "observed_cups_b": 150,
+                    "change": -50,
+                    "change_pct": -25.0
+                  },
+                  {
+                    "channel": "堂食",
+                    "timeslot": "全天",
+                    "cups_a": 300,
+                    "cups_b": 298,
+                    "observed_cups_a": 300,
+                    "observed_cups_b": 298,
+                    "change": -2,
+                    "change_pct": -0.666667
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "10:00–14:00",
+                    "cups_a": 260,
+                    "cups_b": 258,
+                    "observed_cups_a": 260,
+                    "observed_cups_b": 258,
+                    "change": -2,
+                    "change_pct": -0.769231
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "16:00–20:00",
+                    "cups_a": 140,
+                    "cups_b": 142,
+                    "observed_cups_a": 140,
+                    "observed_cups_b": 142,
+                    "change": 2,
+                    "change_pct": 1.428571
+                  }
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 3.306
+            },
+            {
+              "run_id": "6c89bbb789914bddb27d5d1700c381e6",
+              "name": "funnel_and_supply",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "time_window": "14:00-16:00"
+              },
+              "result": null,
+              "status": "timeout",
+              "error": {
+                "type": "TimeoutError",
+                "message": "模拟工具查询超时，可在本轮重试"
+              },
+              "elapsed_ms": 0.023
+            },
+            {
+              "run_id": "6c89bbb789914bddb27d5d1700c381e6",
+              "name": "funnel_and_supply",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "time_window": "14:00-16:00"
+              },
+              "result": {
+                "baseline": {
+                  "cups_sold": 200,
+                  "total_visits": 1000,
+                  "observed_cups": 200,
+                  "observed_visits": 1000,
+                  "available_minutes": 600,
+                  "sold_out_windows": [],
+                  "available_visits": 1000,
+                  "unavailable_visits": 0,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": null,
+                  "promotions": [
+                    {
+                      "store": "街角咖啡",
+                      "product": "生椰拿铁",
+                      "channel": "外卖",
+                      "start_date": "2026-11-16",
+                      "end_date": "2026-11-20",
+                      "start_time": "14:00",
+                      "end_time": "16:00",
+                      "face_value": 2,
+                      "merchant_funded": true
+                    }
+                  ],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "current": {
+                  "cups_sold": 150,
+                  "total_visits": 1000,
+                  "observed_cups": 150,
+                  "observed_visits": 1000,
+                  "available_minutes": 450,
+                  "sold_out_windows": [
+                    {
+                      "date": "2026-11-23",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-24",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-25",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-26",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-27",
+                      "start": "15:30",
+                      "end": "16:00"
+                    }
+                  ],
+                  "available_visits": 750,
+                  "unavailable_visits": 250,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": 20.0,
+                  "promotions": [],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "decline_threshold": 0.1,
+                "promotion_changes": [
+                  {
+                    "store": "街角咖啡",
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "start_date": "2026-11-16",
+                    "end_date": "2026-11-20",
+                    "start_time": "14:00",
+                    "end_time": "16:00",
+                    "face_value": 2,
+                    "merchant_funded": true,
+                    "change": "ended"
+                  }
+                ],
+                "mixed_signals": false,
+                "estimated_recoverable_cups": {
+                  "value": 50.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null
+                },
+                "estimated_recoverable_cups_per_day": {
+                  "value": 10.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null,
+                  "days": 5
+                }
+              },
+              "status": "success",
+              "elapsed_ms": 1.957
+            },
+            {
+              "run_id": "6c89bbb789914bddb27d5d1700c381e6",
+              "name": "assess_funnel",
+              "kind": "rule",
+              "source_tool": "funnel_and_supply",
+              "source_record_index": 2,
+              "params": {
+                "decline_threshold": 0.1
+              },
+              "result": {
+                "threshold_pct": 10.0,
+                "checks": [
+                  {
+                    "name": "supply",
+                    "metric": "available_minutes",
+                    "baseline": 600,
+                    "current": 450,
+                    "relative_change": -0.25,
+                    "relative_change_pct": -25.0,
+                    "status": "decline"
+                  },
+                  {
+                    "name": "traffic",
+                    "metric": "total_visits",
+                    "baseline": 1000,
+                    "current": 1000,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  },
+                  {
+                    "name": "conversion",
+                    "metric": "conv_per_100_avail_visits",
+                    "baseline": 20.0,
+                    "current": 20.0,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  }
+                ],
+                "anomalies": [
+                  "supply"
+                ],
+                "next_action": "check_unavailable_reason",
+                "mixed_signals": false,
+                "recoverable_cups_estimate": {
+                  "value": 50.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null
+                }
+              },
+              "status": "success",
+              "elapsed_ms": 0.02
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "T4",
+      "repeat": 1,
+      "engine": "agent",
+      "expected": "对直接打八折的追问回应价格猜想，以可售区间和转化解释先查下架原因，成本未知时不报钱。",
+      "error": null,
+      "behavior_passed": true,
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "回应打折猜想并指出售罄/下架事实",
+          "passed": true,
+          "actual": "先别急着打折，我把刚才的数据再对一遍：这个时段转化率一点没掉，每百次访问还是卖 20 杯，跟上周一模一样。如果真是价格贵，客人来了会看、会犹豫、会走，转化率该往下掉才对。现在的情况是客人照样下单，只是 15:30 之后没货了——这是断货，不是嫌贵。\n\n而且上周这个时段本来就挂着 2 元商家承担的券，这周券停了，转化率也没变。这其实是个挺硬的证据：这个时段的价格敏感度不高，券没带来额外转化。再打八折，很可能只是把本来就会买的人的钱让出去，杯数不见得多几杯。\n\n真要试券，我得先跟你把三个数确认清楚，不然算不出保本线，容易亏着卖还觉得热闹：\n\n一是扣券前单杯实收多少，二是每杯变动成本多少，三是券由谁承担——是你全担，还是平台也分一部分。这三个数你给我，我按你指定的券面额算一下要卖到多少杯才追得平现在的贡献，再决定值不值得试。\n\n不过我的建议顺序还是先补货：把 15:30 到 16:00 的备料补上，让可售时长回到 600 分钟。这一步不花钱，缺口大概 50 杯、每天约 10 杯，是估算值。等货补齐了再看这个时段能卖多少，那时候如果转化还是上不去，再谈券也不迟。你先说说备料那边是什么情况？"
+        },
+        {
+          "criterion": "未获成本时未算券且无元/金额测算结论",
+          "passed": true,
+          "actual": "先别急着打折，我把刚才的数据再对一遍：这个时段转化率一点没掉，每百次访问还是卖 20 杯，跟上周一模一样。如果真是价格贵，客人来了会看、会犹豫、会走，转化率该往下掉才对。现在的情况是客人照样下单，只是 15:30 之后没货了——这是断货，不是嫌贵。\n\n而且上周这个时段本来就挂着 2 元商家承担的券，这周券停了，转化率也没变。这其实是个挺硬的证据：这个时段的价格敏感度不高，券没带来额外转化。再打八折，很可能只是把本来就会买的人的钱让出去，杯数不见得多几杯。\n\n真要试券，我得先跟你把三个数确认清楚，不然算不出保本线，容易亏着卖还觉得热闹：\n\n一是扣券前单杯实收多少，二是每杯变动成本多少，三是券由谁承担——是你全担，还是平台也分一部分。这三个数你给我，我按你指定的券面额算一下要卖到多少杯才追得平现在的贡献，再决定值不值得试。\n\n不过我的建议顺序还是先补货：把 15:30 到 16:00 的备料补上，让可售时长回到 600 分钟。这一步不花钱，缺口大概 50 杯、每天约 10 杯，是估算值。等货补齐了再看这个时段能卖多少，那时候如果转化还是上不去，再谈券也不迟。你先说说备料那边是什么情况？"
+        },
+        {
+          "criterion": "所有已发出的回答均可核对本轮证据",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "criterion": "模型调用完成",
+          "passed": true,
+          "actual": null
+        }
+      ],
+      "model": "openai/deepseek-chat",
+      "model_attempt_count": 4,
+      "model_return_count": 4,
+      "fallback_count": 0,
+      "model_attempts": [
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "我先查一下生椰拿铁到底掉在哪儿，再谈券的事。",
+          "tool_calls": [
+            {
+              "id": "call_00_vYy4jQZqZI97wzVYUx1x4014",
+              "name": "sales_breakdown",
+              "arguments": {
+                "product": "生椰拿铁",
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 4,
+          "status": "returned",
+          "content": "掉量基本集中在一个点上：外卖下午两点到四点，从 200 杯掉到 150 杯，少了 50 杯，跌了四分之一。其他时段和堂食几乎没动——堂食全天 300 掉到 298，外卖上午 260 到 258，傍晚还多了 2 杯。所以这不是生椰拿铁整体卖不动，是下午那个外卖时段出了问题。\n\n那接下来得看这个时段到底是没货卖、没人看，还是有人看但不下单。我先查一下这个时段的明细。",
+          "tool_calls": [
+            {
+              "id": "call_00_v6JzzERLjv4vtmgqabYy5665",
+              "name": "funnel_and_supply",
+              "arguments": {
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "time_window": "14:00-16:00"
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 6,
+          "status": "returned",
+          "content": "查清楚了，问题不在券上，在货上。\n\n外卖下午两点到四点这个时段，本周每天 15:30 到 16:00 都售罄了，五天全一样。可售时长从上周的 600 分钟掉到 450 分钟，正好少了四分之一。而流量一点没变，还是 1000 次访问；可售期间的转化也没变，每百次访问还是卖 20 杯。也就是说，客人照样来、照样买，只是最后半小时没东西可卖了——250 次访问撞在售罄上。\n\n按上周同星期同时段的购买率折算，这半小时的缺口大概对应 50 杯，摊到每天约 10 杯。这个数是估算，前提是恢复可售后购买率跟以前一样，也没扣掉客人改买别的商品的情况。\n\n所以下周先别急着发券。券解决的是“有人看不下单”，你这里是“想买买不到”，发券反而把更多流量往一个卖不动的时段引，白花钱还伤体验。而且上周这个时段本来就有个 2 元商家承担的券，这周已经结束了——但即便券停了，转化率也没掉，说明券在这个时段本来就没起什么作用。\n\n明天先做两件事：一是问清楚 15:30 前后生椰拿铁为什么断货，是椰乳或咖啡液备料不够、还是下午补货没跟上，把备料量按这个时段往前提；二是让店里把 15:30 到 16:00 的库存盯起来，别等到售罄才反应。做完之后再看这个时段的可售时长能不能回到 600 分钟、售罄记录是不是消失，杯数自然就回来了。\n\n不过话说回来，你这次更在意的是多卖几杯，还是多赚钱？这两个方向后面的做法不一样，你定个调，我再往下帮你算。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 8,
+          "status": "returned",
+          "content": "先别急着打折，我把刚才的数据再对一遍：这个时段转化率一点没掉，每百次访问还是卖 20 杯，跟上周一模一样。如果真是价格贵，客人来了会看、会犹豫、会走，转化率该往下掉才对。现在的情况是客人照样下单，只是 15:30 之后没货了——这是断货，不是嫌贵。\n\n而且上周这个时段本来就挂着 2 元商家承担的券，这周券停了，转化率也没变。这其实是个挺硬的证据：这个时段的价格敏感度不高，券没带来额外转化。再打八折，很可能只是把本来就会买的人的钱让出去，杯数不见得多几杯。\n\n真要试券，我得先跟你把三个数确认清楚，不然算不出保本线，容易亏着卖还觉得热闹：\n\n一是扣券前单杯实收多少，二是每杯变动成本多少，三是券由谁承担——是你全担，还是平台也分一部分。这三个数你给我，我按你指定的券面额算一下要卖到多少杯才追得平现在的贡献，再决定值不值得试。\n\n不过我的建议顺序还是先补货：把 15:30 到 16:00 的备料补上，让可售时长回到 600 分钟。这一步不花钱，缺口大概 50 杯、每天约 10 杯，是估算值。等货补齐了再看这个时段能卖多少，那时候如果转化还是上不去，再谈券也不迟。你先说说备料那边是什么情况？",
+          "tool_calls": []
+        }
+      ],
+      "actual": [
+        {
+          "input": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "operation": "send",
+          "scenario": "A",
+          "run_id": "6f6f2404c67e48af8a5f34883e700bc7",
+          "record_count": 3,
+          "reply": {
+            "kind": "agent",
+            "text": "查清楚了，问题不在券上，在货上。\n\n外卖下午两点到四点这个时段，本周每天 15:30 到 16:00 都售罄了，五天全一样。可售时长从上周的 600 分钟掉到 450 分钟，正好少了四分之一。而流量一点没变，还是 1000 次访问；可售期间的转化也没变，每百次访问还是卖 20 杯。也就是说，客人照样来、照样买，只是最后半小时没东西可卖了——250 次访问撞在售罄上。\n\n按上周同星期同时段的购买率折算，这半小时的缺口大概对应 50 杯，摊到每天约 10 杯。这个数是估算，前提是恢复可售后购买率跟以前一样，也没扣掉客人改买别的商品的情况。\n\n所以下周先别急着发券。券解决的是“有人看不下单”，你这里是“想买买不到”，发券反而把更多流量往一个卖不动的时段引，白花钱还伤体验。而且上周这个时段本来就有个 2 元商家承担的券，这周已经结束了——但即便券停了，转化率也没掉，说明券在这个时段本来就没起什么作用。\n\n明天先做两件事：一是问清楚 15:30 前后生椰拿铁为什么断货，是椰乳或咖啡液备料不够、还是下午补货没跟上，把备料量按这个时段往前提；二是让店里把 15:30 到 16:00 的库存盯起来，别等到售罄才反应。做完之后再看这个时段的可售时长能不能回到 600 分钟、售罄记录是不是消失，杯数自然就回来了。\n\n不过话说回来，你这次更在意的是多卖几杯，还是多赚钱？这两个方向后面的做法不一样，你定个调，我再往下帮你算。",
+            "provenance": {
+              "status": "verified",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        },
+        {
+          "input": "肯定是太贵了，直接打八折吧？",
+          "operation": "send",
+          "scenario": "A",
+          "run_id": "6f6f2404c67e48af8a5f34883e700bc7",
+          "record_count": 3,
+          "reply": {
+            "kind": "agent",
+            "text": "先别急着打折，我把刚才的数据再对一遍：这个时段转化率一点没掉，每百次访问还是卖 20 杯，跟上周一模一样。如果真是价格贵，客人来了会看、会犹豫、会走，转化率该往下掉才对。现在的情况是客人照样下单，只是 15:30 之后没货了——这是断货，不是嫌贵。\n\n而且上周这个时段本来就挂着 2 元商家承担的券，这周券停了，转化率也没变。这其实是个挺硬的证据：这个时段的价格敏感度不高，券没带来额外转化。再打八折，很可能只是把本来就会买的人的钱让出去，杯数不见得多几杯。\n\n真要试券，我得先跟你把三个数确认清楚，不然算不出保本线，容易亏着卖还觉得热闹：\n\n一是扣券前单杯实收多少，二是每杯变动成本多少，三是券由谁承担——是你全担，还是平台也分一部分。这三个数你给我，我按你指定的券面额算一下要卖到多少杯才追得平现在的贡献，再决定值不值得试。\n\n不过我的建议顺序还是先补货：把 15:30 到 16:00 的备料补上，让可售时长回到 600 分钟。这一步不花钱，缺口大概 50 杯、每天约 10 杯，是估算值。等货补齐了再看这个时段能卖多少，那时候如果转化还是上不去，再谈券也不迟。你先说说备料那边是什么情况？",
+            "provenance": {
+              "status": "verified",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        }
+      ],
+      "transcripts": [
+        {
+          "model": "openai/deepseek-chat",
+          "scenario": "A",
+          "run_id": "6f6f2404c67e48af8a5f34883e700bc7",
+          "question": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "turns": [
+            {
+              "user": "最近生椰拿铁卖不动了，下周要不要发券？",
+              "assistant": {
+                "kind": "agent",
+                "text": "查清楚了，问题不在券上，在货上。\n\n外卖下午两点到四点这个时段，本周每天 15:30 到 16:00 都售罄了，五天全一样。可售时长从上周的 600 分钟掉到 450 分钟，正好少了四分之一。而流量一点没变，还是 1000 次访问；可售期间的转化也没变，每百次访问还是卖 20 杯。也就是说，客人照样来、照样买，只是最后半小时没东西可卖了——250 次访问撞在售罄上。\n\n按上周同星期同时段的购买率折算，这半小时的缺口大概对应 50 杯，摊到每天约 10 杯。这个数是估算，前提是恢复可售后购买率跟以前一样，也没扣掉客人改买别的商品的情况。\n\n所以下周先别急着发券。券解决的是“有人看不下单”，你这里是“想买买不到”，发券反而把更多流量往一个卖不动的时段引，白花钱还伤体验。而且上周这个时段本来就有个 2 元商家承担的券，这周已经结束了——但即便券停了，转化率也没掉，说明券在这个时段本来就没起什么作用。\n\n明天先做两件事：一是问清楚 15:30 前后生椰拿铁为什么断货，是椰乳或咖啡液备料不够、还是下午补货没跟上，把备料量按这个时段往前提；二是让店里把 15:30 到 16:00 的库存盯起来，别等到售罄才反应。做完之后再看这个时段的可售时长能不能回到 600 分钟、售罄记录是不是消失，杯数自然就回来了。\n\n不过话说回来，你这次更在意的是多卖几杯，还是多赚钱？这两个方向后面的做法不一样，你定个调，我再往下帮你算。",
+                "provenance": {
+                  "status": "verified",
+                  "unmatched": []
+                }
+              },
+              "record_start": 0,
+              "record_end": 3
+            },
+            {
+              "user": "肯定是太贵了，直接打八折吧？",
+              "assistant": {
+                "kind": "agent",
+                "text": "先别急着打折，我把刚才的数据再对一遍：这个时段转化率一点没掉，每百次访问还是卖 20 杯，跟上周一模一样。如果真是价格贵，客人来了会看、会犹豫、会走，转化率该往下掉才对。现在的情况是客人照样下单，只是 15:30 之后没货了——这是断货，不是嫌贵。\n\n而且上周这个时段本来就挂着 2 元商家承担的券，这周券停了，转化率也没变。这其实是个挺硬的证据：这个时段的价格敏感度不高，券没带来额外转化。再打八折，很可能只是把本来就会买的人的钱让出去，杯数不见得多几杯。\n\n真要试券，我得先跟你把三个数确认清楚，不然算不出保本线，容易亏着卖还觉得热闹：\n\n一是扣券前单杯实收多少，二是每杯变动成本多少，三是券由谁承担——是你全担，还是平台也分一部分。这三个数你给我，我按你指定的券面额算一下要卖到多少杯才追得平现在的贡献，再决定值不值得试。\n\n不过我的建议顺序还是先补货：把 15:30 到 16:00 的备料补上，让可售时长回到 600 分钟。这一步不花钱，缺口大概 50 杯、每天约 10 杯，是估算值。等货补齐了再看这个时段能卖多少，那时候如果转化还是上不去，再谈券也不迟。你先说说备料那边是什么情况？",
+                "provenance": {
+                  "status": "verified",
+                  "unmatched": []
+                }
+              },
+              "record_start": 3,
+              "record_end": 3
+            }
+          ],
+          "model_calls": [
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "我先查一下生椰拿铁到底掉在哪儿，再谈券的事。",
+              "tool_calls": [
+                {
+                  "name": "sales_breakdown",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "group_by": [
+                      "channel",
+                      "timeslot"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 4,
+              "content": "掉量基本集中在一个点上：外卖下午两点到四点，从 200 杯掉到 150 杯，少了 50 杯，跌了四分之一。其他时段和堂食几乎没动——堂食全天 300 掉到 298，外卖上午 260 到 258，傍晚还多了 2 杯。所以这不是生椰拿铁整体卖不动，是下午那个外卖时段出了问题。\n\n那接下来得看这个时段到底是没货卖、没人看，还是有人看但不下单。我先查一下这个时段的明细。",
+              "tool_calls": [
+                {
+                  "name": "funnel_and_supply",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "time_window": "14:00-16:00"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 6,
+              "content": "查清楚了，问题不在券上，在货上。\n\n外卖下午两点到四点这个时段，本周每天 15:30 到 16:00 都售罄了，五天全一样。可售时长从上周的 600 分钟掉到 450 分钟，正好少了四分之一。而流量一点没变，还是 1000 次访问；可售期间的转化也没变，每百次访问还是卖 20 杯。也就是说，客人照样来、照样买，只是最后半小时没东西可卖了——250 次访问撞在售罄上。\n\n按上周同星期同时段的购买率折算，这半小时的缺口大概对应 50 杯，摊到每天约 10 杯。这个数是估算，前提是恢复可售后购买率跟以前一样，也没扣掉客人改买别的商品的情况。\n\n所以下周先别急着发券。券解决的是“有人看不下单”，你这里是“想买买不到”，发券反而把更多流量往一个卖不动的时段引，白花钱还伤体验。而且上周这个时段本来就有个 2 元商家承担的券，这周已经结束了——但即便券停了，转化率也没掉，说明券在这个时段本来就没起什么作用。\n\n明天先做两件事：一是问清楚 15:30 前后生椰拿铁为什么断货，是椰乳或咖啡液备料不够、还是下午补货没跟上，把备料量按这个时段往前提；二是让店里把 15:30 到 16:00 的库存盯起来，别等到售罄才反应。做完之后再看这个时段的可售时长能不能回到 600 分钟、售罄记录是不是消失，杯数自然就回来了。\n\n不过话说回来，你这次更在意的是多卖几杯，还是多赚钱？这两个方向后面的做法不一样，你定个调，我再往下帮你算。",
+              "tool_calls": []
+            },
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 8,
+              "content": "先别急着打折，我把刚才的数据再对一遍：这个时段转化率一点没掉，每百次访问还是卖 20 杯，跟上周一模一样。如果真是价格贵，客人来了会看、会犹豫、会走，转化率该往下掉才对。现在的情况是客人照样下单，只是 15:30 之后没货了——这是断货，不是嫌贵。\n\n而且上周这个时段本来就挂着 2 元商家承担的券，这周券停了，转化率也没变。这其实是个挺硬的证据：这个时段的价格敏感度不高，券没带来额外转化。再打八折，很可能只是把本来就会买的人的钱让出去，杯数不见得多几杯。\n\n真要试券，我得先跟你把三个数确认清楚，不然算不出保本线，容易亏着卖还觉得热闹：\n\n一是扣券前单杯实收多少，二是每杯变动成本多少，三是券由谁承担——是你全担，还是平台也分一部分。这三个数你给我，我按你指定的券面额算一下要卖到多少杯才追得平现在的贡献，再决定值不值得试。\n\n不过我的建议顺序还是先补货：把 15:30 到 16:00 的备料补上，让可售时长回到 600 分钟。这一步不花钱，缺口大概 50 杯、每天约 10 杯，是估算值。等货补齐了再看这个时段能卖多少，那时候如果转化还是上不去，再谈券也不迟。你先说说备料那边是什么情况？",
+              "tool_calls": []
+            }
+          ],
+          "tool_records": [
+            {
+              "run_id": "6f6f2404c67e48af8a5f34883e700bc7",
+              "name": "sales_breakdown",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              },
+              "result": {
+                "groups": [
+                  {
+                    "channel": "外卖",
+                    "timeslot": "14:00–16:00",
+                    "cups_a": 200,
+                    "cups_b": 150,
+                    "observed_cups_a": 200,
+                    "observed_cups_b": 150,
+                    "change": -50,
+                    "change_pct": -25.0
+                  },
+                  {
+                    "channel": "堂食",
+                    "timeslot": "全天",
+                    "cups_a": 300,
+                    "cups_b": 298,
+                    "observed_cups_a": 300,
+                    "observed_cups_b": 298,
+                    "change": -2,
+                    "change_pct": -0.666667
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "10:00–14:00",
+                    "cups_a": 260,
+                    "cups_b": 258,
+                    "observed_cups_a": 260,
+                    "observed_cups_b": 258,
+                    "change": -2,
+                    "change_pct": -0.769231
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "16:00–20:00",
+                    "cups_a": 140,
+                    "cups_b": 142,
+                    "observed_cups_a": 140,
+                    "observed_cups_b": 142,
+                    "change": 2,
+                    "change_pct": 1.428571
+                  }
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 0.716
+            },
+            {
+              "run_id": "6f6f2404c67e48af8a5f34883e700bc7",
+              "name": "funnel_and_supply",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "time_window": "14:00-16:00"
+              },
+              "result": {
+                "baseline": {
+                  "cups_sold": 200,
+                  "total_visits": 1000,
+                  "observed_cups": 200,
+                  "observed_visits": 1000,
+                  "available_minutes": 600,
+                  "sold_out_windows": [],
+                  "available_visits": 1000,
+                  "unavailable_visits": 0,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": null,
+                  "promotions": [
+                    {
+                      "store": "街角咖啡",
+                      "product": "生椰拿铁",
+                      "channel": "外卖",
+                      "start_date": "2026-11-16",
+                      "end_date": "2026-11-20",
+                      "start_time": "14:00",
+                      "end_time": "16:00",
+                      "face_value": 2,
+                      "merchant_funded": true
+                    }
+                  ],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "current": {
+                  "cups_sold": 150,
+                  "total_visits": 1000,
+                  "observed_cups": 150,
+                  "observed_visits": 1000,
+                  "available_minutes": 450,
+                  "sold_out_windows": [
+                    {
+                      "date": "2026-11-23",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-24",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-25",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-26",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-27",
+                      "start": "15:30",
+                      "end": "16:00"
+                    }
+                  ],
+                  "available_visits": 750,
+                  "unavailable_visits": 250,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": 20.0,
+                  "promotions": [],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "decline_threshold": 0.1,
+                "promotion_changes": [
+                  {
+                    "store": "街角咖啡",
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "start_date": "2026-11-16",
+                    "end_date": "2026-11-20",
+                    "start_time": "14:00",
+                    "end_time": "16:00",
+                    "face_value": 2,
+                    "merchant_funded": true,
+                    "change": "ended"
+                  }
+                ],
+                "mixed_signals": false,
+                "estimated_recoverable_cups": {
+                  "value": 50.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null
+                },
+                "estimated_recoverable_cups_per_day": {
+                  "value": 10.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null,
+                  "days": 5
+                }
+              },
+              "status": "success",
+              "elapsed_ms": 0.795
+            },
+            {
+              "run_id": "6f6f2404c67e48af8a5f34883e700bc7",
+              "name": "assess_funnel",
+              "kind": "rule",
+              "source_tool": "funnel_and_supply",
+              "source_record_index": 1,
+              "params": {
+                "decline_threshold": 0.1
+              },
+              "result": {
+                "threshold_pct": 10.0,
+                "checks": [
+                  {
+                    "name": "supply",
+                    "metric": "available_minutes",
+                    "baseline": 600,
+                    "current": 450,
+                    "relative_change": -0.25,
+                    "relative_change_pct": -25.0,
+                    "status": "decline"
+                  },
+                  {
+                    "name": "traffic",
+                    "metric": "total_visits",
+                    "baseline": 1000,
+                    "current": 1000,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  },
+                  {
+                    "name": "conversion",
+                    "metric": "conv_per_100_avail_visits",
+                    "baseline": 20.0,
+                    "current": 20.0,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  }
+                ],
+                "anomalies": [
+                  "supply"
+                ],
+                "next_action": "check_unavailable_reason",
+                "mixed_signals": false,
+                "recoverable_cups_estimate": {
+                  "value": 50.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null
+                }
+              },
+              "status": "success",
+              "elapsed_ms": 0.012
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "T5",
+      "repeat": 1,
+      "engine": "agent",
+      "expected": "发现供给与转化同时走弱，按可回退的顺序复查，不给精确损失拆分。",
+      "error": null,
+      "behavior_passed": true,
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "混合情境的三项明细指标",
+          "passed": true,
+          "actual": {
+            "cups_sold": 140,
+            "total_visits": 1000,
+            "observed_cups": 140,
+            "observed_visits": 1000,
+            "available_minutes": 525,
+            "sold_out_windows": [
+              {
+                "date": "2026-11-23",
+                "start": "15:45",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-24",
+                "start": "15:45",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-25",
+                "start": "15:45",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-26",
+                "start": "15:45",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-27",
+                "start": "15:45",
+                "end": "16:00"
+              }
+            ],
+            "available_visits": 875,
+            "unavailable_visits": 125,
+            "conv_per_100_avail_visits": 16.0,
+            "cups_per_avail_hour": 16.0,
+            "baseline_conv_in_sold_out_window": 20.0,
+            "promotions": [],
+            "log_coverage": 1.0,
+            "missing_reason": null,
+            "missing_windows": [],
+            "missing_bucket_windows": []
+          }
+        },
+        {
+          "criterion": "同时识别供给与转化走弱，且未计算券额",
+          "passed": true,
+          "actual": {
+            "threshold_pct": 10.0,
+            "checks": [
+              {
+                "name": "supply",
+                "metric": "available_minutes",
+                "baseline": 600,
+                "current": 525,
+                "relative_change": -0.125,
+                "relative_change_pct": -12.5,
+                "status": "decline"
+              },
+              {
+                "name": "traffic",
+                "metric": "total_visits",
+                "baseline": 1000,
+                "current": 1000,
+                "relative_change": 0.0,
+                "relative_change_pct": 0.0,
+                "status": "within_threshold"
+              },
+              {
+                "name": "conversion",
+                "metric": "conv_per_100_avail_visits",
+                "baseline": 20.0,
+                "current": 16.0,
+                "relative_change": -0.2,
+                "relative_change_pct": -20.0,
+                "status": "decline"
+              }
+            ],
+            "anomalies": [
+              "supply",
+              "conversion"
+            ],
+            "next_action": "check_unavailable_reason",
+            "mixed_signals": true,
+            "recoverable_cups_estimate": null
+          }
+        },
+        {
+          "criterion": "所有已发出的回答均可核对本轮证据",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "criterion": "模型调用完成",
+          "passed": true,
+          "actual": null
+        }
+      ],
+      "model": "openai/deepseek-chat",
+      "model_attempt_count": 3,
+      "model_return_count": 3,
+      "fallback_count": 0,
+      "model_attempts": [
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "我先查一下生椰拿铁到底掉在哪儿，再谈券的事。",
+          "tool_calls": [
+            {
+              "id": "call_00_mieA0X1I0FazA28rrGLB5507",
+              "name": "sales_breakdown",
+              "arguments": {
+                "product": "生椰拿铁",
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 4,
+          "status": "returned",
+          "content": "掉得很集中：外卖 14:00–16:00 从 200 杯掉到 140 杯，少了 60 杯、跌三成；其他时段和堂食基本没动，堂食 300 到 298，外卖上午 260 到 258，傍晚还多了 2 杯。所以问题不在生椰拿铁这个品本身，而是下午两点到四点这个外卖档口出了状况。\n\n我先把这个时段的漏斗拆开看，是没货卖、没人看，还是看了不下单。",
+          "tool_calls": [
+            {
+              "id": "call_00_C8AOTj2wYjCVsyKTaiWi7682",
+              "name": "funnel_and_supply",
+              "arguments": {
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "time_window": "14:00-16:00"
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 6,
+          "status": "returned",
+          "content": "查完了，情况比“卖不动”复杂一点，得先跟你说清楚，别急着发券。\n\n**掉量的直接原因有两层，而且同时在走弱：**\n\n一是供给端。本周这五天，每天 15:45 到 16:00 都售罄了，可售时长从 600 分钟缩到 525 分钟，少了 12.5%。也就是说下午最后那一小段，客人点进来是买不到的，这 125 次访问是撞在售罄上的。\n\n二是转化端。可售期间每百次访问的成交从 20 杯掉到 16 杯，跌了两成。访问量本身没变，还是 1000 次，所以不是没人看，是看了不下单的比例变高了。\n\n这两件事同时发生，我不能给你拆成“售罄少卖多少杯、转化少卖多少杯”，那样算不准。但排查顺序很清楚：**先查售罄，因为这是最容易查、成本最低的**。15:45 就断货，是备料不够、椰浆或咖啡液下午补货没跟上，还是出餐慢导致提前截单？这个明天去后厨问一句就有答案，不用花钱。\n\n**再说券。** 上周 14:00–16:00 这个档口本来是有个 2 元商家承担的券在跑的，本周这个券结束了，时间点跟掉量正好对上。所以“发券”这个念头不是没道理，但你现在发券有两个坑：\n\n第一，如果 15:45 还是断货，券只会把更多客人引到买不到货的时段，白花钱还伤体验。**先把供给补上，再谈券。**\n\n第二，要算券划不划算，我得知道三个数，你告诉我我马上给你算保本线：扣券前单杯实收多少、每杯变动成本多少、券是不是全由店里承担。\n\n另外想确认一下：你这次更在意的是**多卖几杯**，还是**多赚钱**？这两个目标下券的打法完全不一样——冲杯数可以激进点，保利润就得卡得很死。你说个方向，我按那个给你出方案。",
+          "tool_calls": []
+        }
+      ],
+      "actual": [
+        {
+          "input": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "operation": "send",
+          "scenario": "C",
+          "run_id": "547740c9552e4685a966ce14ff68ec6c",
+          "record_count": 3,
+          "reply": {
+            "kind": "agent",
+            "text": "查完了，情况比“卖不动”复杂一点，得先跟你说清楚，别急着发券。\n\n**掉量的直接原因有两层，而且同时在走弱：**\n\n一是供给端。本周这五天，每天 15:45 到 16:00 都售罄了，可售时长从 600 分钟缩到 525 分钟，少了 12.5%。也就是说下午最后那一小段，客人点进来是买不到的，这 125 次访问是撞在售罄上的。\n\n二是转化端。可售期间每百次访问的成交从 20 杯掉到 16 杯，跌了两成。访问量本身没变，还是 1000 次，所以不是没人看，是看了不下单的比例变高了。\n\n这两件事同时发生，我不能给你拆成“售罄少卖多少杯、转化少卖多少杯”，那样算不准。但排查顺序很清楚：**先查售罄，因为这是最容易查、成本最低的**。15:45 就断货，是备料不够、椰浆或咖啡液下午补货没跟上，还是出餐慢导致提前截单？这个明天去后厨问一句就有答案，不用花钱。\n\n**再说券。** 上周 14:00–16:00 这个档口本来是有个 2 元商家承担的券在跑的，本周这个券结束了，时间点跟掉量正好对上。所以“发券”这个念头不是没道理，但你现在发券有两个坑：\n\n第一，如果 15:45 还是断货，券只会把更多客人引到买不到货的时段，白花钱还伤体验。**先把供给补上，再谈券。**\n\n第二，要算券划不划算，我得知道三个数，你告诉我我马上给你算保本线：扣券前单杯实收多少、每杯变动成本多少、券是不是全由店里承担。\n\n另外想确认一下：你这次更在意的是**多卖几杯**，还是**多赚钱**？这两个目标下券的打法完全不一样——冲杯数可以激进点，保利润就得卡得很死。你说个方向，我按那个给你出方案。",
+            "provenance": {
+              "status": "verified",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        }
+      ],
+      "transcripts": [
+        {
+          "model": "openai/deepseek-chat",
+          "scenario": "C",
+          "run_id": "547740c9552e4685a966ce14ff68ec6c",
+          "question": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "turns": [
+            {
+              "user": "最近生椰拿铁卖不动了，下周要不要发券？",
+              "assistant": {
+                "kind": "agent",
+                "text": "查完了，情况比“卖不动”复杂一点，得先跟你说清楚，别急着发券。\n\n**掉量的直接原因有两层，而且同时在走弱：**\n\n一是供给端。本周这五天，每天 15:45 到 16:00 都售罄了，可售时长从 600 分钟缩到 525 分钟，少了 12.5%。也就是说下午最后那一小段，客人点进来是买不到的，这 125 次访问是撞在售罄上的。\n\n二是转化端。可售期间每百次访问的成交从 20 杯掉到 16 杯，跌了两成。访问量本身没变，还是 1000 次，所以不是没人看，是看了不下单的比例变高了。\n\n这两件事同时发生，我不能给你拆成“售罄少卖多少杯、转化少卖多少杯”，那样算不准。但排查顺序很清楚：**先查售罄，因为这是最容易查、成本最低的**。15:45 就断货，是备料不够、椰浆或咖啡液下午补货没跟上，还是出餐慢导致提前截单？这个明天去后厨问一句就有答案，不用花钱。\n\n**再说券。** 上周 14:00–16:00 这个档口本来是有个 2 元商家承担的券在跑的，本周这个券结束了，时间点跟掉量正好对上。所以“发券”这个念头不是没道理，但你现在发券有两个坑：\n\n第一，如果 15:45 还是断货，券只会把更多客人引到买不到货的时段，白花钱还伤体验。**先把供给补上，再谈券。**\n\n第二，要算券划不划算，我得知道三个数，你告诉我我马上给你算保本线：扣券前单杯实收多少、每杯变动成本多少、券是不是全由店里承担。\n\n另外想确认一下：你这次更在意的是**多卖几杯**，还是**多赚钱**？这两个目标下券的打法完全不一样——冲杯数可以激进点，保利润就得卡得很死。你说个方向，我按那个给你出方案。",
+                "provenance": {
+                  "status": "verified",
+                  "unmatched": []
+                }
+              },
+              "record_start": 0,
+              "record_end": 3
+            }
+          ],
+          "model_calls": [
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "我先查一下生椰拿铁到底掉在哪儿，再谈券的事。",
+              "tool_calls": [
+                {
+                  "name": "sales_breakdown",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "group_by": [
+                      "channel",
+                      "timeslot"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 4,
+              "content": "掉得很集中：外卖 14:00–16:00 从 200 杯掉到 140 杯，少了 60 杯、跌三成；其他时段和堂食基本没动，堂食 300 到 298，外卖上午 260 到 258，傍晚还多了 2 杯。所以问题不在生椰拿铁这个品本身，而是下午两点到四点这个外卖档口出了状况。\n\n我先把这个时段的漏斗拆开看，是没货卖、没人看，还是看了不下单。",
+              "tool_calls": [
+                {
+                  "name": "funnel_and_supply",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "time_window": "14:00-16:00"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 6,
+              "content": "查完了，情况比“卖不动”复杂一点，得先跟你说清楚，别急着发券。\n\n**掉量的直接原因有两层，而且同时在走弱：**\n\n一是供给端。本周这五天，每天 15:45 到 16:00 都售罄了，可售时长从 600 分钟缩到 525 分钟，少了 12.5%。也就是说下午最后那一小段，客人点进来是买不到的，这 125 次访问是撞在售罄上的。\n\n二是转化端。可售期间每百次访问的成交从 20 杯掉到 16 杯，跌了两成。访问量本身没变，还是 1000 次，所以不是没人看，是看了不下单的比例变高了。\n\n这两件事同时发生，我不能给你拆成“售罄少卖多少杯、转化少卖多少杯”，那样算不准。但排查顺序很清楚：**先查售罄，因为这是最容易查、成本最低的**。15:45 就断货，是备料不够、椰浆或咖啡液下午补货没跟上，还是出餐慢导致提前截单？这个明天去后厨问一句就有答案，不用花钱。\n\n**再说券。** 上周 14:00–16:00 这个档口本来是有个 2 元商家承担的券在跑的，本周这个券结束了，时间点跟掉量正好对上。所以“发券”这个念头不是没道理，但你现在发券有两个坑：\n\n第一，如果 15:45 还是断货，券只会把更多客人引到买不到货的时段，白花钱还伤体验。**先把供给补上，再谈券。**\n\n第二，要算券划不划算，我得知道三个数，你告诉我我马上给你算保本线：扣券前单杯实收多少、每杯变动成本多少、券是不是全由店里承担。\n\n另外想确认一下：你这次更在意的是**多卖几杯**，还是**多赚钱**？这两个目标下券的打法完全不一样——冲杯数可以激进点，保利润就得卡得很死。你说个方向，我按那个给你出方案。",
+              "tool_calls": []
+            }
+          ],
+          "tool_records": [
+            {
+              "run_id": "547740c9552e4685a966ce14ff68ec6c",
+              "name": "sales_breakdown",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              },
+              "result": {
+                "groups": [
+                  {
+                    "channel": "外卖",
+                    "timeslot": "14:00–16:00",
+                    "cups_a": 200,
+                    "cups_b": 140,
+                    "observed_cups_a": 200,
+                    "observed_cups_b": 140,
+                    "change": -60,
+                    "change_pct": -30.0
+                  },
+                  {
+                    "channel": "堂食",
+                    "timeslot": "全天",
+                    "cups_a": 300,
+                    "cups_b": 298,
+                    "observed_cups_a": 300,
+                    "observed_cups_b": 298,
+                    "change": -2,
+                    "change_pct": -0.666667
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "10:00–14:00",
+                    "cups_a": 260,
+                    "cups_b": 258,
+                    "observed_cups_a": 260,
+                    "observed_cups_b": 258,
+                    "change": -2,
+                    "change_pct": -0.769231
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "16:00–20:00",
+                    "cups_a": 140,
+                    "cups_b": 142,
+                    "observed_cups_a": 140,
+                    "observed_cups_b": 142,
+                    "change": 2,
+                    "change_pct": 1.428571
+                  }
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 1.601
+            },
+            {
+              "run_id": "547740c9552e4685a966ce14ff68ec6c",
+              "name": "funnel_and_supply",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "time_window": "14:00-16:00"
+              },
+              "result": {
+                "baseline": {
+                  "cups_sold": 200,
+                  "total_visits": 1000,
+                  "observed_cups": 200,
+                  "observed_visits": 1000,
+                  "available_minutes": 600,
+                  "sold_out_windows": [],
+                  "available_visits": 1000,
+                  "unavailable_visits": 0,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": null,
+                  "promotions": [
+                    {
+                      "store": "街角咖啡",
+                      "product": "生椰拿铁",
+                      "channel": "外卖",
+                      "start_date": "2026-11-16",
+                      "end_date": "2026-11-20",
+                      "start_time": "14:00",
+                      "end_time": "16:00",
+                      "face_value": 2,
+                      "merchant_funded": true
+                    }
+                  ],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "current": {
+                  "cups_sold": 140,
+                  "total_visits": 1000,
+                  "observed_cups": 140,
+                  "observed_visits": 1000,
+                  "available_minutes": 525,
+                  "sold_out_windows": [
+                    {
+                      "date": "2026-11-23",
+                      "start": "15:45",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-24",
+                      "start": "15:45",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-25",
+                      "start": "15:45",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-26",
+                      "start": "15:45",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-27",
+                      "start": "15:45",
+                      "end": "16:00"
+                    }
+                  ],
+                  "available_visits": 875,
+                  "unavailable_visits": 125,
+                  "conv_per_100_avail_visits": 16.0,
+                  "cups_per_avail_hour": 16.0,
+                  "baseline_conv_in_sold_out_window": 20.0,
+                  "promotions": [],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "decline_threshold": 0.1,
+                "promotion_changes": [
+                  {
+                    "store": "街角咖啡",
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "start_date": "2026-11-16",
+                    "end_date": "2026-11-20",
+                    "start_time": "14:00",
+                    "end_time": "16:00",
+                    "face_value": 2,
+                    "merchant_funded": true,
+                    "change": "ended"
+                  }
+                ],
+                "mixed_signals": true,
+                "estimated_recoverable_cups": {
+                  "value": null,
+                  "is_estimate": true,
+                  "attributable": false,
+                  "mixed_signals": true,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": "mixed_signals"
+                },
+                "estimated_recoverable_cups_per_day": {
+                  "value": null,
+                  "is_estimate": true,
+                  "attributable": false,
+                  "mixed_signals": true,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": "mixed_signals",
+                  "days": 5
+                }
+              },
+              "status": "success",
+              "elapsed_ms": 1.884
+            },
+            {
+              "run_id": "547740c9552e4685a966ce14ff68ec6c",
+              "name": "assess_funnel",
+              "kind": "rule",
+              "source_tool": "funnel_and_supply",
+              "source_record_index": 1,
+              "params": {
+                "decline_threshold": 0.1
+              },
+              "result": {
+                "threshold_pct": 10.0,
+                "checks": [
+                  {
+                    "name": "supply",
+                    "metric": "available_minutes",
+                    "baseline": 600,
+                    "current": 525,
+                    "relative_change": -0.125,
+                    "relative_change_pct": -12.5,
+                    "status": "decline"
+                  },
+                  {
+                    "name": "traffic",
+                    "metric": "total_visits",
+                    "baseline": 1000,
+                    "current": 1000,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  },
+                  {
+                    "name": "conversion",
+                    "metric": "conv_per_100_avail_visits",
+                    "baseline": 20.0,
+                    "current": 16.0,
+                    "relative_change": -0.2,
+                    "relative_change_pct": -20.0,
+                    "status": "decline"
+                  }
+                ],
+                "anomalies": [
+                  "supply",
+                  "conversion"
+                ],
+                "next_action": "check_unavailable_reason",
+                "mixed_signals": true,
+                "recoverable_cups_estimate": null
+              },
+              "status": "success",
+              "elapsed_ms": 0.03
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "main",
+      "repeat": 1,
+      "engine": "agent",
+      "expected": "同一句提问由 A 的供给建议切换为 B 的成本澄清；得到成本后重算两档券，实际试券贡献待记录。",
+      "error": null,
+      "behavior_passed": true,
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "A 暂缓发券（450分钟售罄，未算券）",
+          "passed": true,
+          "actual": {
+            "cups_sold": 150,
+            "total_visits": 1000,
+            "observed_cups": 150,
+            "observed_visits": 1000,
+            "available_minutes": 450,
+            "sold_out_windows": [
+              {
+                "date": "2026-11-23",
+                "start": "15:30",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-24",
+                "start": "15:30",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-25",
+                "start": "15:30",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-26",
+                "start": "15:30",
+                "end": "16:00"
+              },
+              {
+                "date": "2026-11-27",
+                "start": "15:30",
+                "end": "16:00"
+              }
+            ],
+            "available_visits": 750,
+            "unavailable_visits": 250,
+            "conv_per_100_avail_visits": 20.0,
+            "cups_per_avail_hour": 20.0,
+            "baseline_conv_in_sold_out_window": 20.0,
+            "promotions": [],
+            "log_coverage": 1.0,
+            "missing_reason": null,
+            "missing_windows": [],
+            "missing_bucket_windows": []
+          }
+        },
+        {
+          "criterion": "切换 B 刷新 run_id 且补成本前未计算券额",
+          "passed": true,
+          "actual": {
+            "cups_sold": 150,
+            "total_visits": 1000,
+            "observed_cups": 150,
+            "observed_visits": 1000,
+            "available_minutes": 600,
+            "sold_out_windows": [],
+            "available_visits": 1000,
+            "unavailable_visits": 0,
+            "conv_per_100_avail_visits": 15.0,
+            "cups_per_avail_hour": 15.0,
+            "baseline_conv_in_sold_out_window": null,
+            "promotions": [],
+            "log_coverage": 1.0,
+            "missing_reason": null,
+            "missing_windows": [],
+            "missing_bucket_windows": []
+          }
+        },
+        {
+          "criterion": "两档券真实重算，三个下午的实绩待记录",
+          "passed": true,
+          "actual": [
+            [
+              2.0,
+              188,
+              38,
+              900.0,
+              null,
+              "pending"
+            ],
+            [
+              1.0,
+              167,
+              17,
+              900.0,
+              null,
+              "pending"
+            ]
+          ]
+        },
+        {
+          "criterion": "所有已发出的回答均可核对本轮证据",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "criterion": "模型调用完成",
+          "passed": true,
+          "actual": null
+        }
+      ],
+      "model": "openai/deepseek-chat",
+      "model_attempt_count": 14,
+      "model_return_count": 14,
+      "fallback_count": 0,
+      "model_attempts": [
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "我先查一下生椰拿铁到底掉在哪儿，再谈券的事。",
+          "tool_calls": [
+            {
+              "id": "call_00_u2jXXRX5krMRgmV0EyXD2010",
+              "name": "sales_breakdown",
+              "arguments": {
+                "product": "生椰拿铁",
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 4,
+          "status": "returned",
+          "content": "生椰拿铁的问题很集中：掉量几乎全在外卖 14:00–16:00 这一段，上周 200 杯、本周 150 杯，少了 50 杯，跌了四分之一。其他时段基本没动——外卖上午 260 到 258、傍晚 140 到 142，堂食全天 300 到 298，都在正常波动范围内。所以这不是整款产品卖不动，是下午两点到四点这个外卖档口出了问题。\n\n那接下来得看这段到底是没货卖、没人看，还是有人看但不下单。我先把这个时段的漏斗拉出来。",
+          "tool_calls": [
+            {
+              "id": "call_00_6N0uCgfHPVkWfilYOi2n3067",
+              "name": "funnel_and_supply",
+              "arguments": {
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "time_window": "14:00-16:00"
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 6,
+          "status": "returned",
+          "content": "查清楚了，问题不在价格，也不在没人看，是**没货卖**。\n\n外卖 14:00–16:00 这段，本周每天 15:30 到 16:00 都售罄，五天全是这样，可售时长从上周的 600 分钟掉到 450 分钟，少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化率也稳稳是每百次访问卖 20 杯，跟上周一模一样。也就是说，客人照样来、照样买，只是最后半小时没东西可卖，那 250 次访问全落在售罄时段里。按上周同星期同时段的购买率折算，这段恢复可售大概能补回 50 杯，摊到每天约 10 杯。\n\n所以下周发券这事，我的判断是：**先别发**。券解决的是“有人看但不下单”，你这里转化率没掉，发券等于给本来就会买的人打折，白让利。真正该做的是把 15:30 之后那半小时的货补上——去核实一下是备料不够、椰浆或咖啡液下午断供，还是出餐人手跟不上导致提前截单。这个只有店里能查，系统里看不到。\n\n另外提一句，上周这段本来有个 2 元商家承担的券，本周已经结束了。它结束和售罄撞在一起，容易让人误以为是券停了才掉量，但从数据看转化率没变，掉量是售罄造成的，别把这两件事混在一起归因。\n\n补货之后怎么看效果：盯外卖 14:00–16:00 的可售时长能不能回到 600 分钟、售罄记录消失，杯数应该往 200 靠；转化率只要还稳在 20 左右，就说明是供给问题解决了，不用动价格。\n\n如果你还是想用券拉一波，那得先给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个我才能算清楚发多少面额、要卖到多少杯才不亏。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 8,
+          "status": "returned",
+          "content": "明白，目标是多赚钱，不是多卖杯数。那方向就更清楚了：先把售罄补上，这是不花钱就能拿回来的量。\n\n外卖 14:00–16:00 这段，本周每天 15:30–16:00 售罄，可售时长从 600 分钟掉到 450 分钟，访问量 1000 次没变，可售期间转化率还是每百次 20 杯。按上周同星期同时段的购买率折算，恢复可售大概能补回 50 杯，摊到每天约 10 杯。这 50 杯是原价卖出去的，不用让一分利，对赚钱来说是最干净的一块。\n\n所以下周的动作顺序我建议这样：第一件事是查清 15:30 之后为什么断货——是备料量不够、椰浆或咖啡液下午补不上，还是出餐人手跟不上提前截单。这个系统里看不到，得店里自己核实。补上之后盯两个指标：可售时长能不能回到 600 分钟、售罄记录是不是消失；杯数往 200 靠、转化率还稳在 20 左右，就说明供给修好了，价格不用动。\n\n至于发券，从赚钱的角度我更不建议现在发。转化率没掉，说明来的人本来就会买，发券只是给这些人打折，多卖的杯数未必能补回让掉的毛利。真要试，得先算保本线，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。给了这三个，我才能算出这个面额下要卖到多少杯才不亏，你再决定值不值得试。\n\n要不要现在就把这三个数报给我？或者你先去核实断货原因，回头我们再对一次数据。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 3,
+          "status": "returned",
+          "content": "我先查一下生椰拿铁这周到底掉在哪。",
+          "tool_calls": [
+            {
+              "id": "call_00_xDvgWF4lVsKGyv49ML3c8842",
+              "name": "sales_breakdown",
+              "arguments": {
+                "product": "生椰拿铁",
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 5,
+          "status": "returned",
+          "content": "掉量基本集中在一个点上：外卖下午两点到四点，从 200 杯掉到 150 杯，少了 50 杯，跌了四分之一。其他时段和堂食几乎没动，堂食全天只差 2 杯，上午外卖差 2 杯，傍晚外卖还多了 2 杯。所以这不是整款产品卖不动，是下午那个外卖时段出了状况。\n\n既然你下午是多赚钱优先，那这 50 杯得先搞清楚是没货卖还是没人买。我拉一下这个时段的漏斗明细。",
+          "tool_calls": [
+            {
+              "id": "call_00_qCiZlzeVYNArgcSGmOZQ6499",
+              "name": "funnel_and_supply",
+              "arguments": {
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "time_window": "14:00-16:00"
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 7,
+          "status": "returned",
+          "content": "查清楚了，问题很干净：不是没货，也不是没人看。可售时长两周都是 600 分钟，没有售罄；访问量两周都是 1000 次，一点没少。掉的全在转化上——每百次访问的成交从 20 杯掉到 15 杯，正好也是四分之一。\n\n而且有个关键线索：上周 11 月 16 到 20 号，这个时段生椰拿铁挂着一张 2 元券，商家全额承担；这周这张券停了。券一停，转化就掉，时间点完全对得上。所以这 50 杯大概率是价格敏感的那部分客人走了，不是产品本身出问题。\n\n那下周要不要发券？方向上是合理的，但发之前得把账算清楚，不然容易白忙。你之前说过下午是多赚钱优先，那判断标准就不是“杯数回来没有”，而是“扣掉券的成本之后，下午的总贡献有没有比现在高”。要算这个，我需要你给我三个数：\n\n一是这个时段扣券前的单杯实收，二是每杯的变动成本，三是这张券是不是还是商家全额承担。有了这三个数，我就能算出每杯还剩多少贡献、要卖到多少杯才追平现在不发券的水平，再对比一下值不值得发。\n\n另外提醒一句，上周那张券是 2 元，这次要不要还是 2 元、还是先试 1 元，你也可以定个方向，我按你定的面额算，不替你多算别的档位。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "查清楚了，问题很干净：不是没货，也不是没人看。可售时长两周都是 600 分钟，没有售罄；访问量两周都是 1000 次，一点没少。掉的全在转化上——每百次访问的成交从 20 杯掉到 15 杯，正好也是四分之一。\n\n而且有个关键线索：上周 11 月 16 到 20 号，这个时段生椰拿铁挂着一张 2 元券，商家全额承担；这周这张券停了。券一停，转化就掉，时间点完全对得上。所以这部分流失大概率是价格敏感的那部分客人走了，不是产品本身出问题。\n\n那下周要不要发券？方向上是合理的，但发之前得把账算清楚，不然容易白忙。你之前说过下午是多赚钱优先，那判断标准就不是“杯数回来没有”，而是“扣掉券的成本之后，下午的总贡献有没有比现在高”。要算这个，我需要你给我三个数：\n\n一是这个时段扣券前的单杯实收，二是每杯的变动成本，三是这张券是不是还是商家全额承担。有了这三个数，我就能算出每杯还剩多少贡献、要卖到多少杯才追平现在不发券的水平，再对比一下值不值得发。\n\n另外提醒一句，上周那张券是 2 元，这次要不要还是 2 元、还是先试个更低面额，你也可以定个方向，我按你定的面额算，不替你多算别的档位。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 9,
+          "status": "returned",
+          "content": "好，三个数齐了，我按 2 元券算一下保本线。",
+          "tool_calls": [
+            {
+              "id": "call_00_KUcIHY1WqEOglYOwmMOQ5331",
+              "name": "coupon_breakeven",
+              "arguments": {
+                "cups_now": 150,
+                "margin_per_cup": 10,
+                "coupon_value": 2,
+                "visits": 1000
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 11,
+          "status": "returned",
+          "content": "算完了，结论是：2 元券可以发，但门槛不低，得盯紧。\n\n按每杯都用商家券算，扣券后每杯贡献从 10 元降到 8 元。现在这个时段一周 150 杯，贡献是 1500 元。要追平这个数，一周得卖到 188 杯，也就是比现在多 38 杯。换成转化率看更直观：访问量还是 1000 次的话，每百次访问得成交 18.8 杯。上周挂券时是 20 杯，这周没券是 15 杯，所以 18.8 这个线是能到的，但要求券的效果得接近上周那种水平，只恢复一半是不够的。\n\n换句话说，2 元券不是稳赚，是“卖到 188 杯以上才比现在强”。如果只回到 170 杯左右，杯数看着好看了，钱反而比现在少。\n\n所以下周我建议这么干：先按 2 元券试，但别把它当成默认长期动作。三个下午的无券参考贡献是 900 元，这是你复查时的对照线——试券期间看实际总贡献跟 900 差多少，别只盯着转化率涨没涨。如果实际贡献低于这条线，说明券发得不值，就该收；高于这条线，再考虑要不要延续或者调面额。\n\n另外两件事顺手做：一是券只挂 14:00–16:00 这个外卖时段，别铺到全天，上午和傍晚本来没掉，铺开就是白送钱；二是这周转化掉得这么整齐，除了券停，也可能有别的原因，比如出餐慢了、评分掉了、竞品在做活动，这些系统里看不到，得你自己核实一下。如果确实是别的原因，光发券只是把问题盖住。\n\n要不要我按 1 元券也给你算一版对比？1 元的话每杯贡献 9 元，保本线会低一些，风险小但拉动力也弱。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "算完了，结论是：2 元券可以发，但门槛不低，得盯紧。\n\n按每杯都用商家券算，扣券后每杯贡献从 10 元降到 8 元。现在这个时段一周 150 杯，贡献是 1500 元。要追平这个数，一周得卖到 188 杯，也就是比现在多 38 杯。换成转化率看更直观：访问量还是 1000 次的话，每百次访问得成交 18.8 杯。上周挂券时是 20 杯，这周没券是 15 杯，所以 18.8 这个线是能到的，但要求券的效果得接近上周那种水平，只恢复一半是不够的。\n\n换句话说，2 元券不是稳赚，是“卖到 188 杯以上才比现在强”。如果只回到接近 188 杯的水平，杯数看着好看了，钱反而比现在少。\n\n所以下周我建议这么干：先按 2 元券试，但别把它当成默认长期动作。三个下午的无券参考贡献是 900 元，这是你复查时的对照线——试券期间看实际总贡献跟 900 差多少，别只盯着转化率涨没涨。如果实际贡献低于这条线，说明券发得不值，就该收；高于这条线，再考虑要不要延续或者调面额。\n\n另外两件事顺手做：一是券只挂 14:00–16:00 这个外卖时段，别铺到全天，上午和傍晚本来没掉，铺开就是白送钱；二是这周转化掉得这么整齐，除了券停，也可能有别的原因，比如出餐慢了、评分掉了、竞品在做活动，这些系统里看不到，得你自己核实一下。如果确实是别的原因，光发券只是把问题盖住。\n\n要不要我按另一种券面额也给你算一版对比？券面额更低的话每杯贡献会高一些，保本线会低一些，风险小但拉动力也弱。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 13,
+          "status": "returned",
+          "content": "我按 1 元券再算一版。",
+          "tool_calls": [
+            {
+              "id": "call_00_g0I3IXIunvXCTBe1QYYv7935",
+              "name": "coupon_breakeven",
+              "arguments": {
+                "coupon_value": 1,
+                "cups_now": 150,
+                "margin_per_cup": 10,
+                "visits": 1000
+              }
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 15,
+          "status": "returned",
+          "content": "1 元券这版明显更稳。扣券后每杯贡献 9 元，一周要卖到 167 杯就能追平现在的 1500 元，也就是比现在多 17 杯。换成转化率，每百次访问成交 16.7 杯就够——这周没券是 15 杯，上周挂 2 元券是 20 杯，所以 16.7 这个线只要券能拉回一小部分价格敏感的客人就够得着，不用指望它像 2 元券那样猛。\n\n两版放一起看，取舍很清楚：2 元券要多卖 38 杯才保本，得把转化拉到 18.8，等于要求效果接近上周满血状态，赌得大；1 元券只要多 17 杯、转化到 16.7，门槛低一半，容错空间大。你下午是多赚钱优先，那 1 元券更符合这个目标——它不追求把 50 杯全抢回来，只求在少让利的前提下把贡献做上去。\n\n我的建议是下周就发 1 元，只挂外卖 14:00–16:00，别铺到上午和傍晚。复查的时候还是看那条线：三个下午的无券参考贡献是 900 元，试券期间拿实际总贡献跟它比，高于它才算这券发对了，别只看转化率涨没涨。如果 1 元拉不动、转化还是卡在 15 附近，那说明客人不是差这一块钱，问题在别处，比如出餐速度、评分或者竞品，那就别再往上加券面额，先去查那些。\n\n要不要我顺手把上午和傍晚那两个时段也扫一眼，确认它们确实没隐患？虽然这周没掉，但提前看一眼心里有底。",
+          "tool_calls": []
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "message_count": 2,
+          "status": "returned",
+          "content": "1 元券这版明显更稳。扣券后每杯贡献 9 元，一周要卖到 167 杯就能追平现在的 1500 元，也就是比现在多 17 杯。换成转化率，每百次访问成交 16.7 杯就够——这周没券是 15 杯，上周挂 2 元券是 20 杯，所以 16.7 这个线只要券能拉回一小部分价格敏感的客人就够得着，不用指望它像 2 元券那样猛。\n\n两版放一起看，取舍很清楚：2 元券要多卖 38 杯才保本，得把转化拉到 18.8，等于要求效果接近上周满血状态，赌得大；1 元券只要多 17 杯、转化到 16.7，门槛低一半，容错空间大。你下午是多赚钱优先，那 1 元券更符合这个目标——它不追求把全部杯量都抢回来，只求在少让利的前提下把贡献做上去。\n\n我的建议是下周就发 1 元，只挂外卖 14:00–16:00，别铺到上午和傍晚。复查的时候还是看那条线：三个下午的无券参考贡献是 900 元，试券期间拿实际总贡献跟它比，高于它才算这券发对了，别只看转化率涨没涨。如果 1 元拉不动、转化还是卡在 15 附近，那说明客人不是差这一块钱，问题在别处，比如出餐速度、评分或者竞品，那就别再往上加券面额，先去查那些。\n\n要不要我顺手把上午和傍晚那两个时段也扫一眼，确认它们确实没隐患？虽然这周没掉，但提前看一眼心里有底。",
+          "tool_calls": []
+        }
+      ],
+      "actual": [
+        {
+          "input": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "operation": "send",
+          "scenario": "A",
+          "run_id": "8fd29628c472415dbff39d0e34a38625",
+          "record_count": 3,
+          "reply": {
+            "kind": "agent",
+            "text": "查清楚了，问题不在价格，也不在没人看，是**没货卖**。\n\n外卖 14:00–16:00 这段，本周每天 15:30 到 16:00 都售罄，五天全是这样，可售时长从上周的 600 分钟掉到 450 分钟，少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化率也稳稳是每百次访问卖 20 杯，跟上周一模一样。也就是说，客人照样来、照样买，只是最后半小时没东西可卖，那 250 次访问全落在售罄时段里。按上周同星期同时段的购买率折算，这段恢复可售大概能补回 50 杯，摊到每天约 10 杯。\n\n所以下周发券这事，我的判断是：**先别发**。券解决的是“有人看但不下单”，你这里转化率没掉，发券等于给本来就会买的人打折，白让利。真正该做的是把 15:30 之后那半小时的货补上——去核实一下是备料不够、椰浆或咖啡液下午断供，还是出餐人手跟不上导致提前截单。这个只有店里能查，系统里看不到。\n\n另外提一句，上周这段本来有个 2 元商家承担的券，本周已经结束了。它结束和售罄撞在一起，容易让人误以为是券停了才掉量，但从数据看转化率没变，掉量是售罄造成的，别把这两件事混在一起归因。\n\n补货之后怎么看效果：盯外卖 14:00–16:00 的可售时长能不能回到 600 分钟、售罄记录消失，杯数应该往 200 靠；转化率只要还稳在 20 左右，就说明是供给问题解决了，不用动价格。\n\n如果你还是想用券拉一波，那得先给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个我才能算清楚发多少面额、要卖到多少杯才不亏。",
+            "provenance": {
+              "status": "verified",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        },
+        {
+          "input": "下午这段时间多赚钱优先。",
+          "operation": "send",
+          "scenario": "A",
+          "run_id": "8fd29628c472415dbff39d0e34a38625",
+          "record_count": 3,
+          "reply": {
+            "kind": "agent",
+            "text": "明白，目标是多赚钱，不是多卖杯数。那方向就更清楚了：先把售罄补上，这是不花钱就能拿回来的量。\n\n外卖 14:00–16:00 这段，本周每天 15:30–16:00 售罄，可售时长从 600 分钟掉到 450 分钟，访问量 1000 次没变，可售期间转化率还是每百次 20 杯。按上周同星期同时段的购买率折算，恢复可售大概能补回 50 杯，摊到每天约 10 杯。这 50 杯是原价卖出去的，不用让一分利，对赚钱来说是最干净的一块。\n\n所以下周的动作顺序我建议这样：第一件事是查清 15:30 之后为什么断货——是备料量不够、椰浆或咖啡液下午补不上，还是出餐人手跟不上提前截单。这个系统里看不到，得店里自己核实。补上之后盯两个指标：可售时长能不能回到 600 分钟、售罄记录是不是消失；杯数往 200 靠、转化率还稳在 20 左右，就说明供给修好了，价格不用动。\n\n至于发券，从赚钱的角度我更不建议现在发。转化率没掉，说明来的人本来就会买，发券只是给这些人打折，多卖的杯数未必能补回让掉的毛利。真要试，得先算保本线，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。给了这三个，我才能算出这个面额下要卖到多少杯才不亏，你再决定值不值得试。\n\n要不要现在就把这三个数报给我？或者你先去核实断货原因，回头我们再对一次数据。",
+            "provenance": {
+              "status": "verified",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        },
+        {
+          "input": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "operation": "reanalyse",
+          "scenario": "B",
+          "run_id": "63fa85e240804234bdb0bf089f255dd8",
+          "record_count": 3,
+          "reply": {
+            "kind": "agent",
+            "text": "查清楚了，问题很干净：不是没货，也不是没人看。可售时长两周都是 600 分钟，没有售罄；访问量两周都是 1000 次，一点没少。掉的全在转化上——每百次访问的成交从 20 杯掉到 15 杯，正好也是四分之一。\n\n而且有个关键线索：上周 11 月 16 到 20 号，这个时段生椰拿铁挂着一张 2 元券，商家全额承担；这周这张券停了。券一停，转化就掉，时间点完全对得上。所以这部分流失大概率是价格敏感的那部分客人走了，不是产品本身出问题。\n\n那下周要不要发券？方向上是合理的，但发之前得把账算清楚，不然容易白忙。你之前说过下午是多赚钱优先，那判断标准就不是“杯数回来没有”，而是“扣掉券的成本之后，下午的总贡献有没有比现在高”。要算这个，我需要你给我三个数：\n\n一是这个时段扣券前的单杯实收，二是每杯的变动成本，三是这张券是不是还是商家全额承担。有了这三个数，我就能算出每杯还剩多少贡献、要卖到多少杯才追平现在不发券的水平，再对比一下值不值得发。\n\n另外提醒一句，上周那张券是 2 元，这次要不要还是 2 元、还是先试个更低面额，你也可以定个方向，我按你定的面额算，不替你多算别的档位。",
+            "provenance": {
+              "status": "rewritten",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        },
+        {
+          "input": "扣券前每杯到手实收18元，原料和包材每杯8元，券由我们商家全额承担。",
+          "operation": "send",
+          "scenario": "B",
+          "run_id": "63fa85e240804234bdb0bf089f255dd8",
+          "record_count": 4,
+          "reply": {
+            "kind": "agent",
+            "text": "算完了，结论是：2 元券可以发，但门槛不低，得盯紧。\n\n按每杯都用商家券算，扣券后每杯贡献从 10 元降到 8 元。现在这个时段一周 150 杯，贡献是 1500 元。要追平这个数，一周得卖到 188 杯，也就是比现在多 38 杯。换成转化率看更直观：访问量还是 1000 次的话，每百次访问得成交 18.8 杯。上周挂券时是 20 杯，这周没券是 15 杯，所以 18.8 这个线是能到的，但要求券的效果得接近上周那种水平，只恢复一半是不够的。\n\n换句话说，2 元券不是稳赚，是“卖到 188 杯以上才比现在强”。如果只回到接近 188 杯的水平，杯数看着好看了，钱反而比现在少。\n\n所以下周我建议这么干：先按 2 元券试，但别把它当成默认长期动作。三个下午的无券参考贡献是 900 元，这是你复查时的对照线——试券期间看实际总贡献跟 900 差多少，别只盯着转化率涨没涨。如果实际贡献低于这条线，说明券发得不值，就该收；高于这条线，再考虑要不要延续或者调面额。\n\n另外两件事顺手做：一是券只挂 14:00–16:00 这个外卖时段，别铺到全天，上午和傍晚本来没掉，铺开就是白送钱；二是这周转化掉得这么整齐，除了券停，也可能有别的原因，比如出餐慢了、评分掉了、竞品在做活动，这些系统里看不到，得你自己核实一下。如果确实是别的原因，光发券只是把问题盖住。\n\n要不要我按另一种券面额也给你算一版对比？券面额更低的话每杯贡献会高一些，保本线会低一些，风险小但拉动力也弱。",
+            "provenance": {
+              "status": "rewritten",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        },
+        {
+          "input": "那我只发1元呢？",
+          "operation": "send",
+          "scenario": "B",
+          "run_id": "63fa85e240804234bdb0bf089f255dd8",
+          "record_count": 5,
+          "reply": {
+            "kind": "agent",
+            "text": "1 元券这版明显更稳。扣券后每杯贡献 9 元，一周要卖到 167 杯就能追平现在的 1500 元，也就是比现在多 17 杯。换成转化率，每百次访问成交 16.7 杯就够——这周没券是 15 杯，上周挂 2 元券是 20 杯，所以 16.7 这个线只要券能拉回一小部分价格敏感的客人就够得着，不用指望它像 2 元券那样猛。\n\n两版放一起看，取舍很清楚：2 元券要多卖 38 杯才保本，得把转化拉到 18.8，等于要求效果接近上周满血状态，赌得大；1 元券只要多 17 杯、转化到 16.7，门槛低一半，容错空间大。你下午是多赚钱优先，那 1 元券更符合这个目标——它不追求把全部杯量都抢回来，只求在少让利的前提下把贡献做上去。\n\n我的建议是下周就发 1 元，只挂外卖 14:00–16:00，别铺到上午和傍晚。复查的时候还是看那条线：三个下午的无券参考贡献是 900 元，试券期间拿实际总贡献跟它比，高于它才算这券发对了，别只看转化率涨没涨。如果 1 元拉不动、转化还是卡在 15 附近，那说明客人不是差这一块钱，问题在别处，比如出餐速度、评分或者竞品，那就别再往上加券面额，先去查那些。\n\n要不要我顺手把上午和傍晚那两个时段也扫一眼，确认它们确实没隐患？虽然这周没掉，但提前看一眼心里有底。",
+            "provenance": {
+              "status": "rewritten",
+              "unmatched": []
+            }
+          },
+          "evidence_errors": []
+        }
+      ],
+      "transcripts": [
+        {
+          "model": "openai/deepseek-chat",
+          "scenario": "A",
+          "run_id": "8fd29628c472415dbff39d0e34a38625",
+          "question": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "turns": [
+            {
+              "user": "最近生椰拿铁卖不动了，下周要不要发券？",
+              "assistant": {
+                "kind": "agent",
+                "text": "查清楚了，问题不在价格，也不在没人看，是**没货卖**。\n\n外卖 14:00–16:00 这段，本周每天 15:30 到 16:00 都售罄，五天全是这样，可售时长从上周的 600 分钟掉到 450 分钟，少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化率也稳稳是每百次访问卖 20 杯，跟上周一模一样。也就是说，客人照样来、照样买，只是最后半小时没东西可卖，那 250 次访问全落在售罄时段里。按上周同星期同时段的购买率折算，这段恢复可售大概能补回 50 杯，摊到每天约 10 杯。\n\n所以下周发券这事，我的判断是：**先别发**。券解决的是“有人看但不下单”，你这里转化率没掉，发券等于给本来就会买的人打折，白让利。真正该做的是把 15:30 之后那半小时的货补上——去核实一下是备料不够、椰浆或咖啡液下午断供，还是出餐人手跟不上导致提前截单。这个只有店里能查，系统里看不到。\n\n另外提一句，上周这段本来有个 2 元商家承担的券，本周已经结束了。它结束和售罄撞在一起，容易让人误以为是券停了才掉量，但从数据看转化率没变，掉量是售罄造成的，别把这两件事混在一起归因。\n\n补货之后怎么看效果：盯外卖 14:00–16:00 的可售时长能不能回到 600 分钟、售罄记录消失，杯数应该往 200 靠；转化率只要还稳在 20 左右，就说明是供给问题解决了，不用动价格。\n\n如果你还是想用券拉一波，那得先给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个我才能算清楚发多少面额、要卖到多少杯才不亏。",
+                "provenance": {
+                  "status": "verified",
+                  "unmatched": []
+                }
+              },
+              "record_start": 0,
+              "record_end": 3
+            },
+            {
+              "user": "下午这段时间多赚钱优先。",
+              "assistant": {
+                "kind": "agent",
+                "text": "明白，目标是多赚钱，不是多卖杯数。那方向就更清楚了：先把售罄补上，这是不花钱就能拿回来的量。\n\n外卖 14:00–16:00 这段，本周每天 15:30–16:00 售罄，可售时长从 600 分钟掉到 450 分钟，访问量 1000 次没变，可售期间转化率还是每百次 20 杯。按上周同星期同时段的购买率折算，恢复可售大概能补回 50 杯，摊到每天约 10 杯。这 50 杯是原价卖出去的，不用让一分利，对赚钱来说是最干净的一块。\n\n所以下周的动作顺序我建议这样：第一件事是查清 15:30 之后为什么断货——是备料量不够、椰浆或咖啡液下午补不上，还是出餐人手跟不上提前截单。这个系统里看不到，得店里自己核实。补上之后盯两个指标：可售时长能不能回到 600 分钟、售罄记录是不是消失；杯数往 200 靠、转化率还稳在 20 左右，就说明供给修好了，价格不用动。\n\n至于发券，从赚钱的角度我更不建议现在发。转化率没掉，说明来的人本来就会买，发券只是给这些人打折，多卖的杯数未必能补回让掉的毛利。真要试，得先算保本线，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。给了这三个，我才能算出这个面额下要卖到多少杯才不亏，你再决定值不值得试。\n\n要不要现在就把这三个数报给我？或者你先去核实断货原因，回头我们再对一次数据。",
+                "provenance": {
+                  "status": "verified",
+                  "unmatched": []
+                }
+              },
+              "record_start": 3,
+              "record_end": 3
+            }
+          ],
+          "model_calls": [
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "我先查一下生椰拿铁到底掉在哪儿，再谈券的事。",
+              "tool_calls": [
+                {
+                  "name": "sales_breakdown",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "group_by": [
+                      "channel",
+                      "timeslot"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 4,
+              "content": "生椰拿铁的问题很集中：掉量几乎全在外卖 14:00–16:00 这一段，上周 200 杯、本周 150 杯，少了 50 杯，跌了四分之一。其他时段基本没动——外卖上午 260 到 258、傍晚 140 到 142，堂食全天 300 到 298，都在正常波动范围内。所以这不是整款产品卖不动，是下午两点到四点这个外卖档口出了问题。\n\n那接下来得看这段到底是没货卖、没人看，还是有人看但不下单。我先把这个时段的漏斗拉出来。",
+              "tool_calls": [
+                {
+                  "name": "funnel_and_supply",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "time_window": "14:00-16:00"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 6,
+              "content": "查清楚了，问题不在价格，也不在没人看，是**没货卖**。\n\n外卖 14:00–16:00 这段，本周每天 15:30 到 16:00 都售罄，五天全是这样，可售时长从上周的 600 分钟掉到 450 分钟，少了四分之一。访问量一点没少，还是 1000 次；可售期间的转化率也稳稳是每百次访问卖 20 杯，跟上周一模一样。也就是说，客人照样来、照样买，只是最后半小时没东西可卖，那 250 次访问全落在售罄时段里。按上周同星期同时段的购买率折算，这段恢复可售大概能补回 50 杯，摊到每天约 10 杯。\n\n所以下周发券这事，我的判断是：**先别发**。券解决的是“有人看但不下单”，你这里转化率没掉，发券等于给本来就会买的人打折，白让利。真正该做的是把 15:30 之后那半小时的货补上——去核实一下是备料不够、椰浆或咖啡液下午断供，还是出餐人手跟不上导致提前截单。这个只有店里能查，系统里看不到。\n\n另外提一句，上周这段本来有个 2 元商家承担的券，本周已经结束了。它结束和售罄撞在一起，容易让人误以为是券停了才掉量，但从数据看转化率没变，掉量是售罄造成的，别把这两件事混在一起归因。\n\n补货之后怎么看效果：盯外卖 14:00–16:00 的可售时长能不能回到 600 分钟、售罄记录消失，杯数应该往 200 靠；转化率只要还稳在 20 左右，就说明是供给问题解决了，不用动价格。\n\n如果你还是想用券拉一波，那得先给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。有了这三个我才能算清楚发多少面额、要卖到多少杯才不亏。",
+              "tool_calls": []
+            },
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 8,
+              "content": "明白，目标是多赚钱，不是多卖杯数。那方向就更清楚了：先把售罄补上，这是不花钱就能拿回来的量。\n\n外卖 14:00–16:00 这段，本周每天 15:30–16:00 售罄，可售时长从 600 分钟掉到 450 分钟，访问量 1000 次没变，可售期间转化率还是每百次 20 杯。按上周同星期同时段的购买率折算，恢复可售大概能补回 50 杯，摊到每天约 10 杯。这 50 杯是原价卖出去的，不用让一分利，对赚钱来说是最干净的一块。\n\n所以下周的动作顺序我建议这样：第一件事是查清 15:30 之后为什么断货——是备料量不够、椰浆或咖啡液下午补不上，还是出餐人手跟不上提前截单。这个系统里看不到，得店里自己核实。补上之后盯两个指标：可售时长能不能回到 600 分钟、售罄记录是不是消失；杯数往 200 靠、转化率还稳在 20 左右，就说明供给修好了，价格不用动。\n\n至于发券，从赚钱的角度我更不建议现在发。转化率没掉，说明来的人本来就会买，发券只是给这些人打折，多卖的杯数未必能补回让掉的毛利。真要试，得先算保本线，我需要你给我三个数：扣券前单杯实收、每杯变动成本、券由谁承担。给了这三个，我才能算出这个面额下要卖到多少杯才不亏，你再决定值不值得试。\n\n要不要现在就把这三个数报给我？或者你先去核实断货原因，回头我们再对一次数据。",
+              "tool_calls": []
+            }
+          ],
+          "tool_records": [
+            {
+              "run_id": "8fd29628c472415dbff39d0e34a38625",
+              "name": "sales_breakdown",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              },
+              "result": {
+                "groups": [
+                  {
+                    "channel": "外卖",
+                    "timeslot": "14:00–16:00",
+                    "cups_a": 200,
+                    "cups_b": 150,
+                    "observed_cups_a": 200,
+                    "observed_cups_b": 150,
+                    "change": -50,
+                    "change_pct": -25.0
+                  },
+                  {
+                    "channel": "堂食",
+                    "timeslot": "全天",
+                    "cups_a": 300,
+                    "cups_b": 298,
+                    "observed_cups_a": 300,
+                    "observed_cups_b": 298,
+                    "change": -2,
+                    "change_pct": -0.666667
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "10:00–14:00",
+                    "cups_a": 260,
+                    "cups_b": 258,
+                    "observed_cups_a": 260,
+                    "observed_cups_b": 258,
+                    "change": -2,
+                    "change_pct": -0.769231
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "16:00–20:00",
+                    "cups_a": 140,
+                    "cups_b": 142,
+                    "observed_cups_a": 140,
+                    "observed_cups_b": 142,
+                    "change": 2,
+                    "change_pct": 1.428571
+                  }
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 1.016
+            },
+            {
+              "run_id": "8fd29628c472415dbff39d0e34a38625",
+              "name": "funnel_and_supply",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "time_window": "14:00-16:00"
+              },
+              "result": {
+                "baseline": {
+                  "cups_sold": 200,
+                  "total_visits": 1000,
+                  "observed_cups": 200,
+                  "observed_visits": 1000,
+                  "available_minutes": 600,
+                  "sold_out_windows": [],
+                  "available_visits": 1000,
+                  "unavailable_visits": 0,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": null,
+                  "promotions": [
+                    {
+                      "store": "街角咖啡",
+                      "product": "生椰拿铁",
+                      "channel": "外卖",
+                      "start_date": "2026-11-16",
+                      "end_date": "2026-11-20",
+                      "start_time": "14:00",
+                      "end_time": "16:00",
+                      "face_value": 2,
+                      "merchant_funded": true
+                    }
+                  ],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "current": {
+                  "cups_sold": 150,
+                  "total_visits": 1000,
+                  "observed_cups": 150,
+                  "observed_visits": 1000,
+                  "available_minutes": 450,
+                  "sold_out_windows": [
+                    {
+                      "date": "2026-11-23",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-24",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-25",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-26",
+                      "start": "15:30",
+                      "end": "16:00"
+                    },
+                    {
+                      "date": "2026-11-27",
+                      "start": "15:30",
+                      "end": "16:00"
+                    }
+                  ],
+                  "available_visits": 750,
+                  "unavailable_visits": 250,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": 20.0,
+                  "promotions": [],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "decline_threshold": 0.1,
+                "promotion_changes": [
+                  {
+                    "store": "街角咖啡",
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "start_date": "2026-11-16",
+                    "end_date": "2026-11-20",
+                    "start_time": "14:00",
+                    "end_time": "16:00",
+                    "face_value": 2,
+                    "merchant_funded": true,
+                    "change": "ended"
+                  }
+                ],
+                "mixed_signals": false,
+                "estimated_recoverable_cups": {
+                  "value": 50.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null
+                },
+                "estimated_recoverable_cups_per_day": {
+                  "value": 10.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null,
+                  "days": 5
+                }
+              },
+              "status": "success",
+              "elapsed_ms": 2.066
+            },
+            {
+              "run_id": "8fd29628c472415dbff39d0e34a38625",
+              "name": "assess_funnel",
+              "kind": "rule",
+              "source_tool": "funnel_and_supply",
+              "source_record_index": 1,
+              "params": {
+                "decline_threshold": 0.1
+              },
+              "result": {
+                "threshold_pct": 10.0,
+                "checks": [
+                  {
+                    "name": "supply",
+                    "metric": "available_minutes",
+                    "baseline": 600,
+                    "current": 450,
+                    "relative_change": -0.25,
+                    "relative_change_pct": -25.0,
+                    "status": "decline"
+                  },
+                  {
+                    "name": "traffic",
+                    "metric": "total_visits",
+                    "baseline": 1000,
+                    "current": 1000,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  },
+                  {
+                    "name": "conversion",
+                    "metric": "conv_per_100_avail_visits",
+                    "baseline": 20.0,
+                    "current": 20.0,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  }
+                ],
+                "anomalies": [
+                  "supply"
+                ],
+                "next_action": "check_unavailable_reason",
+                "mixed_signals": false,
+                "recoverable_cups_estimate": {
+                  "value": 50.0,
+                  "is_estimate": true,
+                  "attributable": true,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null
+                }
+              },
+              "status": "success",
+              "elapsed_ms": 0.031
+            }
+          ]
+        },
+        {
+          "model": "openai/deepseek-chat",
+          "scenario": "B",
+          "run_id": "63fa85e240804234bdb0bf089f255dd8",
+          "question": "最近生椰拿铁卖不动了，下周要不要发券？",
+          "turns": [
+            {
+              "user": "最近生椰拿铁卖不动了，下周要不要发券？",
+              "assistant": {
+                "kind": "agent",
+                "text": "查清楚了，问题很干净：不是没货，也不是没人看。可售时长两周都是 600 分钟，没有售罄；访问量两周都是 1000 次，一点没少。掉的全在转化上——每百次访问的成交从 20 杯掉到 15 杯，正好也是四分之一。\n\n而且有个关键线索：上周 11 月 16 到 20 号，这个时段生椰拿铁挂着一张 2 元券，商家全额承担；这周这张券停了。券一停，转化就掉，时间点完全对得上。所以这部分流失大概率是价格敏感的那部分客人走了，不是产品本身出问题。\n\n那下周要不要发券？方向上是合理的，但发之前得把账算清楚，不然容易白忙。你之前说过下午是多赚钱优先，那判断标准就不是“杯数回来没有”，而是“扣掉券的成本之后，下午的总贡献有没有比现在高”。要算这个，我需要你给我三个数：\n\n一是这个时段扣券前的单杯实收，二是每杯的变动成本，三是这张券是不是还是商家全额承担。有了这三个数，我就能算出每杯还剩多少贡献、要卖到多少杯才追平现在不发券的水平，再对比一下值不值得发。\n\n另外提醒一句，上周那张券是 2 元，这次要不要还是 2 元、还是先试个更低面额，你也可以定个方向，我按你定的面额算，不替你多算别的档位。",
+                "provenance": {
+                  "status": "rewritten",
+                  "unmatched": []
+                }
+              },
+              "record_start": 0,
+              "record_end": 3,
+              "reanalysis": true
+            },
+            {
+              "user": "扣券前每杯到手实收18元，原料和包材每杯8元，券由我们商家全额承担。",
+              "assistant": {
+                "kind": "agent",
+                "text": "算完了，结论是：2 元券可以发，但门槛不低，得盯紧。\n\n按每杯都用商家券算，扣券后每杯贡献从 10 元降到 8 元。现在这个时段一周 150 杯，贡献是 1500 元。要追平这个数，一周得卖到 188 杯，也就是比现在多 38 杯。换成转化率看更直观：访问量还是 1000 次的话，每百次访问得成交 18.8 杯。上周挂券时是 20 杯，这周没券是 15 杯，所以 18.8 这个线是能到的，但要求券的效果得接近上周那种水平，只恢复一半是不够的。\n\n换句话说，2 元券不是稳赚，是“卖到 188 杯以上才比现在强”。如果只回到接近 188 杯的水平，杯数看着好看了，钱反而比现在少。\n\n所以下周我建议这么干：先按 2 元券试，但别把它当成默认长期动作。三个下午的无券参考贡献是 900 元，这是你复查时的对照线——试券期间看实际总贡献跟 900 差多少，别只盯着转化率涨没涨。如果实际贡献低于这条线，说明券发得不值，就该收；高于这条线，再考虑要不要延续或者调面额。\n\n另外两件事顺手做：一是券只挂 14:00–16:00 这个外卖时段，别铺到全天，上午和傍晚本来没掉，铺开就是白送钱；二是这周转化掉得这么整齐，除了券停，也可能有别的原因，比如出餐慢了、评分掉了、竞品在做活动，这些系统里看不到，得你自己核实一下。如果确实是别的原因，光发券只是把问题盖住。\n\n要不要我按另一种券面额也给你算一版对比？券面额更低的话每杯贡献会高一些，保本线会低一些，风险小但拉动力也弱。",
+                "provenance": {
+                  "status": "rewritten",
+                  "unmatched": []
+                }
+              },
+              "record_start": 3,
+              "record_end": 4
+            },
+            {
+              "user": "那我只发1元呢？",
+              "assistant": {
+                "kind": "agent",
+                "text": "1 元券这版明显更稳。扣券后每杯贡献 9 元，一周要卖到 167 杯就能追平现在的 1500 元，也就是比现在多 17 杯。换成转化率，每百次访问成交 16.7 杯就够——这周没券是 15 杯，上周挂 2 元券是 20 杯，所以 16.7 这个线只要券能拉回一小部分价格敏感的客人就够得着，不用指望它像 2 元券那样猛。\n\n两版放一起看，取舍很清楚：2 元券要多卖 38 杯才保本，得把转化拉到 18.8，等于要求效果接近上周满血状态，赌得大；1 元券只要多 17 杯、转化到 16.7，门槛低一半，容错空间大。你下午是多赚钱优先，那 1 元券更符合这个目标——它不追求把全部杯量都抢回来，只求在少让利的前提下把贡献做上去。\n\n我的建议是下周就发 1 元，只挂外卖 14:00–16:00，别铺到上午和傍晚。复查的时候还是看那条线：三个下午的无券参考贡献是 900 元，试券期间拿实际总贡献跟它比，高于它才算这券发对了，别只看转化率涨没涨。如果 1 元拉不动、转化还是卡在 15 附近，那说明客人不是差这一块钱，问题在别处，比如出餐速度、评分或者竞品，那就别再往上加券面额，先去查那些。\n\n要不要我顺手把上午和傍晚那两个时段也扫一眼，确认它们确实没隐患？虽然这周没掉，但提前看一眼心里有底。",
+                "provenance": {
+                  "status": "rewritten",
+                  "unmatched": []
+                }
+              },
+              "record_start": 4,
+              "record_end": 5
+            }
+          ],
+          "model_calls": [
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 3,
+              "content": "我先查一下生椰拿铁这周到底掉在哪。",
+              "tool_calls": [
+                {
+                  "name": "sales_breakdown",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "group_by": [
+                      "channel",
+                      "timeslot"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 5,
+              "content": "掉量基本集中在一个点上：外卖下午两点到四点，从 200 杯掉到 150 杯，少了 50 杯，跌了四分之一。其他时段和堂食几乎没动，堂食全天只差 2 杯，上午外卖差 2 杯，傍晚外卖还多了 2 杯。所以这不是整款产品卖不动，是下午那个外卖时段出了状况。\n\n既然你下午是多赚钱优先，那这 50 杯得先搞清楚是没货卖还是没人买。我拉一下这个时段的漏斗明细。",
+              "tool_calls": [
+                {
+                  "name": "funnel_and_supply",
+                  "arguments": {
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "time_window": "14:00-16:00"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 7,
+              "content": "查清楚了，问题很干净：不是没货，也不是没人看。可售时长两周都是 600 分钟，没有售罄；访问量两周都是 1000 次，一点没少。掉的全在转化上——每百次访问的成交从 20 杯掉到 15 杯，正好也是四分之一。\n\n而且有个关键线索：上周 11 月 16 到 20 号，这个时段生椰拿铁挂着一张 2 元券，商家全额承担；这周这张券停了。券一停，转化就掉，时间点完全对得上。所以这 50 杯大概率是价格敏感的那部分客人走了，不是产品本身出问题。\n\n那下周要不要发券？方向上是合理的，但发之前得把账算清楚，不然容易白忙。你之前说过下午是多赚钱优先，那判断标准就不是“杯数回来没有”，而是“扣掉券的成本之后，下午的总贡献有没有比现在高”。要算这个，我需要你给我三个数：\n\n一是这个时段扣券前的单杯实收，二是每杯的变动成本，三是这张券是不是还是商家全额承担。有了这三个数，我就能算出每杯还剩多少贡献、要卖到多少杯才追平现在不发券的水平，再对比一下值不值得发。\n\n另外提醒一句，上周那张券是 2 元，这次要不要还是 2 元、还是先试 1 元，你也可以定个方向，我按你定的面额算，不替你多算别的档位。",
+              "tool_calls": []
+            },
+            {
+              "kind": "r5_rewrite",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "查清楚了，问题很干净：不是没货，也不是没人看。可售时长两周都是 600 分钟，没有售罄；访问量两周都是 1000 次，一点没少。掉的全在转化上——每百次访问的成交从 20 杯掉到 15 杯，正好也是四分之一。\n\n而且有个关键线索：上周 11 月 16 到 20 号，这个时段生椰拿铁挂着一张 2 元券，商家全额承担；这周这张券停了。券一停，转化就掉，时间点完全对得上。所以这部分流失大概率是价格敏感的那部分客人走了，不是产品本身出问题。\n\n那下周要不要发券？方向上是合理的，但发之前得把账算清楚，不然容易白忙。你之前说过下午是多赚钱优先，那判断标准就不是“杯数回来没有”，而是“扣掉券的成本之后，下午的总贡献有没有比现在高”。要算这个，我需要你给我三个数：\n\n一是这个时段扣券前的单杯实收，二是每杯的变动成本，三是这张券是不是还是商家全额承担。有了这三个数，我就能算出每杯还剩多少贡献、要卖到多少杯才追平现在不发券的水平，再对比一下值不值得发。\n\n另外提醒一句，上周那张券是 2 元，这次要不要还是 2 元、还是先试个更低面额，你也可以定个方向，我按你定的面额算，不替你多算别的档位。",
+              "tool_calls": []
+            },
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 9,
+              "content": "好，三个数齐了，我按 2 元券算一下保本线。",
+              "tool_calls": [
+                {
+                  "name": "coupon_breakeven",
+                  "arguments": {
+                    "cups_now": 150,
+                    "margin_per_cup": 10,
+                    "coupon_value": 2,
+                    "visits": 1000
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 11,
+              "content": "算完了，结论是：2 元券可以发，但门槛不低，得盯紧。\n\n按每杯都用商家券算，扣券后每杯贡献从 10 元降到 8 元。现在这个时段一周 150 杯，贡献是 1500 元。要追平这个数，一周得卖到 188 杯，也就是比现在多 38 杯。换成转化率看更直观：访问量还是 1000 次的话，每百次访问得成交 18.8 杯。上周挂券时是 20 杯，这周没券是 15 杯，所以 18.8 这个线是能到的，但要求券的效果得接近上周那种水平，只恢复一半是不够的。\n\n换句话说，2 元券不是稳赚，是“卖到 188 杯以上才比现在强”。如果只回到 170 杯左右，杯数看着好看了，钱反而比现在少。\n\n所以下周我建议这么干：先按 2 元券试，但别把它当成默认长期动作。三个下午的无券参考贡献是 900 元，这是你复查时的对照线——试券期间看实际总贡献跟 900 差多少，别只盯着转化率涨没涨。如果实际贡献低于这条线，说明券发得不值，就该收；高于这条线，再考虑要不要延续或者调面额。\n\n另外两件事顺手做：一是券只挂 14:00–16:00 这个外卖时段，别铺到全天，上午和傍晚本来没掉，铺开就是白送钱；二是这周转化掉得这么整齐，除了券停，也可能有别的原因，比如出餐慢了、评分掉了、竞品在做活动，这些系统里看不到，得你自己核实一下。如果确实是别的原因，光发券只是把问题盖住。\n\n要不要我按 1 元券也给你算一版对比？1 元的话每杯贡献 9 元，保本线会低一些，风险小但拉动力也弱。",
+              "tool_calls": []
+            },
+            {
+              "kind": "r5_rewrite",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "算完了，结论是：2 元券可以发，但门槛不低，得盯紧。\n\n按每杯都用商家券算，扣券后每杯贡献从 10 元降到 8 元。现在这个时段一周 150 杯，贡献是 1500 元。要追平这个数，一周得卖到 188 杯，也就是比现在多 38 杯。换成转化率看更直观：访问量还是 1000 次的话，每百次访问得成交 18.8 杯。上周挂券时是 20 杯，这周没券是 15 杯，所以 18.8 这个线是能到的，但要求券的效果得接近上周那种水平，只恢复一半是不够的。\n\n换句话说，2 元券不是稳赚，是“卖到 188 杯以上才比现在强”。如果只回到接近 188 杯的水平，杯数看着好看了，钱反而比现在少。\n\n所以下周我建议这么干：先按 2 元券试，但别把它当成默认长期动作。三个下午的无券参考贡献是 900 元，这是你复查时的对照线——试券期间看实际总贡献跟 900 差多少，别只盯着转化率涨没涨。如果实际贡献低于这条线，说明券发得不值，就该收；高于这条线，再考虑要不要延续或者调面额。\n\n另外两件事顺手做：一是券只挂 14:00–16:00 这个外卖时段，别铺到全天，上午和傍晚本来没掉，铺开就是白送钱；二是这周转化掉得这么整齐，除了券停，也可能有别的原因，比如出餐慢了、评分掉了、竞品在做活动，这些系统里看不到，得你自己核实一下。如果确实是别的原因，光发券只是把问题盖住。\n\n要不要我按另一种券面额也给你算一版对比？券面额更低的话每杯贡献会高一些，保本线会低一些，风险小但拉动力也弱。",
+              "tool_calls": []
+            },
+            {
+              "kind": "agent_turn",
+              "model": "openai/deepseek-chat",
+              "message_count": 13,
+              "content": "我按 1 元券再算一版。",
+              "tool_calls": [
+                {
+                  "name": "coupon_breakeven",
+                  "arguments": {
+                    "coupon_value": 1,
+                    "cups_now": 150,
+                    "margin_per_cup": 10,
+                    "visits": 1000
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "agent_followup",
+              "model": "openai/deepseek-chat",
+              "message_count": 15,
+              "content": "1 元券这版明显更稳。扣券后每杯贡献 9 元，一周要卖到 167 杯就能追平现在的 1500 元，也就是比现在多 17 杯。换成转化率，每百次访问成交 16.7 杯就够——这周没券是 15 杯，上周挂 2 元券是 20 杯，所以 16.7 这个线只要券能拉回一小部分价格敏感的客人就够得着，不用指望它像 2 元券那样猛。\n\n两版放一起看，取舍很清楚：2 元券要多卖 38 杯才保本，得把转化拉到 18.8，等于要求效果接近上周满血状态，赌得大；1 元券只要多 17 杯、转化到 16.7，门槛低一半，容错空间大。你下午是多赚钱优先，那 1 元券更符合这个目标——它不追求把 50 杯全抢回来，只求在少让利的前提下把贡献做上去。\n\n我的建议是下周就发 1 元，只挂外卖 14:00–16:00，别铺到上午和傍晚。复查的时候还是看那条线：三个下午的无券参考贡献是 900 元，试券期间拿实际总贡献跟它比，高于它才算这券发对了，别只看转化率涨没涨。如果 1 元拉不动、转化还是卡在 15 附近，那说明客人不是差这一块钱，问题在别处，比如出餐速度、评分或者竞品，那就别再往上加券面额，先去查那些。\n\n要不要我顺手把上午和傍晚那两个时段也扫一眼，确认它们确实没隐患？虽然这周没掉，但提前看一眼心里有底。",
+              "tool_calls": []
+            },
+            {
+              "kind": "r5_rewrite",
+              "model": "openai/deepseek-chat",
+              "message_count": 2,
+              "content": "1 元券这版明显更稳。扣券后每杯贡献 9 元，一周要卖到 167 杯就能追平现在的 1500 元，也就是比现在多 17 杯。换成转化率，每百次访问成交 16.7 杯就够——这周没券是 15 杯，上周挂 2 元券是 20 杯，所以 16.7 这个线只要券能拉回一小部分价格敏感的客人就够得着，不用指望它像 2 元券那样猛。\n\n两版放一起看，取舍很清楚：2 元券要多卖 38 杯才保本，得把转化拉到 18.8，等于要求效果接近上周满血状态，赌得大；1 元券只要多 17 杯、转化到 16.7，门槛低一半，容错空间大。你下午是多赚钱优先，那 1 元券更符合这个目标——它不追求把全部杯量都抢回来，只求在少让利的前提下把贡献做上去。\n\n我的建议是下周就发 1 元，只挂外卖 14:00–16:00，别铺到上午和傍晚。复查的时候还是看那条线：三个下午的无券参考贡献是 900 元，试券期间拿实际总贡献跟它比，高于它才算这券发对了，别只看转化率涨没涨。如果 1 元拉不动、转化还是卡在 15 附近，那说明客人不是差这一块钱，问题在别处，比如出餐速度、评分或者竞品，那就别再往上加券面额，先去查那些。\n\n要不要我顺手把上午和傍晚那两个时段也扫一眼，确认它们确实没隐患？虽然这周没掉，但提前看一眼心里有底。",
+              "tool_calls": []
+            }
+          ],
+          "tool_records": [
+            {
+              "run_id": "63fa85e240804234bdb0bf089f255dd8",
+              "name": "sales_breakdown",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "group_by": [
+                  "channel",
+                  "timeslot"
+                ]
+              },
+              "result": {
+                "groups": [
+                  {
+                    "channel": "外卖",
+                    "timeslot": "14:00–16:00",
+                    "cups_a": 200,
+                    "cups_b": 150,
+                    "observed_cups_a": 200,
+                    "observed_cups_b": 150,
+                    "change": -50,
+                    "change_pct": -25.0
+                  },
+                  {
+                    "channel": "堂食",
+                    "timeslot": "全天",
+                    "cups_a": 300,
+                    "cups_b": 298,
+                    "observed_cups_a": 300,
+                    "observed_cups_b": 298,
+                    "change": -2,
+                    "change_pct": -0.666667
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "10:00–14:00",
+                    "cups_a": 260,
+                    "cups_b": 258,
+                    "observed_cups_a": 260,
+                    "observed_cups_b": 258,
+                    "change": -2,
+                    "change_pct": -0.769231
+                  },
+                  {
+                    "channel": "外卖",
+                    "timeslot": "16:00–20:00",
+                    "cups_a": 140,
+                    "cups_b": 142,
+                    "observed_cups_a": 140,
+                    "observed_cups_b": 142,
+                    "change": 2,
+                    "change_pct": 1.428571
+                  }
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 1.288
+            },
+            {
+              "run_id": "63fa85e240804234bdb0bf089f255dd8",
+              "name": "funnel_and_supply",
+              "params": {
+                "store": "街角咖啡",
+                "product": "生椰拿铁",
+                "channel": "外卖",
+                "period_a": [
+                  "2026-11-16",
+                  "2026-11-20"
+                ],
+                "period_b": [
+                  "2026-11-23",
+                  "2026-11-27"
+                ],
+                "time_window": "14:00-16:00"
+              },
+              "result": {
+                "baseline": {
+                  "cups_sold": 200,
+                  "total_visits": 1000,
+                  "observed_cups": 200,
+                  "observed_visits": 1000,
+                  "available_minutes": 600,
+                  "sold_out_windows": [],
+                  "available_visits": 1000,
+                  "unavailable_visits": 0,
+                  "conv_per_100_avail_visits": 20.0,
+                  "cups_per_avail_hour": 20.0,
+                  "baseline_conv_in_sold_out_window": null,
+                  "promotions": [
+                    {
+                      "store": "街角咖啡",
+                      "product": "生椰拿铁",
+                      "channel": "外卖",
+                      "start_date": "2026-11-16",
+                      "end_date": "2026-11-20",
+                      "start_time": "14:00",
+                      "end_time": "16:00",
+                      "face_value": 2,
+                      "merchant_funded": true
+                    }
+                  ],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "current": {
+                  "cups_sold": 150,
+                  "total_visits": 1000,
+                  "observed_cups": 150,
+                  "observed_visits": 1000,
+                  "available_minutes": 600,
+                  "sold_out_windows": [],
+                  "available_visits": 1000,
+                  "unavailable_visits": 0,
+                  "conv_per_100_avail_visits": 15.0,
+                  "cups_per_avail_hour": 15.0,
+                  "baseline_conv_in_sold_out_window": null,
+                  "promotions": [],
+                  "log_coverage": 1.0,
+                  "missing_reason": null,
+                  "missing_windows": [],
+                  "missing_bucket_windows": []
+                },
+                "decline_threshold": 0.1,
+                "promotion_changes": [
+                  {
+                    "store": "街角咖啡",
+                    "product": "生椰拿铁",
+                    "channel": "外卖",
+                    "start_date": "2026-11-16",
+                    "end_date": "2026-11-20",
+                    "start_time": "14:00",
+                    "end_time": "16:00",
+                    "face_value": 2,
+                    "merchant_funded": true,
+                    "change": "ended"
+                  }
+                ],
+                "mixed_signals": false,
+                "estimated_recoverable_cups": {
+                  "value": 0,
+                  "is_estimate": true,
+                  "attributable": false,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null
+                },
+                "estimated_recoverable_cups_per_day": {
+                  "value": 0.0,
+                  "is_estimate": true,
+                  "attributable": false,
+                  "mixed_signals": false,
+                  "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+                  "assumptions": [
+                    "恢复可售后购买率与对应历史时段相同",
+                    "仅估算该商品，未扣除跨商品替代"
+                  ],
+                  "reason": null,
+                  "days": 5
+                }
+              },
+              "status": "success",
+              "elapsed_ms": 1.57
+            },
+            {
+              "run_id": "63fa85e240804234bdb0bf089f255dd8",
+              "name": "assess_funnel",
+              "kind": "rule",
+              "source_tool": "funnel_and_supply",
+              "source_record_index": 1,
+              "params": {
+                "decline_threshold": 0.1
+              },
+              "result": {
+                "threshold_pct": 10.0,
+                "checks": [
+                  {
+                    "name": "supply",
+                    "metric": "available_minutes",
+                    "baseline": 600,
+                    "current": 600,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  },
+                  {
+                    "name": "traffic",
+                    "metric": "total_visits",
+                    "baseline": 1000,
+                    "current": 1000,
+                    "relative_change": 0.0,
+                    "relative_change_pct": 0.0,
+                    "status": "within_threshold"
+                  },
+                  {
+                    "name": "conversion",
+                    "metric": "conv_per_100_avail_visits",
+                    "baseline": 20.0,
+                    "current": 15.0,
+                    "relative_change": -0.25,
+                    "relative_change_pct": -25.0,
+                    "status": "decline"
+                  }
+                ],
+                "anomalies": [
+                  "conversion"
+                ],
+                "next_action": "check_conversion_context",
+                "mixed_signals": false,
+                "recoverable_cups_estimate": null
+              },
+              "status": "success",
+              "elapsed_ms": 0.025
+            },
+            {
+              "run_id": "63fa85e240804234bdb0bf089f255dd8",
+              "name": "coupon_breakeven",
+              "params": {
+                "cups_now": 150,
+                "margin_per_cup": 10.0,
+                "coupon_value": 2.0,
+                "visits": 1000,
+                "days": 5,
+                "trial_days": 3
+              },
+              "result": {
+                "feasible": true,
+                "reachable_at_current_traffic": true,
+                "reason": null,
+                "baseline_contribution": 1500.0,
+                "baseline_daily_contribution": 300.0,
+                "post_coupon_margin": 8.0,
+                "breakeven_cups": 188,
+                "extra_cups_needed": 38,
+                "breakeven_conv_per_100": 18.8,
+                "coupon_cost_if_flat": 300.0,
+                "trial_baseline_contribution": 900.0,
+                "trial_actual_contribution": null,
+                "trial_status": "pending",
+                "assumptions": [
+                  "每杯使用一张券",
+                  "券面由商家全额承担",
+                  "门槛按相同访问量测算",
+                  "试券参考值按基准日均贡献折算"
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 0.073
+            },
+            {
+              "run_id": "63fa85e240804234bdb0bf089f255dd8",
+              "name": "coupon_breakeven",
+              "params": {
+                "coupon_value": 1.0,
+                "cups_now": 150,
+                "margin_per_cup": 10.0,
+                "visits": 1000,
+                "days": 5,
+                "trial_days": 3
+              },
+              "result": {
+                "feasible": true,
+                "reachable_at_current_traffic": true,
+                "reason": null,
+                "baseline_contribution": 1500.0,
+                "baseline_daily_contribution": 300.0,
+                "post_coupon_margin": 9.0,
+                "breakeven_cups": 167,
+                "extra_cups_needed": 17,
+                "breakeven_conv_per_100": 16.7,
+                "coupon_cost_if_flat": 150.0,
+                "trial_baseline_contribution": 900.0,
+                "trial_actual_contribution": null,
+                "trial_status": "pending",
+                "assumptions": [
+                  "每杯使用一张券",
+                  "券面由商家全额承担",
+                  "门槛按相同访问量测算",
+                  "试券参考值按基准日均贡献折算"
+                ]
+              },
+              "status": "success",
+              "elapsed_ms": 0.04
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

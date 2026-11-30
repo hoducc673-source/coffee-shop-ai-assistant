@@ -70,6 +70,7 @@ def _extract_turn_visuals(turn_records, all_records_up_to_end):
     product_bd = None
     channel_bd = None
     funnel = None
+    funnel_params = None
     assessment = None
     failed_tool = None
     has_coupon_in_turn = False
@@ -85,6 +86,7 @@ def _extract_turn_visuals(turn_records, all_records_up_to_end):
         elif name == "funnel_and_supply":
             if status in ("success", "partial") and rec.get("result"):
                 funnel = rec["result"]
+                funnel_params = deepcopy(rec.get("params") or {})
                 failed_tool = None
             elif status in ("timeout", "error", "failed"):
                 failed_tool = {
@@ -99,19 +101,48 @@ def _extract_turn_visuals(turn_records, all_records_up_to_end):
 
     coupon_comparisons = []
     if has_coupon_in_turn:
-        coupon_map = {}
-        coupon_order = []
+        latest_funnel_scope = None
+        coupon_entries = []
         for rec in all_records_up_to_end:
-            if rec.get("name") == "coupon_breakeven" and rec.get("status") in ("success", "partial") and rec.get("result"):
-                face = rec["params"].get("coupon_value")
+            name = rec.get("name")
+            if name == "funnel_and_supply" and rec.get("status") in ("success", "partial") and rec.get("result"):
+                fp = rec.get("params") or {}
+                latest_funnel_scope = (
+                    fp.get("product"),
+                    fp.get("channel"),
+                    str(fp.get("time_window") or ""),
+                )
+            elif name == "coupon_breakeven" and rec.get("status") in ("success", "partial") and rec.get("result"):
+                cp = rec.get("params") or {}
+                baseline_key = (
+                    latest_funnel_scope,
+                    cp.get("cups_now"),
+                    cp.get("margin_per_cup"),
+                    cp.get("visits"),
+                    cp.get("days", 5),
+                    cp.get("trial_days", 3),
+                )
+                coupon_entries.append({
+                    "baseline": baseline_key,
+                    "face": cp.get("coupon_value"),
+                    "entry": {
+                        "params": cp,
+                        "result": rec["result"],
+                        "status": rec.get("status"),
+                    },
+                })
+        if coupon_entries:
+            active_baseline = coupon_entries[-1]["baseline"]
+            coupon_map = {}
+            coupon_order = []
+            for item in coupon_entries:
+                if item["baseline"] != active_baseline:
+                    continue
+                face = item["face"]
                 if face not in coupon_map:
                     coupon_order.append(face)
-                coupon_map[face] = {
-                    "params": rec["params"],
-                    "result": rec["result"],
-                    "status": rec.get("status"),
-                }
-        coupon_comparisons = [coupon_map[f] for f in coupon_order]
+                coupon_map[face] = item["entry"]
+            coupon_comparisons = [coupon_map[f] for f in coupon_order]
 
     return {
         "breakdown": {
@@ -119,6 +150,7 @@ def _extract_turn_visuals(turn_records, all_records_up_to_end):
             "channel_timeslot": (channel_bd or {}).get("groups", []),
         },
         "funnel": funnel,
+        "funnel_params": funnel_params,
         "assessment": assessment,
         "failed_tool": failed_tool,
         "coupon_comparisons": coupon_comparisons,
@@ -234,10 +266,12 @@ class _Session:
         self.session_id = session_id
         self.owner_id = owner_id
         self.scenario = scenario
+        self.base_scenario = scenario
         self.timeout_once = bool(timeout_once)
         self.dataset = build_dataset(scenario)
         self.working_dataset = self.dataset
         self.working_label = scenario
+        self.working_base_scenario = scenario
         faults = {"funnel_and_supply": "timeout"} if self.timeout_once else None
         self.agent = ShopAgent(provider, scenario, faults=faults, dataset=self.dataset)
         self.previous_run = None
@@ -358,6 +392,7 @@ class DemoController:
             "period_b": list(PERIOD_B),
             "afternoon": list(AFTERNOON),
             "scenario": session.scenario,
+            "base_scenario": session.base_scenario,
             "working_label": session.working_label,
             "has_working_edits": session.working_dataset != session.dataset,
             "timeout_once": session.timeout_once,
@@ -394,6 +429,17 @@ class DemoController:
 
         def worker():
             with session.lock:
+                if not session.agent.turns and session.working_dataset != session.dataset:
+                    session.dataset = session.working_dataset
+                    session.scenario = session.working_label
+                    session.base_scenario = session.working_base_scenario
+                    faults = {"funnel_and_supply": "timeout"} if session.timeout_once else None
+                    session.agent = ShopAgent(
+                        session.agent.provider,
+                        session.scenario,
+                        faults=faults,
+                        dataset=session.dataset,
+                    )
                 prev_cb = session.agent._on_event
                 session.agent._on_event = event_queue.put
                 session.agent.run._on_event = event_queue.put
@@ -446,12 +492,15 @@ class DemoController:
                 if use_working_dataset:
                     target_ds = session.working_dataset
                     target_label = session.working_label
+                    target_base = session.working_base_scenario
                 elif scenario in ("A", "B", "C", "T2"):
                     target_ds = build_dataset(scenario)
                     target_label = scenario
+                    target_base = scenario
                 else:
                     target_ds = session.working_dataset
                     target_label = session.working_label
+                    target_base = session.working_base_scenario
 
                 prev_summary = _run_summary(prev_agent, session.scenario)
                 prev_ds = session.dataset
@@ -470,7 +519,9 @@ class DemoController:
                     session.dataset = target_ds
                     session.working_dataset = target_ds
                     session.scenario = target_label
+                    session.base_scenario = target_base
                     session.working_label = target_label
+                    session.working_base_scenario = target_base
                     session.timeout_once = bool(timeout_once)
                     session.updated_at = time.time()
                     state = self._state_payload(session)
@@ -519,6 +570,7 @@ class DemoController:
         with session.lock:
             session.working_dataset = build_dataset(scenario)
             session.working_label = scenario
+            session.working_base_scenario = scenario
         return self.get_buckets(session_id, compare_scenario=scenario, owner_id=owner_id)
 
     def edit_current_bucket(self, session_id="default", *, date, start, cups=None, visits=None, availability=None, owner_id="default"):

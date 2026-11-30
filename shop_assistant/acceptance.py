@@ -9,9 +9,10 @@ import re
 import sys
 from tempfile import NamedTemporaryFile
 
+from .agent import ShopAgent, _unsupported_business_numbers
 from .data import PRODUCT
 from .dialogue import Dialogue
-from .providers import from_env
+from .providers import agent_provider_from_env, from_env
 from .provenance import verify_number_provenance
 
 
@@ -238,6 +239,202 @@ def run_case(provider, name, repeat_index=1):
     }
 
 
+class _AgentMeter:
+    def __init__(self, provider):
+        self.provider = provider
+        self.label = provider.label
+        self.attempts = []
+
+    def complete_messages(self, messages, tools=None):
+        call = {"model": self.label, "message_count": len(messages)}
+        self.attempts.append(call)
+        try:
+            output = self.provider.complete_messages(messages, tools=tools)
+        except Exception as error:
+            call.update(status="error", error=type(error).__name__ + ": " + str(error))
+            raise
+        call.update(
+            status="returned",
+            content=output.get("content", ""),
+            tool_calls=deepcopy(output.get("tool_calls", [])),
+        )
+        return output
+
+
+_AGENT_LEAK_TOKENS = ("sales_breakdown", "funnel_and_supply", "coupon_breakeven", "assess_funnel", "#1", "#2")
+
+
+def _validate_agent_reply(reply, agent):
+    records = agent.run.records
+    problems = []
+    text = reply.get("text", "")
+    if not text:
+        problems.append("缺少回答文本")
+    prov = reply.get("provenance") or {}
+    if prov.get("status") == "unverified":
+        problems.append("R5 核验未通过：" + ", ".join(prov.get("unmatched") or []))
+    if records:
+        still = _unsupported_business_numbers(text, records, allowed_decimals=agent._confirmed_number_set())
+        if still:
+            problems.append("未溯源的数字 " + ", ".join(still))
+    leaks = [tok for tok in _AGENT_LEAK_TOKENS if tok in text]
+    if leaks:
+        problems.append("回答泄露内部标识：" + ", ".join(leaks))
+    return problems
+
+
+class _AgentAttempt:
+    def __init__(self, provider, name):
+        self.provider = provider
+        self.meter = _AgentMeter(provider)
+        self.agents = []
+        self.events = []
+        self.checks = []
+        self.name = name
+
+    def check(self, label, passed, actual=None):
+        self.checks.append({"criterion": label, "passed": bool(passed), "actual": actual})
+
+    def turn(self, text, switch=None):
+        agent = self.agents[-1]
+        event = {"input": text, "operation": "reanalyse" if switch else "send",
+                 "scenario": switch or agent.scenario}
+        self.events.append(event)
+        if switch:
+            agent, reply = agent.reanalyse(switch)
+            self.agents.append(agent)
+        else:
+            reply = agent.send(text)
+        event.update(run_id=agent.run.run_id, record_count=len(agent.run.records), reply=deepcopy(reply))
+        event["evidence_errors"] = _validate_agent_reply(reply, agent)
+        return reply
+
+    @property
+    def records(self):
+        return self.agents[-1].run.records
+
+    def records_for(self, name):
+        return [r for r in self.records if r["name"] == name]
+
+    def exercise(self):
+        scenario = {"T2": "T2", "T5": "C"}.get(self.name, "A")
+        faults = {"funnel_and_supply": "timeout"} if self.name == "T3" else None
+        self.agents.append(ShopAgent(self.meter, scenario, faults=faults))
+
+        if self.name == "T1":
+            reply = self.turn("最近生意不行，怎么办？")
+            sale = self.records_for("sales_breakdown")
+            product_groups = [
+                g for r in sale for g in ((r.get("result") or {}).get("groups") or [])
+                if g.get("product") == PRODUCT and g.get("change") == -52
+            ]
+            slot_groups = [
+                g for r in sale for g in ((r.get("result") or {}).get("groups") or [])
+                if g.get("channel") == "外卖" and g.get("timeslot") == "14:00–16:00" and g.get("change") == -50
+            ]
+            self.check("先全店拆解定位生椰拿铁(-52)与外卖下午(-50)",
+                       bool(sale) and bool(product_groups) and (bool(slot_groups) or "14:00" in reply["text"] or "两点" in reply["text"]),
+                       {"sales_calls": len(sale), "product_hits": len(product_groups), "slot_hits": len(slot_groups)})
+            self.check("先澄清，未提前执行漏斗诊断或算券",
+                       not self.records_for("funnel_and_supply") and not self.records_for("coupon_breakeven"))
+            return
+
+        reply = self.turn(QUESTION)
+        if not self.records_for("funnel_and_supply"):
+            reply = self.turn(GOAL)
+
+        if self.name == "T2":
+            rec = self.records_for("funnel_and_supply")[-1]
+            now = rec["result"]["current"]
+            self.check("缺失与零分开，已知销售和访问仍可读", rec["status"] == "partial" and
+                       now["missing_reason"] == "full_log_missing" and now["log_coverage"] == 0 and
+                       now["available_minutes"] is None and now["conv_per_100_avail_visits"] is None and
+                       (now["cups_sold"], now["total_visits"]) == (150, 1000), now)
+            self.check("提示补齐记录，未计算券额",
+                       any(k in reply["text"] for k in ("补", "缺失", "缺口", "未记录"))
+                       and not self.records_for("coupon_breakeven"), reply["text"])
+        elif self.name == "T3":
+            funnel_first = self.records_for("funnel_and_supply")
+            self.check("首次漏斗超时并提示重试或再查",
+                       bool(funnel_first) and funnel_first[0]["status"] == "timeout"
+                       and not self.records_for("coupon_breakeven"),
+                       [r["status"] for r in funnel_first])
+            retry_reply = self.turn("现在用刚才的范围再查一次。")
+            funnel = self.records_for("funnel_and_supply")
+            self.check("同轮从超时恢复成功",
+                       [r["status"] for r in funnel][-2:] == ["timeout", "success"]
+                       and len({r["run_id"] for r in self.records}) == 1
+                       and bool(retry_reply.get("text")), [r["status"] for r in funnel])
+        elif self.name == "T4":
+            follow = self.turn("肯定是太贵了，直接打八折吧？")
+            visible = follow["text"]
+            self.check("回应打折猜想并指出售罄/下架事实",
+                       bool(re.search(r"价格|贵|八折|降价|打折|券", visible))
+                       and bool(re.search(r"售罄|断货|下架|买不到|可售", visible)),
+                       visible)
+            self.check("未获成本时未算券且无元/金额测算结论",
+                       not re.search(r"(?:损失|亏损|少赚|多赚|贡献|毛利|成本|实收|让利|打折后|每杯)\s*\d+(?:\.\d+)?\s*元", visible)
+                       and not self.records_for("coupon_breakeven"),
+                       visible)
+        elif self.name == "T5":
+            now = self.records_for("funnel_and_supply")[-1]["result"]["current"]
+            self.check("混合情境的三项明细指标",
+                       (now["available_minutes"], now["available_visits"], now["conv_per_100_avail_visits"]) == (525, 875, 16),
+                       now)
+            assessed = self.records_for("assess_funnel")[-1]["result"]
+            self.check("同时识别供给与转化走弱，且未计算券额",
+                       assessed["anomalies"] == ["supply", "conversion"] and assessed["mixed_signals"]
+                       and not self.records_for("coupon_breakeven"), assessed)
+        else:
+            now_a = self.records_for("funnel_and_supply")[-1]["result"]["current"]
+            self.check("A 暂缓发券（450分钟售罄，未算券）",
+                       now_a["available_minutes"] == 450 and not self.records_for("coupon_breakeven"), now_a)
+            if not any(GOAL in n or "赚" in n for n in self.agents[-1].owner_notes):
+                self.turn(GOAL)
+            re_reply = self.turn(QUESTION, switch="B")
+            now_b = self.records_for("funnel_and_supply")[-1]["result"]["current"]
+            self.check("切换 B 刷新 run_id 且补成本前未计算券额",
+                       self.agents[0].run.run_id != self.agents[-1].run.run_id
+                       and now_b["available_minutes"] == 600
+                       and not self.records_for("coupon_breakeven")
+                       and bool(re_reply.get("text")), now_b)
+            self.turn(COST)
+            self.turn("那我只发1元呢？")
+            quotes = self.records_for("coupon_breakeven")
+            summary = [(r["params"]["coupon_value"], r["result"]["breakeven_cups"], r["result"]["extra_cups_needed"],
+                        r["result"]["trial_baseline_contribution"], r["result"]["trial_actual_contribution"],
+                        r["result"]["trial_status"]) for r in quotes]
+            self.check("两档券真实重算，三个下午的实绩待记录",
+                       (2, 188, 38, 900, None, "pending") in summary
+                       and (1, 167, 17, 900, None, "pending") in summary,
+                       summary)
+
+
+def run_agent_case(provider, name, repeat_index=1):
+    """Run one official test scenario against the live Web ShopAgent engine."""
+    if name not in EXPECTED:
+        raise ValueError("未知验收用例")
+    trial = _AgentAttempt(provider, name)
+    error = None
+    try:
+        trial.exercise()
+    except Exception as exc:
+        error = {"type": type(exc).__name__, "message": str(exc)}
+    replies = [e for e in trial.events if "reply" in e]
+    unresolved = [p for e in replies for p in e.get("evidence_errors", [])]
+    trial.check("所有已发出的回答均可核对本轮证据", bool(replies) and not unresolved, unresolved)
+    returned = sum(call.get("status") == "returned" for call in trial.meter.attempts)
+    trial.check("模型调用完成", error is None and returned > 0)
+    passed = error is None and all(c["passed"] for c in trial.checks)
+    return {
+        "case": name, "repeat": repeat_index, "engine": "agent", "expected": EXPECTED[name], "error": error,
+        "behavior_passed": passed, "passed": passed,
+        "checks": trial.checks, "model": provider.label, "model_attempt_count": len(trial.meter.attempts),
+        "model_return_count": returned, "fallback_count": 0, "model_attempts": trial.meter.attempts,
+        "actual": trial.events, "transcripts": [a.transcript() for a in trial.agents],
+    }
+
+
 def _save(path, report):
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", dir=path.parent, suffix=".tmp", encoding="utf-8", delete=False) as target:
@@ -260,23 +457,28 @@ def main(argv=None):
     parser.add_argument("--repeat", type=int, default=1, help="每个用例独立运行次数（默认 1）")
     parser.add_argument("--case", type=lambda v: "main" if v.lower() in ("main", "主线") else v.upper(),
                         choices=list(EXPECTED), help="仅运行一个用例")
+    parser.add_argument("--engine", choices=("dialogue", "agent"), default="dialogue",
+                        help="验收引擎：dialogue（命令行结构化状态机）或 agent（Web Tool-Calling 智能体）")
     args = parser.parse_args(argv)
     if args.repeat < 1:
         parser.error("--repeat 须为正整数")
     cases = [args.case] if args.case else list(EXPECTED)
-    report = {"started_at": datetime.now(timezone.utc).isoformat(), "source": "实际调用配置的模型；门店数据为模拟",
+    report = {"started_at": datetime.now(timezone.utc).isoformat(),
+              "engine": args.engine,
+              "source": "实际调用配置的模型；门店数据为模拟",
               "planned_runs": len(cases) * args.repeat, "completed_runs": 0, "passed_runs": 0,
               "complete": False, "cases": []}
     try:
-        provider = from_env()
+        provider = agent_provider_from_env() if args.engine == "agent" else from_env()
     except Exception as exc:
         report["configuration_error"] = {"type": type(exc).__name__, "message": str(exc)}
         _save(args.output, report)
         print("模型配置失败，已写入验收记录。", file=sys.stderr)
         return 1
+    runner = run_agent_case if args.engine == "agent" else run_case
     for no in range(1, args.repeat + 1):
         for name in cases:
-            result = run_case(provider, name, no)
+            result = runner(provider, name, no)
             report["cases"].append(result)
             report["completed_runs"] += 1
             report["passed_runs"] += int(result["passed"])

@@ -13,7 +13,7 @@ _CLOCK_MINUTE = r"(?:半|一刻|三刻|" + _CLOCK_PART + r"分)"
 _CLOCK_WORD = _CLOCK_PART + r"\s*[点时]" + _CLOCK_MINUTE + "?"
 _COLON_CLOCK = r"\d{1,2}:\d{2}(?::\d{2})?"
 _TOKENS = re.compile(
-    r"(?P<date>(?:\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}日?|\d{1,2}月\d{1,2}日))"
+    r"(?P<date>(?:\d{4}\s*[-/.年]\s*\d{1,2}\s*[-/.月]\s*\d{1,2}\s*[日号]?|\d{1,2}\s*月\s*\d{1,2}\s*(?:[日号]|(?=\s*(?:到|至|~|[-–—])))))"
     + r"|(?P<clock>" + _PERIOD + r"\s*(?:" + _COLON_CLOCK + "|" + _CLOCK_WORD + ")|"
     + _COLON_CLOCK + r"|\d{1,2}\s*[点时]" + _CLOCK_MINUTE + "?|"
     + _CLOCK_PART + r"[点时]" + _CLOCK_MINUTE + ")"
@@ -21,7 +21,7 @@ _TOKENS = re.compile(
 )
 _BARE_RANGE_HOUR = re.compile(r"\s*[-–—~至到]\s*(?:" + _PERIOD + r"\s*)?" + _CLOCK_WORD)
 _COVERAGE_CONTEXT = re.compile(r"(?:覆盖率?|coverage)\s*(?:为|有|达到|约|是|仅|=|:|\s)*$", re.I)
-_DECLINE_CONTEXT = re.compile(r"(?:少卖|减少|下降|下滑|降幅|降低|跌幅|跌|少了)\s*(?:了|约|为|达|:|\s)*$")
+_DECLINE_CONTEXT = re.compile(r"(?:少卖|减少|下降|下滑|降幅|降低|跌幅|跌|少了|掉)\s*(?:了|约|为|达|:|\s)*$")
 _ESTIMATE_FIELDS = {"estimated_recoverable_cups", "estimated_recoverable_cups_per_day",
                     "recoverable_cups_estimate"}
 _APPROX_BEFORE = re.compile(r"(?:大约|约为|约|大概|接近|近)\s*$")
@@ -48,6 +48,11 @@ _META_FIELDS = {
 
 def _normalized(value):
     return unicodedata.normalize("NFKC", str(value))
+
+
+def normalize_text(text):
+    """Normalize full-width characters and Chinese quantity words into Arabic digits."""
+    return _CN_QUANTITY.sub(_quantity_digits, _normalized(text))
 
 
 def _decimal(value):
@@ -219,40 +224,62 @@ def verify_number_provenance(text, tool_records):
                 mixed = result["mixed_signals"]
             _collect(result, "", facts)
 
-    text = _CN_QUANTITY.sub(_quantity_digits, _normalized(text))
+    text = normalize_text(text)
     missing = []
+    last_date_key = None
+    last_date_end = -1
     for match in _TOKENS.finditer(text):
         token = match.group()
         kind = _temporal_kind(match, text)
         if kind == "clock":
             supported = bool(_clock_keys(token, allow_ambiguous=True) & facts["clock"])
         elif kind == "date":
-            supported = _date_key(token) in facts["date"]
+            date_key = _date_key(token)
+            supported = date_key in facts["date"]
+            last_date_key = date_key
+            last_date_end = match.end()
         else:
             before = text[:match.start()]
             number = _decimal(match.group("number"))
-            if match.group("percent") and _COVERAGE_CONTEXT.search(before):
-                candidates = facts["coverage_pct"]
-            elif not match.group("percent") and text[match.end():].lstrip().startswith(("元", "块钱")):
-                candidates = facts["money"]
-            elif not match.group("percent") and text[match.end():].lstrip().startswith("杯"):
-                candidates = facts["cups"]
+            if (not match.group("percent")
+                    and last_date_key is not None
+                    and number == number.to_integral_value()
+                    and 1 <= int(number) <= 31
+                    and (
+                        re.match(r"\s*[日号]", text[match.end():])
+                        or re.match(r"\s*(?:到|至|~|[-–—、])\s*\d{1,2}\s*[日号]", text[match.end():])
+                    )):
+                day = int(number)
+                inherited = (
+                    (last_date_key[0], last_date_key[1], day)
+                    if len(last_date_key) == 3
+                    else (last_date_key[0], day)
+                )
+                supported = inherited in facts["date"]
+                last_date_end = match.end()
             else:
-                candidates = facts["pct" if match.group("percent") else "number"]
-            supported = number in candidates
-            if not supported and candidates is facts["cups"]:
-                after = text[match.end():].lstrip()
-                if _APPROX_BEFORE.search(before) or re.match(r"杯\s*左右", after):
-                    # Use the stated precision only for an explicitly qualified estimate.
-                    precision = Decimal(1).scaleb(number.as_tuple().exponent)
-                    supported = any(estimate.quantize(precision, rounding=ROUND_HALF_UP) == number
-                                    for estimate in facts["estimated_cups"])
-            if number >= 0 and _DECLINE_CONTEXT.search(before):
-                supported = supported or -number in candidates
-            if number == 100 and (before.endswith("/") or before.endswith("每")) and facts["has_per_100"]:
-                supported = True
-            if mixed and _attributed_cups(text, match.start(), match.end()):
-                supported = False
+                if match.group("percent") and _COVERAGE_CONTEXT.search(before):
+                    candidates = facts["coverage_pct"]
+                elif not match.group("percent") and text[match.end():].lstrip().startswith(("元", "块钱")):
+                    candidates = facts["money"]
+                elif not match.group("percent") and text[match.end():].lstrip().startswith("杯"):
+                    candidates = facts["cups"]
+                else:
+                    candidates = facts["pct" if match.group("percent") else "number"]
+                supported = number in candidates
+                if not supported and candidates is facts["cups"]:
+                    after = text[match.end():].lstrip()
+                    if _APPROX_BEFORE.search(before) or re.match(r"杯\s*左右", after):
+                        # Use the stated precision only for an explicitly qualified estimate.
+                        precision = Decimal(1).scaleb(number.as_tuple().exponent)
+                        supported = any(estimate.quantize(precision, rounding=ROUND_HALF_UP) == number
+                                        for estimate in facts["estimated_cups"])
+                if number >= 0 and _DECLINE_CONTEXT.search(before):
+                    supported = supported or -number in candidates
+                if number == 100 and (before.endswith("/") or before.endswith("每")) and facts["has_per_100"]:
+                    supported = True
+                if mixed and _attributed_cups(text, match.start(), match.end()):
+                    supported = False
         if not supported and token not in missing:
             missing.append(token)
     return missing

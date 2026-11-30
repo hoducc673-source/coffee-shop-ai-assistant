@@ -41,8 +41,9 @@ class NumberProvenanceTest(unittest.TestCase):
         self.check("券面一元，试三天。", [], [{"status": "success", "params": {"coupon_value": 1, "trial_days": 3}}])
 
     def test_dates_match_whole(self):
-        self.check("2026年11月24日、11月24日、2026/11/27。", [])
-        self.check("2026-11-25、11月25日。", ["2026-11-25", "11月25日"])
+        self.check("2026年11月24日、11月24日、2026/11/27、11 月 24 号、11 月 24 到 27 号，请把 24 到 27 号补齐。", [])
+        self.check("11 月 24 号，28 到 29 号。", ["28", "29"])
+        self.check("2026-11-25、11月25日、11 月 25 号。", ["2026-11-25", "11月25日", "11 月 25 号"])
 
     def test_time_date_metadata_and_coverage_cannot_support_counts(self):
         self.check("3杯、14杯、15杯、30杯、2026杯、24杯、覆盖率100%、100杯、1元、731元、487杯。",
