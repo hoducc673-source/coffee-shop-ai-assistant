@@ -363,6 +363,29 @@ class WebControllerTests(unittest.TestCase):
         self.assertEqual(v_tw["funnel_params"]["time_window"], "15:30-16:00")
         self.assertEqual(v_tw["funnel"]["current"]["available_minutes"], 0)
 
+    def test_p2_coupon_is_latest_replay_summary_and_html_guards(self):
+        # Same-baseline 2元 -> 1元 -> 2元 must mark 2元 as is_latest=True, not 1元
+        self.ctrl.reset_session("s_latest", scenario="B")
+        list(self.ctrl.stream_chat("s_latest", "多赚钱优先"))
+        list(self.ctrl.stream_chat("s_latest", "扣券前实收18元，原料成本8元，商家全额承担。"))
+        list(self.ctrl.stream_chat("s_latest", "那我只发1元呢？"))
+        ev_back2 = list(self.ctrl.stream_chat("s_latest", "再按实收18元、成本8元算回2元券"))
+        quotes = ev_back2[-1]["state"]["turns"][-1]["turn_visuals"]["coupon_comparisons"]
+        flags = {q["params"]["coupon_value"]: q["is_latest"] for q in quotes}
+        self.assertEqual(flags, {2.0: True, 1.0: False})
+
+        # Replay main step with coupon_breakeven must still carry funnel cups/available_minutes/conv in current_summary
+        case = self.ctrl.get_replay_case("main", repeat=1)
+        last_summary = case["steps"][-1]["state"]["current_summary"]
+        self.assertEqual(last_summary["cups_sold"], 150)
+        self.assertEqual(last_summary["available_minutes"], 600)
+        self.assertEqual(last_summary["conv_per_100_avail_visits"], 15.0)
+
+        # Static HTML includes dynamic --slot-count timeline & viewEpoch guard
+        html = STATIC_INDEX.read_text(encoding="utf-8")
+        self.assertIn("--slot-count", html)
+        self.assertIn("nextViewEpoch", html)
+
     def test_http_server_loopback(self):
         try:
             server = create_server("127.0.0.1", 0, controller=self.ctrl)

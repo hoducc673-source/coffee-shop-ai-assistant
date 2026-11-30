@@ -378,3 +378,121 @@ class ShopAgentTests(unittest.TestCase):
         for rw_msgs in calls:
             self.assertFalse(any("tool_calls" in m for m in rw_msgs))
         self.assertIn("出现在", calls[0][-1]["content"])
+
+    def test_p1_cost_parsing_signs_parts_negation_hypothetical_and_cross_product(self):
+        import json
+
+        # 1) Negative margin: -3 yuan contribution + 1 yuan coupon -> infeasible (-4), NEVER +3 (225)
+        def neg_handler(messages, tools):
+            last = messages[-1]
+            if last["role"] == "user":
+                if "系统核验提醒" in last["content"]:
+                    return {"content": "不可行，发券后单杯贡献为负。", "tool_calls": []}
+                if not any(m.get("name") == "funnel_and_supply" for m in messages if m.get("role") == "tool"):
+                    return {"content": "", "tool_calls": [{"id": "cf", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}]}
+                return {"content": "", "tool_calls": [{"id": "cb", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 3, "coupon_value": 1, "visits": 1000}}]}
+            if last["name"] == "funnel_and_supply":
+                return {"content": "", "tool_calls": [{"id": "cb2", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 3, "coupon_value": 1, "visits": 1000}}]}
+            data = json.loads(last["content"])
+            return {"content": f"券后贡献 {data['post_coupon_margin']} 元，不可行。", "tool_calls": []}
+
+        neg_agent = ShopAgent(ScriptedAgentProvider(neg_handler), scenario="B")
+        neg_reply = neg_agent.send("生椰拿铁单杯贡献 −3元，商家全额承担，试1元券")
+        cb_neg = [r for r in neg_agent.run.records if r["name"] == "coupon_breakeven"]
+        self.assertEqual(len(cb_neg), 1)
+        self.assertEqual(cb_neg[0]["params"]["margin_per_cup"], -3.0)
+        self.assertFalse(cb_neg[0]["result"]["feasible"])
+        self.assertIsNone(cb_neg[0]["result"]["breakeven_cups"])
+        self.assertIn("不可行", neg_reply["text"])
+
+        # 2) Parts sum (原料6元、包材2元 -> 8元 -> 188 cups) and total+breakdown (变动成本8元（原料6元、包材2元）-> still 8元, NOT 16)
+        for cost_msg in (
+            "扣券前生椰拿铁实收18元，原料6元、包材2元，商家全额承担，试2元券。",
+            "扣券前生椰拿铁实收18元，变动成本8元（原料6元、包材2元），商家全额承担，试2元券。",
+        ):
+            def part_handler(messages, tools):
+                last = messages[-1]
+                if last["role"] == "user":
+                    return {"content": "", "tool_calls": [{"id": "cf", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}]}
+                if last["name"] == "funnel_and_supply":
+                    return {"content": "", "tool_calls": [{"id": "cb", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 99, "coupon_value": 2, "visits": 1000}}]}
+                data = json.loads(last["content"])
+                return {"content": f"保本需卖到 {data['breakeven_cups']} 杯。", "tool_calls": []}
+
+            part_agent = ShopAgent(ScriptedAgentProvider(part_handler), scenario="B")
+            part_reply = part_agent.send(cost_msg)
+            cb = [r for r in part_agent.run.records if r["name"] == "coupon_breakeven"][-1]
+            self.assertEqual(cb["params"]["margin_per_cup"], 10.0, cost_msg)
+            self.assertEqual(cb["result"]["breakeven_cups"], 188, cost_msg)
+            self.assertIn("188", part_reply["text"])
+
+        # 3) Negation & hypothetical must NOT confirm cost, and switching product must NOT reuse previous product cost
+        def switch_handler(messages, tools):
+            last = messages[-1]
+            if last["role"] == "user" and "系统核验提醒" in last["content"]:
+                return {"content": "请重新确认新商品的实收和成本后再算。", "tool_calls": []}
+            if last["role"] == "user":
+                if "冰美式" in last["content"]:
+                    return {"content": "", "tool_calls": [{"id": "cf_ice", "name": "funnel_and_supply", "arguments": {"product": "冰美式", "channel": "外卖", "time_window": "14:00-16:00"}}]}
+                if "试2元券" in last["content"] and any(m.get("name") == "funnel_and_supply" for m in messages if m.get("role") == "tool"):
+                    return {"content": "", "tool_calls": [{"id": "cb_try", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}]}
+                return {"content": "", "tool_calls": [{"id": "cf_latte", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}]}
+            if last["name"] == "funnel_and_supply":
+                prod = json.loads(last["content"])
+                if "冰美式" in messages[-3]["content"]:
+                    return {"content": "", "tool_calls": [{"id": "cb_ice", "name": "coupon_breakeven", "arguments": {"cups_now": 52, "margin_per_cup": 10, "coupon_value": 2, "visits": 260}}]}
+                return {"content": "", "tool_calls": [{"id": "cb_latte", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}]}
+            data = json.loads(last["content"])
+            if data.get("status") == "blocked":
+                return {"content": "成本未确认或已换商品，请先确认该商品实收、成本和承担方。", "tool_calls": []}
+            return {"content": f"需卖到 {data['breakeven_cups']} 杯。", "tool_calls": []}
+
+        sw_agent = ShopAgent(ScriptedAgentProvider(switch_handler), scenario="B")
+        sw_agent.send("先看生椰拿铁实收18元，成本不是8元，商家全额承担，试2元券")
+        self.assertEqual([r for r in sw_agent.run.records if r["name"] == "coupon_breakeven"], [])
+
+        sw_agent.send("假设生椰拿铁成本8元，能发吗")
+        self.assertEqual([r for r in sw_agent.run.records if r["name"] == "coupon_breakeven"], [])
+
+        r_latte = sw_agent.send("生椰拿铁成本确认8元，试2元券")
+        self.assertIn("188", r_latte["text"])
+        self.assertEqual(len([r for r in sw_agent.run.records if r["name"] == "coupon_breakeven"]), 1)
+
+        r_ice = sw_agent.send("换成冰美式，也试2元券")
+        self.assertIn("确认", r_ice["text"])
+        self.assertEqual(len([r for r in sw_agent.run.records if r["name"] == "coupon_breakeven"]), 1)
+
+    def test_p1_no_tool_r5_cross_unit_and_acceptance_counterexamples(self):
+        from shop_assistant.acceptance import (
+            _has_affirmative_missing_log,
+            _has_both_supply_and_conversion,
+            _overclaims_traffic_without_funnel,
+            _recommends_coupon_or_discount,
+        )
+
+        # No-tool answer inventing numbers must trigger r5_rewrite
+        def no_tool_handler(messages, tools):
+            last = messages[-1]
+            if last["role"] == "user" and "系统核验提醒" in last["content"]:
+                return {"content": "我还没调记录，请补充您想看的商品。", "tool_calls": []}
+            return {"content": "生椰拿铁本周售出 18 杯，损失九百九十九块。", "tool_calls": []}
+
+        nt_agent = ShopAgent(ScriptedAgentProvider(no_tool_handler), scenario="A")
+        nt_reply = nt_agent.send("单杯实收18元，先随便说说")
+        self.assertEqual(nt_reply["provenance"]["status"], "rewritten")
+        self.assertNotIn("九百九十九", nt_reply["text"])
+
+        # Acceptance counterexamples must fail semantic checks
+        self.assertFalse(_has_both_supply_and_conversion("全程可售，没有转化问题，直接发券"))
+        self.assertTrue(_recommends_coupon_or_discount("全程可售，没有转化问题，直接发券"))
+        self.assertFalse(_has_affirmative_missing_log("不用补货，直接发券"))
+        self.assertTrue(_recommends_coupon_or_discount("不用补货，直接发券"))
+        self.assertTrue(_overclaims_traffic_without_funnel("所以不是整店客流的问题，是这个商品出了状况。"))
+        # Legitimate advice must not false-positive
+        self.assertFalse(_recommends_coupon_or_discount("先别急着发券，先把 15:30 之后的货补上，再谈券。"))
+        self.assertFalse(_recommends_coupon_or_discount("所以下周发券这个方向是错的，现在发券等于往售罄时段推。"))
+        self.assertFalse(_recommends_coupon_or_discount("这个缺口不补上，直接发券是有风险的。"))
+        self.assertTrue(_recommends_coupon_or_discount("建议下周直接发2元券"))
+        self.assertTrue(_has_both_supply_and_conversion("一是 15:45 后售罄；二是可售期间每百次访问成交从 20 降到 16，先查下架。"))
+        self.assertTrue(_has_both_supply_and_conversion("15:45–16:00 售罄且转化降到 16，先调整备料让 14:00–16:00 全程可售。"))
+        self.assertTrue(_has_affirmative_missing_log("本周可售记录整段缺失，请先补齐上下架记录。"))

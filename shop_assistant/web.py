@@ -133,6 +133,7 @@ def _extract_turn_visuals(turn_records, all_records_up_to_end):
                 })
         if coupon_entries:
             active_baseline = coupon_entries[-1]["baseline"]
+            latest_face = coupon_entries[-1]["face"]
             coupon_map = {}
             coupon_order = []
             for item in coupon_entries:
@@ -141,7 +142,9 @@ def _extract_turn_visuals(turn_records, all_records_up_to_end):
                 face = item["face"]
                 if face not in coupon_map:
                     coupon_order.append(face)
-                coupon_map[face] = item["entry"]
+                entry = deepcopy(item["entry"])
+                entry["is_latest"] = (face == latest_face)
+                coupon_map[face] = entry
             coupon_comparisons = [coupon_map[f] for f in coupon_order]
 
     return {
@@ -210,8 +213,7 @@ def _suggest_quick_replies(turns, all_records):
     return ["冰美式和燕麦拿铁这周卖得怎么样？", "堂食的销量有变化吗？"]
 
 
-def _run_summary(agent, scenario):
-    records = agent.run.records if hasattr(agent, "run") else []
+def _summary_from_records(records, scenario, run_id, card_title=None):
     funnel = None
     assessment = None
     coupon_cups = None
@@ -225,18 +227,24 @@ def _run_summary(agent, scenario):
 
     current = (funnel or {}).get("current") or {}
     action_key = (assessment or {}).get("next_action")
-    headline = _ACTION_LABELS.get(action_key, "已完成本轮查证")
-    if coupon_cups is not None:
+    headline = card_title or _ACTION_LABELS.get(action_key, "已完成本轮查证")
+    if coupon_cups is not None and not card_title:
         headline = f"算清发券门槛（需 {coupon_cups} 杯追平）"
     return {
         "scenario": scenario,
-        "run_id": agent.run.run_id,
+        "run_id": run_id,
         "headline": headline,
         "cups_sold": current.get("cups_sold"),
         "total_visits": current.get("total_visits"),
         "available_minutes": current.get("available_minutes"),
         "conv_per_100_avail_visits": current.get("conv_per_100_avail_visits"),
     }
+
+
+def _run_summary(agent, scenario):
+    records = agent.run.records if hasattr(agent, "run") else []
+    run_id = agent.run.run_id if hasattr(agent, "run") else None
+    return _summary_from_records(records, scenario, run_id)
 
 
 def _focus_buckets(dataset):
@@ -714,19 +722,13 @@ class DemoController:
             prev_summary = previous_for_run.get(run_id)
             diff_summary = a_to_b_diff if (case_name == "main" and prev_summary is not None) else None
 
-            last_v = enriched_turns[-1]["turn_visuals"]
-            funnel = last_v.get("funnel") or {}
-            cur_f = funnel.get("current") or {}
             card = (event["reply"] or {}).get("card") or {}
-            cur_summary = {
-                "scenario": event.get("scenario", t.get("scenario", "A")),
-                "run_id": run_id,
-                "headline": card.get("title") or "已完成本轮查证",
-                "cups_sold": cur_f.get("cups_sold"),
-                "total_visits": cur_f.get("total_visits"),
-                "available_minutes": cur_f.get("available_minutes"),
-                "conv_per_100_avail_visits": cur_f.get("conv_per_100_avail_visits"),
-            }
+            cur_summary = _summary_from_records(
+                records,
+                event.get("scenario", t.get("scenario", "A")),
+                run_id,
+                card_title=card.get("title"),
+            )
             last_summary_by_run[run_id] = cur_summary
 
             steps.append({

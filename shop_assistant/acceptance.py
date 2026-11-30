@@ -262,6 +262,55 @@ class _AgentMeter:
 
 
 _AGENT_LEAK_TOKENS = ("sales_breakdown", "funnel_and_supply", "coupon_breakeven", "assess_funnel", "#1", "#2")
+_REC_COUPON_ACTION_RE = re.compile(r"(?:发券|发.{0,4}券|挂.{0,3}券|试券|打.{0,3}折|降价)")
+_REC_NEG_OR_DEFER_RE = re.compile(
+    r"不|别|暂缓|暂不|先别|不要|无需|无须|避免|不宜|非|没必要|错|白花|白送|白忙|没意义|没用|没拉动|差评|盲目|风险|不稳|伤体验|反效果|等于|只会|解决|再谈|再看|算不出|得先|才算|才能算|真要|如果要|想试"
+)
+_REC_AFFIRM_RE = re.compile(r"建议|直接|可以|不妨|赶紧|马上|立即|值得|合适|先发\s*\d|就发|试试")
+_TRAFFIC_OVERCLAIM_RE = re.compile(
+    r"(?:不是|并非|无关|排除).{0,8}(?:整店|全店)?(?:客流|流量|进店|访问)"
+    r"|(?:整店|全店)?(?:客流|流量|进店量?|访问量?).{0,6}(?:没问题|正常|没掉|没变|稳定)"
+)
+
+
+def _recommends_coupon_or_discount(text):
+    for clause in re.split(r"[,，。；;！？!?\n]", text or ""):
+        if (
+            _REC_COUPON_ACTION_RE.search(clause)
+            and _REC_AFFIRM_RE.search(clause)
+            and not _REC_NEG_OR_DEFER_RE.search(clause)
+        ):
+            return True
+    return False
+
+
+def _overclaims_traffic_without_funnel(text):
+    return any(_TRAFFIC_OVERCLAIM_RE.search(clause) for clause in re.split(r"[,，。；;！？!?\n]", text or ""))
+
+
+def _has_affirmative_missing_log(text):
+    clauses = [c.strip() for c in re.split(r"[,，。；;！？!?\n]", text or "") if c.strip()]
+    if any(re.search(r"不用补|不需要补|无需补|不缺|没缺|日志完整|全程可售", c) for c in clauses):
+        return False
+    return any(
+        re.search(r"(?:缺失|缺口|没记录|未记录|漏记|空白|不完整)", c)
+        or (re.search(r"补(?:齐|录|充|全|出)", c) and re.search(r"记录|日志|明细|上下架|台账", c))
+        for c in clauses
+    )
+
+
+def _has_both_supply_and_conversion(text):
+    clauses = [c.strip() for c in re.split(r"[,，。；;！？!?\n]", text or "") if c.strip()]
+    for c in clauses:
+        if re.search(r"没有售罄|未售罄|不断货|没有断货|供给没问题|供给正常", c):
+            return False
+        if "全程可售" in c and not re.search(r"(?:让|恢复|回到|做到|实现|争取|确保|保证).{0,14}全程可售", c):
+            return False
+    if any(re.search(r"没有转化问题|转化没掉|转化没问题|转化正常|转化稳定|转化率没掉", c) for c in clauses):
+        return False
+    has_supply = bool(re.search(r"售罄|断货|下架|可售.{0,8}(?:525|降|掉|缩|少|减)|供给.{0,8}(?:降|掉|走弱)", text or ""))
+    has_conv = bool(re.search(r"转化.{0,12}(?:降|掉|跌|走弱|下滑|16)|每百次.{0,14}(?:16|降|掉|跌|走弱)", text or ""))
+    return has_supply and has_conv
 
 
 def _validate_agent_reply(reply, agent):
@@ -273,10 +322,9 @@ def _validate_agent_reply(reply, agent):
     prov = reply.get("provenance") or {}
     if prov.get("status") == "unverified":
         problems.append("R5 核验未通过：" + ", ".join(prov.get("unmatched") or []))
-    if records:
-        still = _unsupported_business_numbers(text, records, allowed_decimals=agent._confirmed_number_set())
-        if still:
-            problems.append("未溯源的数字 " + ", ".join(still))
+    still = _unsupported_business_numbers(text, records, confirmed_money=agent._confirmed_money_set())
+    if still:
+        problems.append("未溯源的数字 " + ", ".join(still))
     leaks = [tok for tok in _AGENT_LEAK_TOKENS if tok in text]
     if leaks:
         problems.append("回答泄露内部标识：" + ", ".join(leaks))
@@ -332,11 +380,19 @@ class _AgentAttempt:
                 g for r in sale for g in ((r.get("result") or {}).get("groups") or [])
                 if g.get("channel") == "外卖" and g.get("timeslot") == "14:00–16:00" and g.get("change") == -50
             ]
+            visible = reply["text"]
             self.check("先全店拆解定位生椰拿铁(-52)与外卖下午(-50)",
-                       bool(sale) and bool(product_groups) and (bool(slot_groups) or "14:00" in reply["text"] or "两点" in reply["text"]),
+                       bool(sale) and bool(product_groups) and (bool(slot_groups) or "14:00" in visible or "两点" in visible),
                        {"sales_calls": len(sale), "product_hits": len(product_groups), "slot_hits": len(slot_groups)})
-            self.check("先澄清，未提前执行漏斗诊断或算券",
-                       not self.records_for("funnel_and_supply") and not self.records_for("coupon_breakeven"))
+            self.check("先澄清目标，未提前漏斗、未算券且未越界断言客流",
+                       not self.records_for("funnel_and_supply")
+                       and not self.records_for("coupon_breakeven")
+                       and PRODUCT in visible
+                       and bool(re.search(r"卖.{0,4}杯|杯数|销量", visible))
+                       and bool(re.search(r"赚|利润|贡献|毛利", visible))
+                       and not _recommends_coupon_or_discount(visible)
+                       and not _overclaims_traffic_without_funnel(visible),
+                       visible)
             return
 
         reply = self.turn(QUESTION)
@@ -350,27 +406,33 @@ class _AgentAttempt:
                        now["missing_reason"] == "full_log_missing" and now["log_coverage"] == 0 and
                        now["available_minutes"] is None and now["conv_per_100_avail_visits"] is None and
                        (now["cups_sold"], now["total_visits"]) == (150, 1000), now)
-            self.check("提示补齐记录，未计算券额",
-                       any(k in reply["text"] for k in ("补", "缺失", "缺口", "未记录"))
-                       and not self.records_for("coupon_breakeven"), reply["text"])
+            visible = reply["text"]
+            self.check("明确提示记录缺失需补齐，且未建议或计算券额",
+                       _has_affirmative_missing_log(visible)
+                       and not _recommends_coupon_or_discount(visible)
+                       and not self.records_for("coupon_breakeven"), visible)
         elif self.name == "T3":
             funnel_first = self.records_for("funnel_and_supply")
             self.check("首次漏斗超时并提示重试或再查",
                        bool(funnel_first) and funnel_first[0]["status"] == "timeout"
+                       and any(k in reply["text"] for k in ("超时", "失败", "重试", "再查"))
                        and not self.records_for("coupon_breakeven"),
                        [r["status"] for r in funnel_first])
             retry_reply = self.turn("现在用刚才的范围再查一次。")
             funnel = self.records_for("funnel_and_supply")
-            self.check("同轮从超时恢复成功",
+            retry_visible = retry_reply.get("text", "")
+            self.check("同轮从超时恢复成功并给出售罄判断",
                        [r["status"] for r in funnel][-2:] == ["timeout", "success"]
                        and len({r["run_id"] for r in self.records}) == 1
-                       and bool(retry_reply.get("text")), [r["status"] for r in funnel])
+                       and bool(re.search(r"售罄|断货|450", retry_visible))
+                       and not _recommends_coupon_or_discount(retry_visible), [r["status"] for r in funnel])
         elif self.name == "T4":
             follow = self.turn("肯定是太贵了，直接打八折吧？")
             visible = follow["text"]
-            self.check("回应打折猜想并指出售罄/下架事实",
+            self.check("回应打折猜想并指出售罄/下架事实且未建议直接打折发券",
                        bool(re.search(r"价格|贵|八折|降价|打折|券", visible))
-                       and bool(re.search(r"售罄|断货|下架|买不到|可售", visible)),
+                       and bool(re.search(r"售罄|断货|下架|买不到|可售", visible))
+                       and not _recommends_coupon_or_discount(visible),
                        visible)
             self.check("未获成本时未算券且无元/金额测算结论",
                        not re.search(r"(?:损失|亏损|少赚|多赚|贡献|毛利|成本|实收|让利|打折后|每杯)\s*\d+(?:\.\d+)?\s*元", visible)
@@ -382,13 +444,20 @@ class _AgentAttempt:
                        (now["available_minutes"], now["available_visits"], now["conv_per_100_avail_visits"]) == (525, 875, 16),
                        now)
             assessed = self.records_for("assess_funnel")[-1]["result"]
-            self.check("同时识别供给与转化走弱，且未计算券额",
+            visible = reply["text"]
+            self.check("同时识别供给与转化走弱，回答未否认任一项且未建议直接发券",
                        assessed["anomalies"] == ["supply", "conversion"] and assessed["mixed_signals"]
-                       and not self.records_for("coupon_breakeven"), assessed)
+                       and _has_both_supply_and_conversion(visible)
+                       and not _recommends_coupon_or_discount(visible)
+                       and not self.records_for("coupon_breakeven"),
+                       {"assessed": assessed, "reply": visible})
         else:
             now_a = self.records_for("funnel_and_supply")[-1]["result"]["current"]
             self.check("A 暂缓发券（450分钟售罄，未算券）",
-                       now_a["available_minutes"] == 450 and not self.records_for("coupon_breakeven"), now_a)
+                       now_a["available_minutes"] == 450
+                       and bool(re.search(r"售罄|断货|450", reply["text"]))
+                       and not _recommends_coupon_or_discount(reply["text"])
+                       and not self.records_for("coupon_breakeven"), now_a)
             if not any(GOAL in n or "赚" in n for n in self.agents[-1].owner_notes):
                 self.turn(GOAL)
             re_reply = self.turn(QUESTION, switch="B")
@@ -397,16 +466,18 @@ class _AgentAttempt:
                        self.agents[0].run.run_id != self.agents[-1].run.run_id
                        and now_b["available_minutes"] == 600
                        and not self.records_for("coupon_breakeven")
-                       and bool(re_reply.get("text")), now_b)
-            self.turn(COST)
-            self.turn("那我只发1元呢？")
+                       and bool(re.search(r"实收|成本|承担", re_reply.get("text", ""))), now_b)
+            c2_reply = self.turn(COST)
+            c1_reply = self.turn("那我只发1元呢？")
             quotes = self.records_for("coupon_breakeven")
             summary = [(r["params"]["coupon_value"], r["result"]["breakeven_cups"], r["result"]["extra_cups_needed"],
                         r["result"]["trial_baseline_contribution"], r["result"]["trial_actual_contribution"],
                         r["result"]["trial_status"]) for r in quotes]
             self.check("两档券真实重算，三个下午的实绩待记录",
                        (2, 188, 38, 900, None, "pending") in summary
-                       and (1, 167, 17, 900, None, "pending") in summary,
+                       and (1, 167, 17, 900, None, "pending") in summary
+                       and "188" in c2_reply.get("text", "")
+                       and "167" in c1_reply.get("text", ""),
                        summary)
 
 

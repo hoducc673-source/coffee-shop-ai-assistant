@@ -19,9 +19,11 @@ class NumberProvenanceTest(unittest.TestCase):
             },
         }
 
-    def check(self, text, missing, records=None):
-        self.assertEqual(verify_number_provenance(text, [self.record] if records is None else records),
-                         missing)
+    def check(self, text, missing, records=None, *, extra_money=None):
+        self.assertEqual(
+            verify_number_provenance(text, [self.record] if records is None else records, extra_money=extra_money),
+            missing,
+        )
 
     def test_action_numbers_and_decimal_normalization(self):
         self.check("1，000 次访问、150 杯，每100次卖20杯；转化20.0%，预计可恢复50杯。", [])
@@ -39,6 +41,25 @@ class NumberProvenanceTest(unittest.TestCase):
         self.check("已损失五百元，应加备一百八十杯，本周多赚150元。", ["500", "180", "150"])
         self.check("转化率百分之六十，预计多卖两千杯。", ["60%", "2000"])
         self.check("券面一元，试三天。", [], [{"status": "success", "params": {"coupon_value": 1, "trial_days": 3}}])
+
+    def test_colloquial_kuai_approx_and_cross_unit_isolation(self):
+        self.check("至少损失九百九十九块，少卖八百多杯。", ["999", "800"])
+        self.check("大概亏损一千二块钱，少卖两百五杯。", ["1200", "250"])
+        # Non-monetary classifier phrases, conditional "万一", and approximate day idioms must not be mangled into numbers.
+        self.check("这一块问题先核实，大家一块看看。先花一两天排查，万一杯数一点没涨，预计多卖五十余杯。", [])
+        self.check("观察三天，少卖一两杯。", ["3", "12"])
+        # Confirmed 18 yuan receipt can authorize money expressions (including arithmetic in money parentheses), never cups/counts/minutes.
+        self.check("单杯实收18元，实收18，每杯贡献10元（18 减 8），预计可售150杯。", [], extra_money=[18, 8, 10])
+        # extra_money=18 must NOT whitelist 18 cups or 18 visits.
+        self.assertEqual(
+            verify_number_provenance("本周售出18杯，访问18次，损失18元。", [self.record], extra_money=[18]),
+            ["18"],
+        )
+        # Empty records still catch hallucinated counts/yuan.
+        self.assertEqual(
+            verify_number_provenance("本周售出18杯，可售150杯，损失九百九十九块。", [], extra_money=[18]),
+            ["18", "150", "999"],
+        )
 
     def test_dates_match_whole(self):
         self.check("2026年11月24日、11月24日、2026/11/27、11 月 24 号、11 月 24 到 27 号，请把 24 到 27 号补齐。", [])

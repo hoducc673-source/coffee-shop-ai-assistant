@@ -483,7 +483,12 @@
     }
     .timeline-name { font-size: 12px; color: var(--ink-muted); }
     .timeline-note { font-size: 12px; color: var(--ink-muted); text-align: right; }
-    .bar-track { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: 17px; }
+    .bar-track {
+      display: grid;
+      grid-template-columns: repeat(var(--slot-count, 8), minmax(0, 1fr));
+      gap: var(--slot-gap, 3px);
+      height: 17px;
+    }
     .slot { border-radius: 4px; }
     .slot.available { background: #1E7555; }
     .slot.sold_out {
@@ -896,11 +901,17 @@
       buckets: null,
       health: null,
       busy: false,
+      viewEpoch: 0,
       activeStreamId: 0,
       streamAbort: null,
       openEvidenceTurns: new Set(),
       replay: { cases: [], currentCase: "main", currentRepeat: 1, data: null, stepIndex: 0, timer: null },
     };
+
+    function nextViewEpoch() {
+      app.viewEpoch += 1;
+      return app.viewEpoch;
+    }
 
     function formatScenarioTag(v) {
       if (!v) return "样本 A";
@@ -1075,8 +1086,11 @@
           app.sessionId = ev.state.session_id;
           localStorage.setItem("shop_session_id", app.sessionId);
         }
+        const doneEpoch = app.viewEpoch;
         setBusy(false);
-        refreshBuckets().then(renderAll);
+        refreshBuckets(doneEpoch).then(ok => {
+          if (ok && doneEpoch === app.viewEpoch && app.mode === "live") renderAll();
+        });
       } else if (ev.type === "error") {
         app.streamAbort = null;
         if (ev.state) app.state = ev.state;
@@ -1182,16 +1196,21 @@
             </div>
           </div>
           <div style="margin-bottom:4px;">
-            <div class="timeline-row">
-              <div class="timeline-name">上周基准</div>
-              <div class="bar-track">${buildSlotStates(b, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
-              <div class="timeline-note num">${b.available_minutes ?? "?"} 分钟全可售</div>
-            </div>
-            <div class="timeline-row">
-              <div class="timeline-name">本周诊断</div>
-              <div class="bar-track">${buildSlotStates(c, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
-              <div class="timeline-note num" style="${c.sold_out_windows && c.sold_out_windows.length ? "color:var(--rust);font-weight:600;" : ""}">${esc(curNote)}</div>
-            </div>
+            ${(() => {
+              const slotStyle = `--slot-count:${twMeta.totalSlots};--slot-gap:${twMeta.totalSlots >= 24 ? "1px" : twMeta.totalSlots >= 12 ? "2px" : "3px"};`;
+              return `
+                <div class="timeline-row">
+                  <div class="timeline-name">上周基准</div>
+                  <div class="bar-track" style="${slotStyle}">${buildSlotStates(b, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
+                  <div class="timeline-note num">${b.available_minutes ?? "?"} 分钟全可售</div>
+                </div>
+                <div class="timeline-row">
+                  <div class="timeline-name">本周诊断</div>
+                  <div class="bar-track" style="${slotStyle}">${buildSlotStates(c, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
+                  <div class="timeline-note num" style="${c.sold_out_windows && c.sold_out_windows.length ? "color:var(--rust);font-weight:600;" : ""}">${esc(curNote)}</div>
+                </div>
+              `;
+            })()}
             <div class="axis-row">
               <div></div>
               <div class="axis-ticks num">${twMeta.ticks.map(t => `<span>${esc(t)}</span>`).join("")}</div>
@@ -1250,11 +1269,12 @@
                 ${quotes.map((q, idx) => {
                   const p = q.params;
                   const r = q.result;
-                  const isNew = idx === quotes.length - 1 && quotes.length > 1;
+                  const isNew = quotes.length > 1 && (q.is_latest !== undefined ? Boolean(q.is_latest) : idx === quotes.length - 1);
+                  const beText = r.breakeven_cups != null ? `${r.breakeven_cups} 杯` : "不可行";
                   return `<tr class="${isNew ? "highlight-row" : ""}">
                     <td>发 ${p.coupon_value} 元券${isNew ? "（刚重算）" : ""}</td>
                     <td class="num">${r.post_coupon_margin ?? "—"} 元</td>
-                    <td class="num">${r.breakeven_cups ?? "不可行"} 杯</td>
+                    <td class="num">${beText}</td>
                     <td class="num">${r.extra_cups_needed != null ? `${r.extra_cups_needed} 杯` : "—"}</td>
                     <td class="num">${r.trial_baseline_contribution ?? "—"} 元（实绩待记录）</td>
                   </tr>`;
@@ -1351,43 +1371,46 @@
       closePopover();
       if (id === app.sessionId && app.mode === "live") return;
       cancelActiveStream();
+      const epoch = nextViewEpoch();
       app.mode = "live";
       app.sessionId = id;
       localStorage.setItem("shop_session_id", id);
       app.openEvidenceTurns.clear();
-      await loadState();
+      await loadState(epoch);
     };
 
     window.deleteSession = async function(id) {
       cancelActiveStream();
+      const epoch = nextViewEpoch();
       const nextState = await apiJson("/api/sessions/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ session_id: id }),
       });
+      if (epoch !== app.viewEpoch || app.mode !== "live") return;
       app.state = nextState;
       app.sessionId = nextState.session_id;
       localStorage.setItem("shop_session_id", app.sessionId);
       app.openEvidenceTurns.clear();
-      await refreshBuckets();
-      renderAll();
+      if (await refreshBuckets(epoch)) renderAll();
     };
 
     async function createNewSession() {
       closePopover();
       if (app.mode === "replay") return;
       cancelActiveStream();
+      const epoch = nextViewEpoch();
       const nextState = await apiJson("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ scenario: app.state?.base_scenario || "A", timeout_once: false }),
       });
+      if (epoch !== app.viewEpoch || app.mode !== "live") return;
       app.state = nextState;
       app.sessionId = nextState.session_id;
       localStorage.setItem("shop_session_id", app.sessionId);
       app.openEvidenceTurns.clear();
-      await refreshBuckets();
-      renderAll();
+      if (await refreshBuckets(epoch)) renderAll();
     }
 
     function renderComparisonHtml(prev, cur, scenarioNow) {
@@ -1545,17 +1568,24 @@
       renderDrawer();
     }
 
-    async function refreshBuckets() {
-      app.buckets = await apiJson(`/api/data/buckets?session_id=${encodeURIComponent(app.sessionId)}`).catch(() => null);
+    async function refreshBuckets(expectedEpoch = app.viewEpoch) {
+      const targetSid = app.sessionId;
+      const buckets = await apiJson(`/api/data/buckets?session_id=${encodeURIComponent(targetSid)}`).catch(() => null);
+      if (expectedEpoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return false;
+      app.buckets = buckets;
+      return true;
     }
 
-    async function loadState() {
-      const sid = encodeURIComponent(app.sessionId);
+    async function loadState(expectedEpoch = null) {
+      const epoch = expectedEpoch == null ? nextViewEpoch() : expectedEpoch;
+      const targetSid = app.sessionId;
+      const sid = encodeURIComponent(targetSid);
       const [state, health, buckets] = await Promise.all([
         apiJson(`/api/state?session_id=${sid}`),
         apiJson("/api/health").catch(() => null),
         apiJson(`/api/data/buckets?session_id=${sid}`).catch(() => null),
       ]);
+      if (epoch !== app.viewEpoch || app.mode !== "live" || targetSid !== app.sessionId) return;
       app.state = state;
       app.sessionId = state.session_id || app.sessionId;
       localStorage.setItem("shop_session_id", app.sessionId);
@@ -1688,8 +1718,10 @@
       closePopover();
       closeDrawer();
       cancelActiveStream();
+      const epoch = nextViewEpoch();
       try {
         const list = await apiJson("/api/replay/cases");
+        if (epoch !== app.viewEpoch) return;
         app.replay.cases = list.cases;
         $("replayCaseSelect").innerHTML = list.cases
           .map(c => `<option value="${esc(c.case)}">${esc(c.label)} · ${esc(c.pass_summary)}</option>`)
@@ -1698,21 +1730,25 @@
         app.replay.currentRepeat = 1;
         $("replayCaseSelect").value = app.replay.currentCase;
         $("replayRepeatSelect").value = "1";
-        await loadReplayCase(app.replay.currentCase, 1);
+        await loadReplayCase(app.replay.currentCase, 1, epoch);
       } catch (err) {
-        alert("加载回放失败：" + err.message);
+        if (epoch === app.viewEpoch) alert("加载回放失败：" + err.message);
       }
     };
 
-    async function loadReplayCase(name, repeat) {
+    async function loadReplayCase(name, repeat, expectedEpoch = null) {
       stopReplayAuto();
+      const epoch = expectedEpoch == null ? nextViewEpoch() : expectedEpoch;
       const data = await apiJson(`/api/replay/case?case=${encodeURIComponent(name)}&repeat=${repeat}`);
+      if (epoch !== app.viewEpoch) return;
       app.mode = "replay";
       app.replay.currentCase = name;
       app.replay.currentRepeat = repeat;
       app.replay.data = data;
       app.replay.stepIndex = 0;
       app.openEvidenceTurns.clear();
+      $("replayCaseSelect").value = name;
+      $("replayRepeatSelect").value = String(repeat);
       applyReplayStep();
     }
 
@@ -1779,18 +1815,24 @@
 
     document.querySelectorAll(".seg-grid button[data-sample]").forEach(btn => {
       btn.onclick = async () => {
-        app.buckets = await apiJson("/api/data/stage", {
+        const epoch = nextViewEpoch();
+        const targetSid = app.sessionId;
+        const buckets = await apiJson("/api/data/stage", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: app.sessionId, scenario: btn.dataset.sample }),
+          body: JSON.stringify({ session_id: targetSid, scenario: btn.dataset.sample }),
         });
+        if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+        app.buckets = buckets;
         if (!app.state?.question) {
-          app.state = await apiJson("/api/session/reset", {
+          const nextState = await apiJson("/api/session/reset", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ session_id: app.sessionId, scenario: btn.dataset.sample, timeout_once: Boolean(app.state?.timeout_once) }),
+            body: JSON.stringify({ session_id: targetSid, scenario: btn.dataset.sample, timeout_once: Boolean(app.state?.timeout_once) }),
           });
-          await refreshBuckets();
+          if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+          app.state = nextState;
+          if (!(await refreshBuckets(epoch))) return;
         }
         renderAll();
       };
@@ -1800,9 +1842,11 @@
     $("openEditorBtn").onclick = async () => {
       closeDrawer();
       $("modalFeedback").className = "modal-feedback";
-      await refreshBuckets();
-      renderDataModal();
-      $("dataModal").classList.add("open");
+      const epoch = app.viewEpoch;
+      if (await refreshBuckets(epoch)) {
+        renderDataModal();
+        $("dataModal").classList.add("open");
+      }
     };
     $("closeModalBtn").onclick = () => $("dataModal").classList.remove("open");
     $("modalReanalyseBtn").onclick = () => {
@@ -1827,15 +1871,18 @@
     $("faultMenuBtn").onclick = async () => {
       closePopover();
       if (app.busy || app.mode === "replay") return;
+      const epoch = nextViewEpoch();
+      const targetSid = app.sessionId;
       const next = !app.state?.timeout_once;
       app.openEvidenceTurns.clear();
-      app.state = await apiJson("/api/session/reset", {
+      const nextState = await apiJson("/api/session/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: app.sessionId, scenario: app.state?.base_scenario || "A", timeout_once: next }),
+        body: JSON.stringify({ session_id: targetSid, scenario: app.state?.base_scenario || "A", timeout_once: next }),
       });
-      await refreshBuckets();
-      renderAll();
+      if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+      app.state = nextState;
+      if (await refreshBuckets(epoch)) renderAll();
     };
     $("replayMenuBtn").onclick = () => {
       closePopover();
