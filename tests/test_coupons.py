@@ -13,9 +13,12 @@ class CouponTests(unittest.TestCase):
                 self.assertEqual(r["baseline_contribution"], 1500)
                 self.assertEqual(r["coupon_cost_if_flat"], 150 * face)
                 self.assertEqual(r["trial_baseline_contribution"], 900)
+                self.assertEqual((r["period_days"], r["trial_days"]), (5, 3))
                 self.assertEqual(r["trial_status"], "pending")
                 self.assertIsNone(r["trial_actual_contribution"])
                 margin = r["post_coupon_margin"]
+                self.assertGreaterEqual(r["trial_breakeven_cups"] * margin, 900)
+                self.assertLess((r["trial_breakeven_cups"] - 1) * margin, 900)
                 self.assertLess((cups - 1) * margin, 1500)
                 self.assertGreaterEqual(cups * margin, 1500)
 

@@ -21,7 +21,7 @@ _TOKENS = re.compile(
 )
 _BARE_RANGE_HOUR = re.compile(r"\s*[-–—~至到]\s*(?:" + _PERIOD + r"\s*)?" + _CLOCK_WORD)
 _COVERAGE_CONTEXT = re.compile(r"(?:覆盖率?|coverage)\s*(?:为|有|达到|约|是|仅|=|:|\s)*$", re.I)
-_DECLINE_CONTEXT = re.compile(r"(?:少卖|减少|下降|下滑|降幅|降低|跌幅|跌|少了|掉)\s*(?:了|约|为|达|:|\s)*$")
+_DECLINE_CONTEXT = re.compile(r"(?:少卖|减少|下降|下滑|降幅|降低|降|跌幅|跌去|跌|少了|掉)\s*(?:了|约|为|达|:|\s)*$")
 _ESTIMATE_FIELDS = {"estimated_recoverable_cups", "estimated_recoverable_cups_per_day",
                     "recoverable_cups_estimate"}
 _APPROX_BEFORE = re.compile(r"(?:大约|约为|约|大概|接近|近)\s*$")
@@ -48,9 +48,12 @@ _MONEY_PAREN_BEFORE_RE = re.compile(
     r"(?:元|块钱|块|贡献|毛利|实收|成本|到手|售价|单价)[^，,。；;\n）)]{0,12}[（(][^）)\n]{0,16}$"
 )
 _NON_MONEY_UNIT_RE = re.compile(r"^(?:杯|次|分钟|分|天|小时|周|月|日|号|折|成|倍|个|家|款|项|%)")
-_CN_QUANTITY = re.compile(r"(?P<pct>百分之)(?P<pct_sign>负)?(?P<pct_n>" + _CN_AMOUNT
-                          + r")|(?P<sign>负)?(?P<n>" + _CN_AMOUNT
-                          + r")(?=[多余来]?\s*(?:元|块钱|块|杯|次|分钟|天|%))")
+_CHENG_SKIP_NEXT = r"(?:不变|交|本|功|效|果|绩|员|长|熟|分|立|为|形|套|品|批|堆|片|年|月|天|人|都|全|语|就|真|行|败|事|副|双|倍)"
+_CN_QUANTITY = re.compile(
+    r"(?P<pct>百分之)(?P<pct_sign>负)?(?P<pct_n>" + _CN_AMOUNT + r")"
+    r"|(?P<cheng_n>[一二两三四五六七八九十](?:点[零〇一二三四五六七八九]+)?)\s*成(?P<cheng_tail>半|[一二三四五六七八九])?(?!" + _CHENG_SKIP_NEXT + r")"
+    r"|(?P<sign>负)?(?P<n>" + _CN_AMOUNT + r")(?=[多余来]?\s*(?:元|块钱|块|杯|次|分钟|天|%))"
+)
 _MONEY_FIELDS = {"margin_per_cup", "coupon_value", "face_value", "post_coupon_margin",
                  "coupon_cost_if_flat", "variable_cost", "net_receipt_before_coupon"}
 _META_FIELDS = {
@@ -74,7 +77,19 @@ def _decimal(value):
 
 
 def _quantity_digits(match):
-    """Normalize written quantities with a unit; keep prose and clock words intact."""
+    """Normalize written quantities and '成' proportions; keep prose and clock words intact."""
+    if match["cheng_n"]:
+        whole_ch, _, frac_ch = match["cheng_n"].partition("点")
+        base = Decimal(10 if whole_ch == "十" else _CN_DIGITS[whole_ch])
+        if frac_ch:
+            base += Decimal("0." + "".join(str(_CN_DIGITS[ch]) for ch in frac_ch))
+        elif match["cheng_tail"]:
+            tail_digit = 5 if match["cheng_tail"] == "半" else _CN_DIGITS[match["cheng_tail"]]
+            base += Decimal(tail_digit) / 10
+        pct = format(base * 10, "f")
+        if "." in pct:
+            pct = pct.rstrip("0").rstrip(".")
+        return pct + "%"
     word, _, fraction = (match["pct_n"] or match["n"]).partition("点")
     if (
         not match["pct"]

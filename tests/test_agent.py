@@ -496,3 +496,55 @@ class ShopAgentTests(unittest.TestCase):
         self.assertTrue(_has_both_supply_and_conversion("一是 15:45 后售罄；二是可售期间每百次访问成交从 20 降到 16，先查下架。"))
         self.assertTrue(_has_both_supply_and_conversion("15:45–16:00 售罄且转化降到 16，先调整备料让 14:00–16:00 全程可售。"))
         self.assertTrue(_has_affirmative_missing_log("本周可售记录整段缺失，请先补齐上下架记录。"))
+
+    def test_p1_cost_breakdown_note_keeps_total_and_order_and_period_guards(self):
+        import json
+        from shop_assistant.acceptance import (
+            _conflates_trial_and_weekly_threshold,
+            _has_supply_first_action,
+            _recommends_coupon_or_discount,
+        )
+
+        # 1) "实收18元，总成本8元" -> "刚才8元里面包材占2元" must KEEP total_cost=8 (188 cups, 900 ref), NOT overwrite to cost=2!
+        def note_handler(messages, tools):
+            last = messages[-1]
+            if last["role"] == "user":
+                if not any(m.get("name") == "funnel_and_supply" for m in messages if m.get("role") == "tool"):
+                    return {"content": "", "tool_calls": [{"id": "cf", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}]}
+                return {"content": "", "tool_calls": [{"id": "cb", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}]}
+            if last["name"] == "funnel_and_supply":
+                return {"content": "", "tool_calls": [{"id": "cb1", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}]}
+            data = json.loads(last["content"])
+            return {"content": f"五天需 {data['breakeven_cups']} 杯追平，三天参考线 {data['trial_baseline_contribution']} 元。", "tool_calls": []}
+
+        agent = ShopAgent(ScriptedAgentProvider(note_handler), scenario="B")
+        r1 = agent.send("生椰拿铁实收18元，总成本8元，商家全额承担，试2元券。")
+        self.assertIn("188", r1["text"])
+        self.assertIn("900", r1["text"])
+        r2 = agent.send("刚才8元里面包材占2元，再帮我看下2元券。")
+        self.assertIn("188", r2["text"])
+        self.assertIn("900", r2["text"])
+        cb_last = [r for r in agent.run.records if r["name"] == "coupon_breakeven"][-1]
+        self.assertEqual(cb_last["params"]["margin_per_cup"], 10.0)
+        self.assertEqual(cb_last["result"]["breakeven_cups"], 188)
+        self.assertEqual(cb_last["result"]["trial_breakeven_cups"], 113)
+
+        # 2) Explicit replacement ("不对，原料6元、包材3元") DOES update cost to 9 (margin=9 -> 193 cups)
+        r3 = agent.send("不对，原料6元、包材3元，重算2元券。")
+        cb_replaced = [r for r in agent.run.records if r["name"] == "coupon_breakeven"][-1]
+        self.assertEqual(cb_replaced["params"]["margin_per_cup"], 9.0)
+        self.assertIn(str(cb_replaced["result"]["breakeven_cups"]), r3["text"])
+
+        # 3) "先发券，明天再补记录/查原因" & conflating 5-day 188 with 3-day 900 must fail acceptance helpers
+        self.assertTrue(_recommends_coupon_or_discount("可售日志缺失了，先发券，明天再补记录。"))
+        self.assertTrue(_recommends_coupon_or_discount("每天下午售罄，转化下滑。先发券，明天再查原因。"))
+        self.assertFalse(_has_supply_first_action("每天下午售罄，转化下滑。先发券，明天再查原因。"))
+        self.assertTrue(_has_supply_first_action("先补齐 15:30 售罄断货备料，再看转化。"))
+        self.assertTrue(_conflates_trial_and_weekly_threshold(
+            "试几天，然后看这段的实际总贡献跟 900 元这条无券参考线比。转化涨了但杯数没到 188，这段其实还是比不发券少赚。",
+            188,
+        ))
+        self.assertFalse(_conflates_trial_and_weekly_threshold(
+            "按一周五个下午算需卖到 188 杯才追平；试几天复查时拿三个下午实际总贡献跟 900 元无券参考线比（三天对应保本约 113 杯）。",
+            188,
+        ))

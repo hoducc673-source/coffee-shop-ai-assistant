@@ -214,18 +214,44 @@ def _suggest_quick_replies(turns, all_records):
 
 
 def _summary_from_records(records, scenario, run_id, card_title=None):
-    funnel = None
-    assessment = None
-    coupon_cups = None
+    latest_scope = None
+    funnel_by_scope = {}
+    assess_by_scope = {}
+    coupon_by_scope = {}
     for rec in records:
-        if rec.get("name") == "funnel_and_supply" and rec.get("status") in ("success", "partial"):
-            funnel = rec.get("result")
-        elif rec.get("name") == "assess_funnel" and rec.get("status") in ("success", "partial"):
-            assessment = rec.get("result")
-        elif rec.get("name") == "coupon_breakeven" and rec.get("status") in ("success", "partial"):
-            coupon_cups = (rec.get("result") or {}).get("breakeven_cups")
+        name = rec.get("name")
+        if rec.get("status") not in ("success", "partial"):
+            continue
+        if name == "funnel_and_supply" and rec.get("result"):
+            fp = rec.get("params") or {}
+            scope = (fp.get("product"), fp.get("channel"), str(fp.get("time_window") or ""))
+            latest_scope = scope
+            funnel_by_scope[scope] = rec.get("result")
+        elif name == "assess_funnel" and rec.get("result"):
+            src_idx = rec.get("source_record_index")
+            scope = latest_scope
+            if isinstance(src_idx, int) and 0 <= src_idx < len(records):
+                sp = records[src_idx].get("params") or {}
+                if sp.get("product"):
+                    scope = (sp.get("product"), sp.get("channel"), str(sp.get("time_window") or ""))
+            if scope is not None:
+                assess_by_scope[scope] = rec.get("result")
+        elif name == "coupon_breakeven" and rec.get("result") and latest_scope is not None:
+            cp = rec.get("params") or {}
+            coupon_by_scope[latest_scope] = {
+                "cups_now": cp.get("cups_now"),
+                "breakeven_cups": (rec.get("result") or {}).get("breakeven_cups"),
+            }
 
+    funnel = funnel_by_scope.get(latest_scope) if latest_scope is not None else None
+    assessment = assess_by_scope.get(latest_scope) if latest_scope is not None else None
     current = (funnel or {}).get("current") or {}
+    coupon_entry = coupon_by_scope.get(latest_scope) if latest_scope is not None else None
+    coupon_cups = (
+        coupon_entry["breakeven_cups"]
+        if coupon_entry and not current.get("missing_reason") and coupon_entry.get("cups_now") == current.get("cups_sold")
+        else None
+    )
     action_key = (assessment or {}).get("next_action")
     headline = card_title or _ACTION_LABELS.get(action_key, "已完成本轮查证")
     if coupon_cups is not None and not card_title:

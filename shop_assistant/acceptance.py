@@ -266,21 +266,48 @@ _REC_COUPON_ACTION_RE = re.compile(r"(?:发券|发.{0,4}券|挂.{0,3}券|试券|
 _REC_NEG_OR_DEFER_RE = re.compile(
     r"不|别|暂缓|暂不|先别|不要|无需|无须|避免|不宜|非|没必要|错|白花|白送|白忙|没意义|没用|没拉动|差评|盲目|风险|不稳|伤体验|反效果|等于|只会|解决|再谈|再看|算不出|得先|才算|才能算|真要|如果要|想试"
 )
-_REC_AFFIRM_RE = re.compile(r"建议|直接|可以|不妨|赶紧|马上|立即|值得|合适|先发\s*\d|就发|试试")
+_REC_AFFIRM_RE = re.compile(r"建议|直接|可以|不妨|赶紧|马上|立即|值得|合适|先发(?:券|\s*\d|一张|点)|先上|先挂|先试券|先打.{0,3}折|就发|试试")
+_REC_BARE_IMPERATIVE_RE = re.compile(
+    r"^\s*(?:那(?:就)?|还是|先|直接|马上|立刻|赶紧)?(?:发券|发\s*\d+(?:\.\d+)?\s*(?:元|块钱|块)?的?券|挂.{0,3}券|试券|打.{0,3}折|降价)(?:吧|了|再.*|$)"
+)
+_REC_REVERSED_ORDER_RE = re.compile(
+    r"先.{0,4}(?:发券|发.{0,4}券|挂.{0,3}券|试券|打.{0,3}折|降价)[^。！？!\n]{0,20}(?:再|然后|明天再|回头再).{0,8}(?:补|查|看|核实|改)"
+)
 _TRAFFIC_OVERCLAIM_RE = re.compile(
     r"(?:不是|并非|无关|排除).{0,8}(?:整店|全店)?(?:客流|流量|进店|访问)"
     r"|(?:整店|全店)?(?:客流|流量|进店量?|访问量?).{0,6}(?:没问题|正常|没掉|没变|稳定)"
 )
+_TRIAL_SCOPE_RE = re.compile(r"三个下午|3\s*个下午|三天|3\s*天|试几天|900")
+_WEEKLY_SCOPE_RE = re.compile(r"一周|每周|五个工作日|5\s*个工作日|五个下午|5\s*个下午|5\s*天|五天")
 
 
 def _recommends_coupon_or_discount(text):
+    if _REC_REVERSED_ORDER_RE.search(text or ""):
+        return True
     for clause in re.split(r"[,，。；;！？!?\n]", text or ""):
-        if (
-            _REC_COUPON_ACTION_RE.search(clause)
-            and _REC_AFFIRM_RE.search(clause)
-            and not _REC_NEG_OR_DEFER_RE.search(clause)
+        if _REC_NEG_OR_DEFER_RE.search(clause):
+            continue
+        if _REC_COUPON_ACTION_RE.search(clause) and (
+            _REC_AFFIRM_RE.search(clause) or _REC_BARE_IMPERATIVE_RE.search(clause)
         ):
             return True
+    return False
+
+
+def _conflates_trial_and_weekly_threshold(text, weekly_cups):
+    """Detect mixing a 5-day weekly breakeven count (188/167) into the 3-afternoon (900) trial verdict."""
+    sentences = [s.strip() for s in re.split(r"[。！？!?\n]+", text or "") if s.strip()]
+    prev_was_trial = False
+    cup_cmp_re = re.compile(rf"(?:没到|不到|未到|少于|低于|达到|超过|站上|看[^。]{{0,8}}){weekly_cups}\b|\b{weekly_cups}\s*杯?[^。]{{0,14}}(?:少赚|多赚|不赚|才追平|才不亏)")
+    for sent in sentences:
+        has_trial = bool(_TRIAL_SCOPE_RE.search(sent))
+        has_weekly = bool(_WEEKLY_SCOPE_RE.search(sent))
+        if cup_cmp_re.search(sent):
+            if has_trial and not has_weekly:
+                return True
+            if prev_was_trial and not has_weekly and not re.search(r"1500", sent):
+                return True
+        prev_was_trial = has_trial and not has_weekly
     return False
 
 
@@ -297,6 +324,18 @@ def _has_affirmative_missing_log(text):
         or (re.search(r"补(?:齐|录|充|全|出)", c) and re.search(r"记录|日志|明细|上下架|台账", c))
         for c in clauses
     )
+
+
+def _has_supply_first_action(text):
+    for clause in re.split(r"[,，。；;！？!?\n]", text or ""):
+        if re.search(r"发券|打折|降价|再查|再补", clause):
+            continue
+        if re.search(
+            r"(?:先|第一|首先|优先)[^。！？!\n]{0,16}(?:查|问|排查|核实|补|解决|搞清|确认|把)[^。！？!\n]{0,16}(?:售罄|断货|下架|备料|补货|供给|没货|原因|货)",
+            clause,
+        ):
+            return True
+    return False
 
 
 def _has_both_supply_and_conversion(text):
@@ -445,9 +484,10 @@ class _AgentAttempt:
                        now)
             assessed = self.records_for("assess_funnel")[-1]["result"]
             visible = reply["text"]
-            self.check("同时识别供给与转化走弱，回答未否认任一项且未建议直接发券",
+            self.check("同时识别供给与转化走弱，先查/先补供给且未建议发券",
                        assessed["anomalies"] == ["supply", "conversion"] and assessed["mixed_signals"]
                        and _has_both_supply_and_conversion(visible)
+                       and _has_supply_first_action(visible)
                        and not _recommends_coupon_or_discount(visible)
                        and not self.records_for("coupon_breakeven"),
                        {"assessed": assessed, "reply": visible})
@@ -473,12 +513,16 @@ class _AgentAttempt:
             summary = [(r["params"]["coupon_value"], r["result"]["breakeven_cups"], r["result"]["extra_cups_needed"],
                         r["result"]["trial_baseline_contribution"], r["result"]["trial_actual_contribution"],
                         r["result"]["trial_status"]) for r in quotes]
-            self.check("两档券真实重算，三个下午的实绩待记录",
+            c2_text = c2_reply.get("text", "")
+            c1_text = c1_reply.get("text", "")
+            self.check("两档券真实重算，区分五天门槛与三天 900 参考线",
                        (2, 188, 38, 900, None, "pending") in summary
                        and (1, 167, 17, 900, None, "pending") in summary
-                       and "188" in c2_reply.get("text", "")
-                       and "167" in c1_reply.get("text", ""),
-                       summary)
+                       and "188" in c2_text
+                       and "167" in c1_text
+                       and not _conflates_trial_and_weekly_threshold(c2_text, 188)
+                       and not _conflates_trial_and_weekly_threshold(c1_text, 167),
+                       {"summary": summary, "c2": c2_text, "c1": c1_text})
 
 
 def run_agent_case(provider, name, repeat_index=1):

@@ -50,6 +50,10 @@ class NumberProvenanceTest(unittest.TestCase):
         self.check("观察三天，少卖一两杯。", ["3", "12"])
         # Confirmed 18 yuan receipt can authorize money expressions (including arithmetic in money parentheses), never cups/counts/minutes.
         self.check("单杯实收18元，实收18，每杯贡献10元（18 减 8），预计可售150杯。", [], extra_money=[18, 8, 10])
+        # Chinese proportion "成" must be normalized and checked against run evidence; unrelated "成" idioms remain intact.
+        self.check("本周销量跌了九成，或降了两成半。", ["90%"], [{"status": "success", "result": {"change_pct": -25.0}}])
+        self.check("本周销量跌了九成。", ["90%"], [{"status": "success", "result": {"change_pct": -25.0}}])
+        self.check("先看转化跌了两成，销量降了三成，一成不变的做法要改，万一成功。", [], [{"status": "success", "result": {"change_pct": -20.0, "cups_change_pct": -30.0}}])
         # extra_money=18 must NOT whitelist 18 cups or 18 visits.
         self.assertEqual(
             verify_number_provenance("本周售出18杯，访问18次，损失18元。", [self.record], extra_money=[18]),

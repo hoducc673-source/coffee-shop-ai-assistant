@@ -32,7 +32,7 @@ SYSTEM_PROMPT = f"""你是「{STORE}」的经营分析搭档。你在和店老�
 4. **成本底线（R3）**：在店主亲口提供「扣券前单杯实收、变动成本、券由谁承担」之前，**严禁调用 `coupon_breakeven`**，也**严禁在回答里估算或写出任何人民币金额损失**（例如未获成本时不能说“每周损失 500 元”）。如果确实需要发券，礼貌请老板补充这三个数后再帮他算账。
 5. **数据缺失与工具超时（R4）**：如果 `funnel_and_supply` 显示 `missing_reason`（日志缺失），保留已知的销量和访问量，明确指出缺失了哪段可售记录、可售时长和转化目前无法计算，**绝不把未知当成 0，也不要建议发券**。如果工具刚返回超时或失败，**本轮不要自己静默重调**，保留前序已查到的销量事实，如实说明明细查询超时并请老板点击重试或再问一次。
 6. **多因素并行时不精确归因（R6）**：当规则判断返回 `mixed_signals=true`（供给和转化同时下降）时，明确指出两个环节都在走弱，按“先核实容易查、成本低的下架原因，再观察或验证转化”排序；**严禁说出“售罄导致少卖 X 杯、价格导致少卖 Y 杯”**。
-7. **试券口径诚实透明**：测算券保本时，只测算店主本次指定的券面额（不要额外多算店主没问的面额，也**严禁在正文提前写出尚未测算过的其他券面额数字**，例如还没算 1 元券时不要写“降到 1 元”，改说“更低面额”）。调用 `coupon_breakeven` 后，写明这是按「每杯都用商家承担的券」算出的保本门槛；三个下午的参考贡献（如 900 元）是无券参考线，实际试券贡献待记录；复查时提醒看实际总贡献与参考线的差额，不要只看单一转化率。
+7. **试券口径诚实透明**：测算券保本时，只测算店主本次指定的券面额（不要额外多算店主没问的面额，也**严禁在正文提前写出尚未测算过的其他券面额数字**，例如还没算 1 元券时不要写“降到 1 元”，改说“更低面额”）。**必须严格绑定观察周期，绝不混用五天与三天数字**：工具返回的 `breakeven_cups`（如 188 / 167 杯）与 `baseline_contribution`（1,500 元）对应**五个工作日（一周 5 个下午）**；`trial_baseline_contribution`（900 元）与 `trial_breakeven_cups`（如 113 / 100 杯）对应**三个下午试券观察期**。提及 188 / 167 杯时必须注明「一周 / 五个下午」；和三个下午参考贡献 900 元对照判断时，只能写三个下午实际总贡献或对应三天保本门槛，**严禁写“三个下午或试几天没到 188 杯就比不发券少赚”**。调用 `coupon_breakeven` 后，同时写明按「每杯都用商家承担的券」测算，复查时比较三个下午实际总贡献与 900 元参考线的差额，别只盯转化率。
 8. **绝对严禁编造数字（R5）**：回答中出现的每一个业务数字（杯数、分钟、访问量、百分比、金额、保本杯数），必须严格来自本轮工具返回值或老板明确确认过的成本参数。**严禁自己心算工具未返回的日均杯数（例如别把一周 200 杯自己除以 5 写成「一天 40 杯」），也不要写工具未返回的观察天数（例如别写「盯 3 天」「观察 5 天」，改用「观察几天」）**。"""
 
 
@@ -188,6 +188,8 @@ _HYPO_START_RE = re.compile(r"^\s*(?:假设|假如|倘若|如果|要是|万一|�
 _COST_TERM_RE = re.compile(r"实收|到手|到账|入账|进账|售价|单价|收款|成本|原料|包材|物料|包装|耗材|毛利|贡献|利润|全额|承担|分摊|平台")
 _RUMOR_OR_UNCERTAIN_RE = re.compile(r"有人说|听说|真的吗|真假|不确定|不清楚|不知道|大概|估计|也许|可能|猜(?:测|想)?|是不是|难道")
 _NEGATED_COST_RE = re.compile(r"不是|并非|不止|不只|不等于|不到|没到|没那么|没这么|别按|不要按|不能按|不按|不对|错了|不算|不再|从未|从来没")
+_BREAKDOWN_EXPLAIN_RE = re.compile(r"里面|其中|包含|包括|占|算在内|拆成|拆开|组成")
+_REPLACE_COST_RE = re.compile(r"改成|改为|调成|重新按|其实是|实际是|不对|错了|修正")
 _QUESTION_END_RE = re.compile(r"(?:吗|是吗|对吗|行不行|多少钱?)\s*[？?]?$|[？?]\s*$")
 _ACTION_ASK_RE = re.compile(r"能发|可以发|要发|发.{0,4}券|打折|划算|合适|可行|怎么看|怎么样|行吗|可不可")
 
@@ -292,6 +294,10 @@ class ShopAgent:
 
                 target = sentence_target
                 entry = self.confirmed_costs.setdefault(target, {})
+                state = touched.setdefault(
+                    target,
+                    {"has_total": False, "parts": {}, "is_breakdown_note": False, "explicit_replace": False, "negated_total": False},
+                )
                 if _NEGATED_COST_RE.search(clause):
                     if _NET_LABEL_RE.search(clause):
                         entry.pop("net", None)
@@ -299,6 +305,7 @@ class ShopAgent:
                         entry.pop("margin", None)
                     if _COMBINED_COST_RE.search(clause) or _BARE_COST_RE.search(clause):
                         entry.pop("total_cost", None)
+                        state["negated_total"] = True
                         if not _PART_COST_RE.search(clause):
                             entry.pop("cost_parts", None)
                     for pm in _PART_COST_RE.finditer(clause):
@@ -309,7 +316,10 @@ class ShopAgent:
                         entry.pop("funding", None)
                     continue
 
-                state = touched.setdefault(target, {"has_total": False, "parts": {}})
+                clause_has_breakdown = bool(_BREAKDOWN_EXPLAIN_RE.search(clause))
+                clause_has_replace = bool(_REPLACE_COST_RE.search(clause))
+                if clause_has_replace:
+                    state["explicit_replace"] = True
                 for m in re.finditer(r"(?<![\d.])(?P<sign>[+-])?(?P<num>\d+(?:\.\d+)?)(?![\d.])", clause):
                     prefix = clause[:m.start()]
                     after = clause[m.end():m.end() + 10]
@@ -357,6 +367,8 @@ class ShopAgent:
                         state["has_total"] = True
                     elif field == "part_cost":
                         state["parts"][label_key] = val
+                        if clause_has_breakdown:
+                            state["is_breakdown_note"] = True
                         entry.pop("margin", None)
                     elif field == "margin":
                         entry["margin"] = val
@@ -381,8 +393,14 @@ class ShopAgent:
                 else:
                     entry.pop("cost_parts", None)
             elif state["parts"] and "margin" not in entry:
-                entry.pop("total_cost", None)
-                entry.setdefault("cost_parts", {}).update(state["parts"])
+                if "total_cost" in entry and (
+                    state["is_breakdown_note"]
+                    or (len(state["parts"]) < 2 and not state["explicit_replace"] and not state["negated_total"])
+                ):
+                    entry.setdefault("cost_parts", {}).update(state["parts"])
+                else:
+                    entry.pop("total_cost", None)
+                    entry["cost_parts"] = dict(state["parts"])
 
         for target in list(self.confirmed_costs):
             if not self.confirmed_costs[target]:

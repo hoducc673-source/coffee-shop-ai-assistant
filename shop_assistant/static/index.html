@@ -1064,8 +1064,8 @@
       renderDrawer();
     }
 
-    function handleStreamEvent(ev, reqId, reqSid) {
-      if (reqId !== app.activeStreamId || app.mode !== "live" || reqSid !== app.sessionId) {
+    function handleStreamEvent(ev, reqId, reqSid, streamEpoch) {
+      if (reqId !== app.activeStreamId || app.mode !== "live" || reqSid !== app.sessionId || streamEpoch !== app.viewEpoch) {
         return;
       }
       if (ev.type === "model_start") {
@@ -1369,6 +1369,7 @@
 
     window.switchSession = async function(id) {
       closePopover();
+      $("dataModal").classList.remove("open");
       if (id === app.sessionId && app.mode === "live") return;
       cancelActiveStream();
       const epoch = nextViewEpoch();
@@ -1380,6 +1381,7 @@
     };
 
     window.deleteSession = async function(id) {
+      $("dataModal").classList.remove("open");
       cancelActiveStream();
       const epoch = nextViewEpoch();
       const nextState = await apiJson("/api/sessions/delete", {
@@ -1397,6 +1399,7 @@
 
     async function createNewSession() {
       closePopover();
+      $("dataModal").classList.remove("open");
       if (app.mode === "replay") return;
       cancelActiveStream();
       const epoch = nextViewEpoch();
@@ -1600,6 +1603,7 @@
       $("chatInput").value = "";
       const reqId = ++app.activeStreamId;
       const reqSid = app.sessionId;
+      const streamEpoch = nextViewEpoch();
       const controller = new AbortController();
       app.streamAbort = controller;
       setBusy(true, "已发送，正在调用记录…");
@@ -1607,11 +1611,11 @@
         await readSse(
           "/api/chat/stream",
           { session_id: reqSid, message: msg },
-          ev => handleStreamEvent(ev, reqId, reqSid),
+          ev => handleStreamEvent(ev, reqId, reqSid, streamEpoch),
           controller.signal
         );
       } catch (err) {
-        if (err.name !== "AbortError" && reqId === app.activeStreamId) {
+        if (err.name !== "AbortError" && reqId === app.activeStreamId && streamEpoch === app.viewEpoch) {
           alert(err.message);
         }
       } finally {
@@ -1631,6 +1635,7 @@
       closeDrawer();
       const reqId = ++app.activeStreamId;
       const reqSid = app.sessionId;
+      const streamEpoch = nextViewEpoch();
       const controller = new AbortController();
       app.streamAbort = controller;
       setBusy(true, "正在保留原问题在新数据上重新查证…");
@@ -1642,11 +1647,11 @@
             use_working_dataset: true,
             timeout_once: Boolean(app.state?.timeout_once),
           },
-          ev => handleStreamEvent(ev, reqId, reqSid),
+          ev => handleStreamEvent(ev, reqId, reqSid, streamEpoch),
           controller.signal
         );
       } catch (err) {
-        if (err.name !== "AbortError" && reqId === app.activeStreamId) {
+        if (err.name !== "AbortError" && reqId === app.activeStreamId && streamEpoch === app.viewEpoch) {
           alert(err.message);
         }
       } finally {
@@ -1699,17 +1704,21 @@
       const cups = Number($(`cups-${i}`).value);
       const visits = Number($(`visits-${i}`).value);
       const availability = $(`avail-${i}`).value;
+      const targetSid = app.sessionId;
+      const epoch = nextViewEpoch();
       try {
-        app.buckets = await apiJson("/api/data/edit", {
+        const updated = await apiJson("/api/data/edit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: app.sessionId, date, start, cups, visits, availability }),
+          body: JSON.stringify({ session_id: targetSid, date, start, cups, visits, availability }),
         });
+        if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+        app.buckets = updated;
         renderDataModal();
         renderDrawer();
         showModalFeedback(`✓ 已更新 ${date} ${start} 的记录。${app.state?.question ? "点右下角「应用并立即重新分析」即可生效。" : ""}`, "ok");
       } catch (err) {
-        alert(err.message);
+        if (epoch === app.viewEpoch && targetSid === app.sessionId) alert(err.message);
       }
     };
 
@@ -1717,6 +1726,7 @@
     window.enterReplayMode = async function() {
       closePopover();
       closeDrawer();
+      $("dataModal").classList.remove("open");
       cancelActiveStream();
       const epoch = nextViewEpoch();
       try {
@@ -1854,18 +1864,26 @@
       runReanalyse();
     };
     $("maskMondayBtn").onclick = async () => {
-      app.buckets = await apiJson("/api/data/edit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: app.sessionId, mask_date: "2026-11-23" }),
-      });
-      renderDataModal();
-      renderDrawer();
-      showModalFeedback(
-        "✓ 已模拟 2026-11-23 14:00–16:00 漏记上下架（日志覆盖率降至 80%）。"
-        + (app.state?.question ? "请点击右下角「应用并立即重新分析」查看助手如何把可售时长和转化标为未知。" : "关闭弹窗后可直接提问验证效果。"),
-        "warn"
-      );
+      const targetSid = app.sessionId;
+      const epoch = nextViewEpoch();
+      try {
+        const updated = await apiJson("/api/data/edit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: targetSid, mask_date: "2026-11-23" }),
+        });
+        if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+        app.buckets = updated;
+        renderDataModal();
+        renderDrawer();
+        showModalFeedback(
+          "✓ 已模拟 2026-11-23 14:00–16:00 漏记上下架（日志覆盖率降至 80%）。"
+          + (app.state?.question ? "请点击右下角「应用并立即重新分析」查看助手如何把可售时长和转化标为未知。" : "关闭弹窗后可直接提问验证效果。"),
+          "warn"
+        );
+      } catch (err) {
+        if (epoch === app.viewEpoch && targetSid === app.sessionId) alert(err.message);
+      }
     };
 
     $("faultMenuBtn").onclick = async () => {

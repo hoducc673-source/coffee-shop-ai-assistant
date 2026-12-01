@@ -381,10 +381,44 @@ class WebControllerTests(unittest.TestCase):
         self.assertEqual(last_summary["available_minutes"], 600)
         self.assertEqual(last_summary["conv_per_100_avail_visits"], 15.0)
 
-        # Static HTML includes dynamic --slot-count timeline & viewEpoch guard
+        # Static HTML includes dynamic --slot-count timeline & viewEpoch/edit guards
         html = STATIC_INDEX.read_text(encoding="utf-8")
         self.assertIn("--slot-count", html)
         self.assertIn("nextViewEpoch", html)
+        self.assertIn("streamEpoch !== app.viewEpoch", html)
+
+    def test_p2_summary_matches_latest_product_scope_without_mixing_coupon_headline(self):
+        from shop_assistant.web import _summary_from_records
+
+        records = [
+            {
+                "name": "funnel_and_supply", "status": "success",
+                "params": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"},
+                "result": {"current": {"cups_sold": 150, "total_visits": 1000, "available_minutes": 600, "conv_per_100_avail_visits": 15.0}},
+            },
+            {
+                "name": "assess_funnel", "status": "success", "source_record_index": 0,
+                "result": {"next_action": "check_conversion_context"},
+            },
+            {
+                "name": "coupon_breakeven", "status": "success",
+                "params": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000},
+                "result": {"breakeven_cups": 188},
+            },
+            {
+                "name": "funnel_and_supply", "status": "success",
+                "params": {"product": "冰美式", "channel": "外卖", "time_window": "14:00-16:00"},
+                "result": {"current": {"cups_sold": 52, "total_visits": 260, "available_minutes": 600, "conv_per_100_avail_visits": 20.0}},
+            },
+            {
+                "name": "assess_funnel", "status": "success", "source_record_index": 3,
+                "result": {"next_action": "monitor"},
+            },
+        ]
+        summary = _summary_from_records(records, "B", "run_mix")
+        self.assertEqual(summary["cups_sold"], 52)
+        self.assertNotIn("188", summary["headline"])
+        self.assertEqual(summary["headline"], "指标平稳，继续观察")
 
     def test_http_server_loopback(self):
         try:
