@@ -19,16 +19,18 @@ from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
 from .agent import ShopAgent
+from .analytics import funnel_and_supply, sales_breakdown
 from .data import (
     AFTERNOON, PERIOD_A, PERIOD_B, PRODUCT, STORE,
     build_dataset, diff_snapshots, edit_bucket, remove_coverage,
 )
 from .providers import ModelError, agent_provider_from_env
+from .rules import assess_funnel
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
-RETEST_PATH = ROOT_DIR / "验收" / "第二阶段复测.json"
+RETEST_PATH = ROOT_DIR / "验收" / "Web智能体复测.json"
 
 MAX_MESSAGE_CHARS = 500
 CASE_LABELS = {
@@ -47,6 +49,193 @@ _ACTION_LABELS = {
     "check_traffic_change": "访问下降，先查入口曝光",
     "monitor": "指标平稳，继续观察",
 }
+
+
+def _format_num_brief(val):
+    if val is None:
+        return "未知"
+    num = float(val)
+    if abs(num - round(num)) < 1e-6:
+        return str(int(round(num)))
+    return f"{num:.1f}".rstrip("0").rstrip(".")
+
+
+def _build_proactive_alert(dataset, scenario):
+    """Scan weekday store performance and raise an alert only when an actionable >=10% decline occurs."""
+    prod_groups = sales_breakdown(dataset, STORE, None, PERIOD_A, PERIOD_B, ["product"]).get("groups", [])
+    slot_groups = sales_breakdown(dataset, STORE, None, PERIOD_A, PERIOD_B, ["product", "channel", "timeslot"]).get("groups", [])
+    store_change = sum(g["change"] for g in prod_groups if g.get("change") is not None)
+
+    declining = [
+        g for g in slot_groups
+        if g.get("change") is not None and g["change"] < 0 and g.get("change_pct") is not None and g["change_pct"] <= -10.0
+    ]
+    if not declining:
+        return {
+            "has_alert": False,
+            "scenario": scenario,
+            "scanned_products": len(prod_groups),
+            "calm_products": [g["product"] for g in prod_groups if g.get("product")],
+            "store_change": store_change,
+            "tone": "calm",
+            "kicker": "AI 自动巡检 · 整体平稳",
+            "title": "本周全店饮品整体平稳，暂无需主动干预",
+            "summary": "已自动核对全店 4 款饮品的外卖分时段与堂食明细，均未触及 10% 显著走低阈值。如有具体想查的单品或平台活动，可直接提问。",
+            "primary_action": None,
+            "secondary_action": None,
+        }
+
+    top = declining[0]
+    product = top.get("product") or PRODUCT
+    channel = top.get("channel") or "外卖"
+    timeslot = top.get("timeslot") or "14:00–16:00"
+    tw = "10:00-20:00" if timeslot == "全天" else timeslot.replace("–", "-")
+
+    funnel = funnel_and_supply(dataset, STORE, product, channel, PERIOD_A, PERIOD_B, tw)
+    assessment = assess_funnel(funnel)
+    cur = funnel.get("current") or {}
+    base = funnel.get("baseline") or {}
+
+    top_prod_change = next((g["change"] for g in prod_groups if g.get("product") == product), top["change"])
+    other_net = store_change - (top_prod_change or 0)
+    if store_change < 0 and other_net <= 5:
+        substitution_note = f"全店净少 {abs(store_change)} 杯，其余饮品未同步涨量（无明显店内替代）"
+    elif other_net > 5:
+        substitution_note = f"其他饮品同期多卖 {other_net} 杯，存在部分店内换品替代"
+    else:
+        substitution_note = f"全店同期变化 {store_change:+d} 杯"
+
+    calm_products = [
+        g["product"] for g in prod_groups
+        if g.get("product") and g["product"] != product
+        and (g.get("change_pct") is None or g["change_pct"] > -10.0)
+    ]
+
+    next_action = assessment.get("next_action")
+    mixed = bool(assessment.get("mixed_signals"))
+    cups_a = top.get("cups_a")
+    cups_b = top.get("cups_b")
+    drop_abs = abs(top.get("change") or 0)
+    promo_end = next((p for p in funnel.get("promotion_changes", []) if p.get("change") == "ended"), None)
+    sold_wins = cur.get("sold_out_windows") or []
+    sold_label = f"{sold_wins[0]['start']}–{sold_wins[0]['end']}" if sold_wins else "下午后半段"
+
+    if next_action == "request_missing_records":
+        cov_pct = round((cur.get("log_coverage") or 0) * 100)
+        tone = "caramel"
+        kicker = "账本阻断 · 可售日志缺失"
+        title = f"已卖出 {cups_b} 杯，但本周可售日志缺失（覆盖率 {cov_pct}%），严禁直接算补贴"
+        summary = (
+            f"{product}{channel} {timeslot} 较上周少卖 {drop_abs} 杯，但后台可售日志不完整，无法分辨「真卖不动」还是「系统漏记/未开单」。"
+            "已锁住补贴测算，请先补齐营业记录。"
+        )
+        primary_action = {
+            "mode": "send",
+            "label": "核查日志缺口与已知数据",
+            "prompt": f"{product}最近下午卖不动了，多赚钱优先，帮我查一下现有数据还能说明什么、缺了哪些记录",
+        }
+        secondary_action = {
+            "mode": "fill",
+            "label": "了解缺日志为何不能算补贴",
+            "prompt": "既然后台已经看到销量和访问量了，为什么还不能直接帮我算平台 2 元补贴？",
+        }
+    elif mixed:
+        tone = "caramel"
+        kicker = "复合异常 · 售罄与转化双走低"
+        title = f"同时出现 {sold_label} 售罄与转化走低（{_format_num_brief(base.get('conv_per_100_avail_visits'))} → {_format_num_brief(cur.get('conv_per_100_avail_visits'))}），先保可售再看转化"
+        summary = (
+            f"{product}{channel} {timeslot} 少卖 {drop_abs} 杯，可售时长缩至 {cur.get('available_minutes')} 分钟且可售期间转化同步回落。"
+            "未解决断货前不能估算或拆因，建议先恢复可售再排查竞品与补贴门槛。"
+        )
+        primary_action = {
+            "mode": "send",
+            "label": "展开混合原因排查顺序",
+            "prompt": f"{product}最近下午卖不动了，多赚钱优先，帮我把售罄和转化两件事拆清楚并排个先后顺序",
+        }
+        secondary_action = {
+            "mode": "fill",
+            "label": "补充商圈竞品情况",
+            "prompt": "对面写字楼这周新开了家 9.9 咖啡抢下午茶客流，结合门店数据帮我看看现在该先做什么？",
+        }
+    elif next_action == "check_unavailable_reason":
+        tone = "rust"
+        kicker = "需先处理 · 午后连续售罄"
+        title = f"先别报平台 2 元补贴：每天 {sold_label} 已连续售罄"
+        summary = (
+            f"{product}{channel} {timeslot} 少了 {drop_abs} 杯（{cups_a} → {cups_b} 杯），但能买时每百次访问仍成交 "
+            f"{_format_num_brief(cur.get('conv_per_100_avail_visits'))} 杯、口碑没掉，{sold_label} 后白白漏掉 "
+            f"{cur.get('unavailable_visits')} 次进店访问。先报补贴只会加快断货并平白让利。"
+        )
+        primary_action = {
+            "mode": "send",
+            "label": "展开结构化原因拆解",
+            "prompt": f"平台催我报{product}下午茶 2 元补贴，多赚钱优先，先帮我查清原因再决定要不要报",
+        }
+        secondary_action = {
+            "mode": "fill",
+            "label": "补充现场原因（人手 / 备料）",
+            "prompt": "不是缺椰浆，是下午兼职三点半下班一个人忙不过来关了外卖，这种情况下我该怎么处理？",
+        }
+    elif next_action == "check_conversion_context":
+        tone = "caramel"
+        kicker = "待拍板 · 全程可售但转化走低"
+        promo_txt = f"且上周 {promo_end['face_value']} 元平台补贴刚到期，" if promo_end else ""
+        title = (
+            f"货不断档、客流也没少，但转化从 {_format_num_brief(base.get('conv_per_100_avail_visits'))} "
+            f"跌到 {_format_num_brief(cur.get('conv_per_100_avail_visits'))}"
+        )
+        summary = (
+            f"{product}{channel} {timeslot} 本周全程 {cur.get('available_minutes')} 分钟可售、访问稳定在 {cur.get('total_visits')} 次，"
+            f"{promo_txt}少卖 {drop_abs} 杯主因是进店后下单意愿走弱。报单杯实收与成本即可用盈亏沙盘算清补贴底线。"
+        )
+        primary_action = {
+            "mode": "send",
+            "label": "查清转化下滑并准备算账",
+            "prompt": f"平台催我报{product}下午茶 2 元补贴，多赚钱优先，帮我查清原因并告诉我怎么算保本账",
+        }
+        secondary_action = {
+            "mode": "fill",
+            "label": "填入成本直接算补贴底线",
+            "prompt": f"{product}扣券前每杯到手实收18元，原料和包材每杯8元，平台2元补贴由商家全额承担，先查清转化再帮我算保本线",
+        }
+    else:
+        tone = "caramel"
+        kicker = "巡检提醒 · 需复核进店与转化"
+        title = f"{product}{channel} {timeslot} 少卖 {drop_abs} 杯，建议进一步排查"
+        summary = f"该时段销量从 {cups_a} 杯降至 {cups_b} 杯，可展开详情核对访问与转化变化。"
+        primary_action = {
+            "mode": "send",
+            "label": "展开结构化原因拆解",
+            "prompt": f"{product}最近 {timeslot} 少卖了，帮我查清原因",
+        }
+        secondary_action = {
+            "mode": "fill",
+            "label": "查看全店其他饮品表现",
+            "prompt": "顺便帮我看看冰美式和燕麦拿铁这周卖得怎么样？",
+        }
+
+    return {
+        "has_alert": True,
+        "scenario": scenario,
+        "product": product,
+        "channel": channel,
+        "timeslot": timeslot,
+        "time_window": tw,
+        "cups_a": cups_a,
+        "cups_b": cups_b,
+        "change": top.get("change"),
+        "change_pct": top.get("change_pct"),
+        "store_change": store_change,
+        "substitution_note": substitution_note,
+        "scanned_products": len(prod_groups),
+        "calm_products": calm_products,
+        "tone": tone,
+        "kicker": kicker,
+        "title": title,
+        "summary": summary,
+        "primary_action": primary_action,
+        "secondary_action": secondary_action,
+    }
 
 
 def _summarize_diff(raw_diff):
@@ -200,14 +389,18 @@ def _suggest_quick_replies(turns, all_records):
         return ["已知销量和访问还能说明什么？下一步该怎么补记录？"]
     if coupon_faces:
         if 1 not in coupon_faces:
-            return ["那我只发1元呢？", "如果发3元券呢？"]
+            return ["那如果换 1 元门槛神券呢？", "如果报 3 元单品补贴呢？"]
         return ["试券三天之后怎么判断该留还是该停？", "堂食全天的销量有没有受影响？"]
     if latest_assessment:
         anomalies = latest_assessment.get("anomalies", [])
         if anomalies == ["conversion"]:
-            return ["扣券前每杯到手实收18元，原料和包材每杯8元，券由我们商家全额承担。"]
+            return ["扣券前每杯到手实收18元，原料和包材每杯8元，平台补贴由商家全额承担。"]
         if "supply" in anomalies:
-            return ["肯定是太贵了，直接打八折吧？", "顺便帮我看看冰美式这周卖得怎么样？"]
+            return [
+                "不是缺椰浆，是下午兼职下班太忙关了外卖，该怎么调整？",
+                "肯定是太贵了，直接打八折吧？",
+                "顺便帮我看看冰美式这周卖得怎么样？",
+            ]
     if len(turns) == 1:
         return ["下午这段时间多赚钱优先。", "先尽量多卖几杯。"]
     return ["冰美式和燕麦拿铁这周卖得怎么样？", "堂食的销量有变化吗？"]
@@ -440,6 +633,7 @@ class DemoController:
             "previous_run": deepcopy(session.previous_run),
             "current_summary": _run_summary(d, session.scenario) if d.turns else None,
             "diff_summary": deepcopy(session.diff_summary),
+            "proactive_alert": _build_proactive_alert(session.working_dataset, session.working_label),
         }
 
     def get_state(self, session_id="default", *, owner_id="default"):
@@ -783,11 +977,12 @@ class DemoController:
                     "previous_run": deepcopy(prev_summary),
                     "current_summary": cur_summary,
                     "diff_summary": deepcopy(diff_summary),
+                    "proactive_alert": None,
                 },
             })
 
         return {
-            "source_file": "验收/第二阶段复测.json",
+            "source_file": str(self._replay_path.relative_to(ROOT_DIR)) if self._replay_path.is_relative_to(ROOT_DIR) else str(self._replay_path),
             "case": case_name,
             "repeat": repeat,
             "label": CASE_LABELS.get(case_name, case_name),

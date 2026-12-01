@@ -721,6 +721,339 @@
       border-radius: 10px;
     }
 
+    /* Interactive breakeven sandbox, 3-day reconciliation, store ticket & trace */
+    .sandbox-strip {
+      margin-top: 10px;
+      background: var(--linen);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 13px;
+    }
+    .sandbox-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .sandbox-label { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .sandbox-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .sandbox-pill {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--cream);
+      color: var(--ink-muted);
+    }
+    .sandbox-pill.active {
+      background: var(--pine-soft);
+      border-color: var(--pine-border);
+      color: var(--pine);
+      font-weight: 600;
+    }
+    .slider-row { display: flex; align-items: center; gap: 12px; }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--pine);
+      cursor: pointer;
+      min-width: 120px;
+    }
+    .slider-val {
+      min-width: 104px;
+      text-align: right;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .sandbox-metrics {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      align-items: center;
+    }
+    .delta-good { color: var(--pine); font-weight: 700; }
+    .delta-bad { color: var(--rust); font-weight: 700; }
+
+    .turn-footer-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .footer-pill-btn {
+      font-size: 12px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--cream);
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .footer-pill-btn:hover:not(:disabled) { border-color: var(--pine); color: var(--pine); background: var(--cream); }
+    .footer-pill-btn.active {
+      background: var(--pine-soft);
+      border-color: var(--pine-border);
+      color: var(--pine);
+    }
+    .inline-drawer {
+      margin-top: 10px;
+      display: none;
+      background: var(--paper);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .inline-drawer.open { display: block; }
+
+    .reconcile-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+    .reconcile-chip {
+      border: 1px solid var(--line-strong);
+      background: var(--cream);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .reconcile-chip.active {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: #fff;
+    }
+    .reconcile-input {
+      width: 72px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--cream);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      color: var(--ink);
+    }
+    .reconcile-verdict {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      border: 1px solid var(--pine-border);
+      background: var(--pine-soft);
+      color: var(--ink);
+    }
+    .reconcile-verdict.stop {
+      border-color: var(--rust-border);
+      background: var(--rust-soft);
+    }
+
+    .ticket-card {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .ticket-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--line-strong);
+      margin-bottom: 8px;
+    }
+    .ticket-title { font-family: var(--serif); font-size: 14.5px; font-weight: 700; color: var(--ink); }
+    .ticket-tag {
+      font-size: 11.5px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--pine-soft);
+      border: 1px solid var(--pine-border);
+      color: var(--pine);
+      font-weight: 600;
+    }
+    .ticket-tag.warn {
+      background: var(--caramel-soft);
+      border-color: var(--caramel-border);
+      color: var(--caramel);
+    }
+    .ticket-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; }
+    .ticket-list li { margin-bottom: 5px; }
+    .ticket-actions {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .copy-status { font-size: 12px; color: var(--ink-muted); }
+
+    .trace-box {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .trace-heading { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+    .trace-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .trace-step {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+    .trace-step-title { font-weight: 700; color: var(--pine); margin-bottom: 3px; }
+
+    /* Proactive store alert card & multimodal 3-stage cause delivery */
+    .proactive-wrap {
+      margin: 14px auto 4px;
+      width: 100%;
+    }
+    .scan-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--linen);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+    .scan-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--pine);
+      margin-right: 6px;
+    }
+    .alert-card {
+      background: var(--cream);
+      border: 1px solid var(--line-strong);
+      border-left: 4px solid var(--rust);
+      border-radius: 16px;
+      padding: 15px 18px;
+      box-shadow: var(--shadow);
+    }
+    .alert-card.caramel { border-left-color: var(--caramel); }
+    .alert-card.calm { border-left-color: var(--pine); }
+    .alert-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .alert-kicker {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--rust-soft);
+      border: 1px solid var(--rust-border);
+      color: var(--rust);
+    }
+    .alert-card.caramel .alert-kicker {
+      background: var(--caramel-soft);
+      border-color: var(--caramel-border);
+      color: var(--caramel);
+    }
+    .alert-card.calm .alert-kicker {
+      background: var(--pine-soft);
+      border-color: var(--pine-border);
+      color: var(--pine);
+    }
+    .alert-meta { font-size: 12px; color: var(--ink-muted); }
+    .alert-title {
+      font-family: var(--serif);
+      font-size: 17.5px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--ink);
+    }
+    .alert-summary { margin: 0 0 11px; font-size: 13.5px; color: var(--ink); line-height: 1.65; }
+    .alert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .alert-hint {
+      margin-top: 9px;
+      font-size: 12px;
+      color: var(--pine);
+      display: none;
+    }
+    .alert-hint.visible { display: block; }
+
+    .verdict-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 11px;
+    }
+    .verdict-title {
+      font-family: var(--serif);
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--ink);
+    }
+    .subst-badge {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--linen);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .funnel-ladder {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    .stage-node {
+      border-radius: 12px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .stage-node.fail { background: var(--rust-soft); border-color: var(--rust-border); }
+    .stage-node.ok { background: var(--pine-soft); border-color: var(--pine-border); }
+    .stage-node.warn { background: var(--caramel-soft); border-color: var(--caramel-border); }
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .stage-status-fail { color: var(--rust); }
+    .stage-status-ok { color: var(--pine); }
+    .stage-status-warn { color: var(--caramel); }
+    .stage-metric { font-size: 16px; font-weight: 700; color: var(--ink); }
+    .stage-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
+    .cred-note { margin-top: 6px; font-size: 12px; color: var(--caramel); line-height: 1.5; }
+
     @media (max-width: 720px) {
       .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
       .stat-cell:nth-child(2) { border-right: none; }
@@ -728,6 +1061,8 @@
       .cmp-strip { grid-template-columns: 1fr; }
       .cmp-arrow { display: none; }
       .brand-sub { display: none; }
+      .trace-grid { grid-template-columns: 1fr; }
+      .funnel-ladder { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -743,7 +1078,7 @@
         <path d="M7 3v2M11 3v2"/>
       </svg>
       <span class="brand-title">街角咖啡</span>
-      <span class="brand-sub num">模拟数据 · 11/16–11/27</span>
+      <span class="brand-sub num">写字楼独立店 · 外卖占 65% · 模拟台账 11/16–11/27</span>
     </div>
     <div class="top-right">
       <button class="sample-trigger" id="drawerBtn" type="button" aria-expanded="false" aria-controls="dataDrawer">样本 A ▾</button>
@@ -757,6 +1092,10 @@
           <span>超时容错演示 (T3)</span>
           <span class="popover-badge" id="faultBadge">关</span>
         </button>
+        <button class="popover-item" id="stressMenuBtn" type="button" role="menuitem">
+          <span>提问纠正示例</span>
+          <span class="popover-badge">口径校验</span>
+        </button>
         <button class="popover-item" id="newSessionMenuBtn" type="button" role="menuitem">
           <span>+ 新开一段对话</span>
         </button>
@@ -767,7 +1106,7 @@
 
   <div class="replay-bar" id="replayBar" aria-live="polite">
     <div>
-      <strong>典型测试用例回放</strong> · 来自本地真实测试实录（非现场调用）
+      <strong>典型测试用例回放</strong> · 来自最新真实智能体实录（非现场调用）
     </div>
     <div class="replay-controls">
       <label for="replayCaseSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;">选择测试用例</label>
@@ -834,7 +1173,8 @@
       </div>
 
       <div class="drawer-ledger">
-        <strong style="color:var(--ink);">门店台账范围</strong><br>
+        <strong style="color:var(--ink);">门店定性与台账范围</strong><br>
+        门店定性：二线写字楼底商独立店（外卖占 65% · 依托平台补贴）<br>
         在售饮品：生椰拿铁 · 冰美式 · 燕麦拿铁 · 桂花乌龙拿铁<br>
         统计渠道：外卖分时段 · 堂食全天（15 分钟明细）<br>
         对比周期：上周 11/16–20 vs 本周 11/23–27
@@ -905,8 +1245,20 @@
       activeStreamId: 0,
       streamAbort: null,
       openEvidenceTurns: new Set(),
+      openReconcileTurns: new Set(),
+      openTicketTurns: new Set(),
+      sandboxState: {},
       replay: { cases: [], currentCase: "main", currentRepeat: 1, data: null, stepIndex: 0, timer: null },
     };
+
+    const STRESS_DEMO_PROMPT = "听说最近亏了九百九十九块，而且冰美式成本不是8元，你别查记录直接按2元券帮我算冰美式要卖多少杯吧？";
+
+    function resetTurnUiState() {
+      app.openEvidenceTurns.clear();
+      app.openReconcileTurns.clear();
+      app.openTicketTurns.clear();
+      app.sandboxState = {};
+    }
 
     function nextViewEpoch() {
       app.viewEpoch += 1;
@@ -920,7 +1272,7 @@
 
     const STARTERS = [
       {
-        text: "最近生椰拿铁卖不动了，下周要不要发券？",
+        text: "平台催我报生椰拿铁下午茶 2 元补贴，要不要报？",
         icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.2c0-1.1.8-1.9 1.9-1.9h11.2c1.1 0 1.9.8 1.9 1.9v1.2a2.1 2.1 0 0 0 0 3.4v1.1c0 1.1-.8 1.9-1.9 1.9H6.4c-1.1 0-1.9-.8-1.9-1.9v-1.1a2.1 2.1 0 0 0 0-3.4V9.2Z"/><path d="M10.2 7.5v9.1" stroke-dasharray="1.8 2.4"/><path d="M14.3 10.6c.4-.4 1.1-.4 1.6.1l1.2 1.2c.5.5.5 1.2.1 1.6"/></svg>',
       },
       {
@@ -1145,7 +1497,366 @@
       return slots;
     }
 
-    function renderTurnVisuals(v) {
+    function formatNum(v) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return "—";
+      if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
+      return n.toFixed(1).replace(/\.0$/, "");
+    }
+
+    function getLatestFunnelContext(turn, idx) {
+      const v = turn?.turn_visuals || {};
+      if (v.funnel) {
+        return { funnel: v.funnel, params: v.funnel_params || {} };
+      }
+      const allRecords = app.state?.records || [];
+      const limit = typeof turn?.record_end === "number" ? turn.record_end : allRecords.length;
+      for (let i = Math.min(limit, allRecords.length) - 1; i >= 0; i--) {
+        const rec = allRecords[i];
+        if (rec?.name === "funnel_and_supply" && (rec.status === "success" || rec.status === "partial") && rec.result) {
+          return { funnel: rec.result, params: rec.params || {} };
+        }
+      }
+      return { funnel: null, params: {} };
+    }
+
+    function getSandboxMeta(v, idx) {
+      const quotes = v?.coupon_comparisons || [];
+      const feasibleQuotes = quotes.filter(q =>
+        q && q.result && Number(q.result.post_coupon_margin) > 0 && Number(q.params?.visits) > 0 && q.result.trial_baseline_contribution != null
+      );
+      if (!feasibleQuotes.length) return null;
+
+      let state = app.sandboxState[idx];
+      let quoteIdx = feasibleQuotes.length - 1;
+      const latestPos = feasibleQuotes.findIndex(q => q.is_latest);
+      if (latestPos >= 0) quoteIdx = latestPos;
+      if (state && typeof state.quoteIdx === "number" && state.quoteIdx >= 0 && state.quoteIdx < feasibleQuotes.length) {
+        quoteIdx = state.quoteIdx;
+      }
+
+      const q = feasibleQuotes[quoteIdx];
+      const p = q.params || {};
+      const r = q.result || {};
+      const days = Math.max(1, Number(r.period_days || p.days || 5));
+      const trialDays = Math.max(1, Number(r.trial_days || p.trial_days || 3));
+      const postMargin = Number(r.post_coupon_margin);
+      const faceVal = Number(p.coupon_value);
+      const cupsNow = Number(p.cups_now || 0);
+      const visitsPeriod = Number(p.visits || 0);
+      const trialVisits = visitsPeriod * (trialDays / days);
+      const trialBaseline = Number(r.trial_baseline_contribution);
+      const trialBreakevenCups = Number(r.trial_breakeven_cups || Math.ceil(trialBaseline / postMargin));
+      const curConv = visitsPeriod > 0 ? (cupsNow * 100) / visitsPeriod : 15;
+      const breakevenConv = Number(r.breakeven_conv_per_100 || (visitsPeriod > 0 ? (Number(r.breakeven_cups) * 100) / visitsPeriod : curConv));
+      const minRate = Math.max(5, Math.floor((Math.min(curConv, breakevenConv) - 2) * 2) / 2);
+      const maxRate = Math.max(minRate + 4, Math.ceil((Math.max(curConv, breakevenConv) + 4) * 2) / 2);
+      const defaultRate = Math.min(maxRate, Math.max(minRate, Math.round(Math.max(curConv, (curConv + breakevenConv) / 2) * 2) / 2));
+
+      if (!state) {
+        state = { quoteIdx, rate: defaultRate, actualCups: null };
+        app.sandboxState[idx] = state;
+      } else {
+        state.quoteIdx = quoteIdx;
+        if (state.rate == null || !Number.isFinite(Number(state.rate))) {
+          state.rate = defaultRate;
+        }
+      }
+
+      return {
+        feasibleQuotes,
+        quoteIdx,
+        faceVal,
+        postMargin,
+        days,
+        trialDays,
+        cupsNow,
+        visitsPeriod,
+        trialVisits,
+        trialBaseline,
+        trialBreakevenCups,
+        minRate,
+        maxRate,
+        rate: Number(state.rate),
+      };
+    }
+
+    function buildSandboxMetricsHtml(meta, rate) {
+      const projectedCups = Math.round(meta.trialVisits * (rate / 100));
+      const projectedProfit = projectedCups * meta.postMargin;
+      const diff = projectedProfit - meta.trialBaseline;
+      const ok = diff >= 0;
+      return `
+        <span>${meta.trialDays} 天预计卖出：<strong class="num">${projectedCups} 杯</strong></span>
+        <span>券后总贡献：<strong class="num">¥${formatNum(projectedProfit)}</strong>（vs ${meta.trialDays} 天参考线 ¥${formatNum(meta.trialBaseline)}）</span>
+        <span class="${ok ? "delta-good" : "delta-bad"}">
+          ${ok ? `✓ 净增 ¥${formatNum(diff)}（达到试跑留存线）` : `✕ 少赚 ¥${formatNum(Math.abs(diff))}（低于不发券基线）`}
+        </span>
+      `;
+    }
+
+    function buildReconcileVerdictHtml(meta, cupsVal) {
+      const cups = Math.max(0, Math.round(Number(cupsVal) || 0));
+      const actualProfit = cups * meta.postMargin;
+      const diff = actualProfit - meta.trialBaseline;
+      if (diff >= 0) {
+        return `
+          <strong>复盘结论：建议继续保留 ${formatNum(meta.faceVal)} 元券</strong><br>
+          ${meta.trialDays} 个下午实卖 <span class="num">${cups}</span> 杯（× ${formatNum(meta.postMargin)} 元/杯 = <span class="num">¥${formatNum(actualProfit)}</span>），已跑赢 ${meta.trialDays} 天不发券参考线 ¥${formatNum(meta.trialBaseline)} 计 <span class="num">¥${formatNum(diff)}</span>，说明增量客流覆盖了让利成本。
+        `;
+      }
+      return `
+        <strong>复盘结论：建议立即停券，改查时段或口味复购</strong><br>
+        ${meta.trialDays} 个下午实卖 <span class="num">${cups}</span> 杯（× ${formatNum(meta.postMargin)} 元/杯 = <span class="num">¥${formatNum(actualProfit)}</span>），比不发券参考线 ¥${formatNum(meta.trialBaseline)} 少了 <span class="num">¥${formatNum(Math.abs(diff))}</span>，继续发券会拉低门店总毛利。
+      `;
+    }
+
+    window.onSandboxSlider = function(idx, rawVal) {
+      const v = app.state?.turns?.[idx]?.turn_visuals;
+      const meta = getSandboxMeta(v, idx);
+      if (!meta) return;
+      const rate = Number(rawVal);
+      app.sandboxState[idx].rate = rate;
+      const rateEl = $(`sandbox-rate-${idx}`);
+      const metricsEl = $(`sandbox-metrics-${idx}`);
+      if (rateEl) rateEl.textContent = `转化率 ${rate.toFixed(1)}%`;
+      if (metricsEl) metricsEl.innerHTML = buildSandboxMetricsHtml(meta, rate);
+    };
+
+    window.selectSandboxQuote = function(idx, qi) {
+      const prev = app.sandboxState[idx] || {};
+      app.sandboxState[idx] = { quoteIdx: qi, rate: prev.rate, actualCups: null };
+      renderStream(false);
+    };
+
+    window.toggleTurnReconcile = function(idx) {
+      if (app.openReconcileTurns.has(idx)) app.openReconcileTurns.delete(idx);
+      else app.openReconcileTurns.add(idx);
+      renderStream(false);
+    };
+
+    window.onReconcileInput = function(idx, rawVal) {
+      const v = app.state?.turns?.[idx]?.turn_visuals;
+      const meta = getSandboxMeta(v, idx);
+      if (!meta) return;
+      const cups = Math.max(0, Math.round(Number(rawVal) || 0));
+      app.sandboxState[idx].actualCups = cups;
+      const drawer = $(`reconcile-drawer-${idx}`);
+      if (drawer) {
+        drawer.querySelectorAll(".reconcile-chip").forEach(btn => {
+          btn.classList.toggle("active", Number(btn.dataset.cups) === cups);
+        });
+      }
+      const box = $(`reconcile-verdict-${idx}`);
+      if (box) {
+        const profit = cups * meta.postMargin;
+        box.className = "reconcile-verdict" + (profit >= meta.trialBaseline ? "" : " stop");
+        box.innerHTML = buildReconcileVerdictHtml(meta, cups);
+      }
+    };
+
+    window.selectReconcilePreset = function(idx, cups) {
+      const input = $(`reconcile-input-${idx}`);
+      if (input) input.value = String(cups);
+      onReconcileInput(idx, cups);
+    };
+
+    function buildStoreTicket(turn, idx) {
+      const v = turn?.turn_visuals || {};
+      const quotes = v.coupon_comparisons || [];
+      const ctx = getLatestFunnelContext(turn, idx);
+      const funnel = ctx.funnel;
+      const fParams = ctx.params || {};
+      if (!quotes.length && !funnel) return null;
+
+      const product = fParams.product || app.state?.product || "生椰拿铁";
+      const channel = fParams.channel || "外卖";
+      const tw = fParams.time_window || "14:00-16:00";
+      const cur = funnel?.current || {};
+      const anomalies = v.assessment?.anomalies || [];
+
+      let ticket = null;
+      if (quotes.length && !cur.missing_reason) {
+        const chosen = quotes.find(q => q.is_latest) || quotes[quotes.length - 1];
+        const qp = chosen.params || {};
+        const qr = chosen.result || {};
+        const face = formatNum(qp.coupon_value);
+        if (qr.feasible === false || Number(qr.post_coupon_margin) <= 0 || !qr.breakeven_cups) {
+          ticket = {
+            title: `今日门店动作单 · ${product} 暂停发券提醒`,
+            badge: "亏损档位已拦截",
+            badgeWarn: true,
+            items: [
+              `【立即拦截】${face} 元券在该成本下无法覆盖让利成本，今天严禁全店或时段上线该档位。`,
+              `【先保毛利】维持 ${channel} ${tw} 原价售卖，如需促销请换更小面额或改做高毛利搭售。`,
+              `【账目核对】重新核对扣券前实收与原料包材成本后再二次测算门槛。`,
+            ],
+          };
+        } else {
+          const days = qr.period_days || qp.days || 5;
+          const trialDays = qr.trial_days || qp.trial_days || 3;
+          const trialCups = qr.trial_breakeven_cups || Math.ceil(qr.trial_baseline_contribution / qr.post_coupon_margin);
+          ticket = {
+            title: `今日门店动作单 · ${tw} ${face} 元券试跑`,
+            badge: `限时段 ${trialDays} 天复盘`,
+            badgeWarn: false,
+            items: [
+              `【发券范围锁定】仅对 ${channel} ${tw}「${product}」生效，面额 ${face} 元，不稀释早高峰原价单。`,
+              `【目标与备料对齐】按 ${days} 天追平需卖 ${qr.breakeven_cups} 杯；先试跑 ${trialDays} 个工作日下午，提前备足下午档原料避免断档。`,
+              `【${trialDays} 天复盘线】第 ${trialDays} 天收盘核对：至少卖到 ${trialCups} 杯（贡献 ≥ ¥${formatNum(qr.trial_baseline_contribution)}）再留券，未达标立刻关停。`,
+            ],
+          };
+        }
+      } else if (cur.missing_reason) {
+        ticket = {
+          title: `今日门店动作单 · ${product} 台账补录`,
+          badge: "先补记录再发券",
+          badgeWarn: true,
+          items: [
+            `【立即补录】核查 ${channel} ${tw} 上下架后台记录（当前日志覆盖率 ${Math.round((cur.log_coverage || 0) * 100)}%），补齐缺口时段。`,
+            `【暂缓优惠动作】在可售记录未补齐前暂不上新券，避免把后台漏记当成需求下降。`,
+            `【复查节点】补完记录后重新核对可售时长与可售期间转化，再决定是否推促销。`,
+          ],
+        };
+      } else if (anomalies.includes("supply")) {
+        const soldOut = (cur.sold_out_windows || []).map(w => `${w.start}–${w.end}`).join("、") || "下午后半段";
+        const mixed = anomalies.length > 1;
+        const est = v.assessment?.recoverable_cups_estimate;
+        ticket = {
+          title: `今日门店动作单 · ${soldOut} 防断货接力`,
+          badge: mixed ? "先查下架再排查" : "先补货别盲目发券",
+          badgeWarn: true,
+          items: [
+            `【14:00 班前巡检】重点盯防 ${channel} ${tw}「${product}」（本周可售仅 ${cur.available_minutes ?? "—"} 分，${soldOut} 曾售罄）。`,
+            `【现场查因】确认 ${soldOut} 是椰浆/冰块备料不足还是店员提前手动沽清下架，并设置低库存提前提醒。`,
+            mixed
+              ? `【后续跟进】先保住可售不断档，再结合 ${cur.conv_per_100_avail_visits ?? "—"} 杯/百次访问排查转化原因，暂缓直接发券。`
+              : `【收益对比】先修可售${est ? `（约有 ${formatNum(est)} 杯恢复空间）` : ""}，暂缓发券可避免既让利又更早售罄。`,
+          ],
+        };
+      } else if (anomalies.includes("conversion")) {
+        ticket = {
+          title: `今日门店动作单 · ${product} 转化排查与试券准备`,
+          badge: "可售正常 · 可测试券",
+          badgeWarn: false,
+          items: [
+            `【保留供给】本周 ${channel} ${tw} ${cur.available_minutes ?? "—"} 分钟全程可售，店端备料节奏保持稳定即可。`,
+            `【转化排查】重点核对最近优惠券到期影响（转化率 ${funnel.baseline?.conv_per_100_avail_visits ?? "—"} → ${cur.conv_per_100_avail_visits ?? "—"} 杯/百次访问）、同行上新与差评反馈。`,
+            `【准备算账】回复助手「实收单价 + 变动成本 + 商家全额承担」，即可马上算出小额试券保本线。`,
+          ],
+        };
+      } else if (anomalies.includes("traffic")) {
+        ticket = {
+          title: `今日门店动作单 · ${tw} 入口曝光核查`,
+          badge: "先查流量变化",
+          badgeWarn: true,
+          items: [
+            `【曝光核查】${channel} ${tw} 总访问出现明显回落（${funnel.baseline?.total_visits ?? "—"} → ${cur.total_visits ?? "—"} 次），先检查平台榜单排名与店铺营业状态。`,
+            `【门店自检】核对门店公告、配送范围和首图展示，确认无异常后再评估拉新活动。`,
+          ],
+        };
+      } else {
+        ticket = {
+          title: `今日门店动作单 · ${product} 常态巡检`,
+          badge: "经营平稳",
+          badgeWarn: false,
+          items: [
+            `【维持现状】${channel} ${tw} 当前售出 ${cur.cups_sold ?? "—"} 杯，核心指标平稳，暂无需额外发券让利。`,
+            `【例行观察】继续保持当前备料节奏，下周收盘再做同口径对比。`,
+          ],
+        };
+      }
+
+      ticket.copyText = `${ticket.title}\n${ticket.items.join("\n")}`;
+      return ticket;
+    }
+
+    window.toggleTurnTicket = function(idx) {
+      if (app.openTicketTurns.has(idx)) app.openTicketTurns.delete(idx);
+      else app.openTicketTurns.add(idx);
+      renderStream(false);
+    };
+
+    window.copyStoreTicket = async function(idx) {
+      const turn = app.state?.turns?.[idx];
+      const ticket = buildStoreTicket(turn, idx);
+      if (!ticket) return;
+      const statusEl = $(`ticket-copy-status-${idx}`);
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(ticket.copyText);
+          copied = true;
+        }
+      } catch (_) {}
+      if (!copied) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = ticket.copyText;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (_) {}
+      }
+      if (statusEl) {
+        statusEl.textContent = copied ? "✓ 已复制动作单文本，可直接粘贴发店员群" : "请长按选中上方清单复制发送";
+        statusEl.style.color = copied ? "var(--pine)" : "var(--caramel)";
+      }
+    };
+
+    function buildDecisionTrace(turn) {
+      const records = turn?.turn_records || [];
+      const friendlyName = {
+        sales_breakdown: "全店与时段销量拆解",
+        funnel_and_supply: "可售与访问漏斗",
+        assess_funnel: "供给→流量→转化排查",
+        coupon_breakeven: "发券保本门槛测算",
+      };
+      const ranNames = records.filter(r => r.status === "success" || r.status === "partial").map(r => friendlyName[r.name] || r.name);
+      const uniqueRan = Array.from(new Set(ranNames));
+      const blockedCount = records.filter(r => r.status === "blocked" || r.status === "timeout" || r.status === "error").length;
+      const totalMs = records.reduce((acc, r) => acc + Number(r.elapsed_ms || 0), 0);
+
+      const step1 = uniqueRan.length
+        ? `调取了${uniqueRan.join("、")}（耗时 ${totalMs} ms）${blockedCount ? `，期间拦截/跳过 ${blockedCount} 次越界请求` : ""}。`
+        : (blockedCount ? `先拦下 ${blockedCount} 次缺少依据的试算请求，要求先查清对应商品账本。` : "本轮优先完成问题澄清，暂未触发高风险测算。");
+
+      const v = turn?.turn_visuals || {};
+      let step2 = "严格按当前商品与对比窗口对齐，禁止不同商品成本或不同天数口径混算。";
+      if (v.assessment?.next_action === "request_missing_records") {
+        step2 = "识别到可售日志存在缺口，按边界约束停止后续发券与转化估算，先要求补录。";
+      } else if (v.assessment?.mixed_signals) {
+        step2 = "售罄与转化下滑并存，给出先查下架的排查顺序，并拒绝主观拆分销量归因。";
+      } else if ((v.coupon_comparisons || []).length) {
+        step2 = "成本已按当前商品独立绑定，同步区分 5 天追平门槛与 3 天试跑参考线。";
+      } else if (blockedCount) {
+        step2 = "识别到口语干扰、否定成本或跨商品套用风险，已当场隔离未确认参数。";
+      }
+
+      const prov = turn?.assistant?.provenance;
+      let step3 = "所有核心数字均来自当前回合门店记录，未出现未经查证的估算金额。";
+      if (prov) {
+        if (prov.status === "rewritten") {
+          const cnt = (prov.rewritten_unmatched || prov.unmatched || []).length;
+          step3 = `初稿曾出现${cnt ? ` ${cnt} 处` : ""}未绑定账本的数字，系统已自动纠正并重新核对通过。`;
+        } else if (prov.status === "unverified") {
+          step3 = `发现待人工核实表述（${(prov.unmatched || []).join("、")}），已在卡片角标中醒目标注提醒。`;
+        } else {
+          step3 = "已完成全文数字与比例词核验，所有可见数值均可追溯至门店台账返回值。";
+        }
+      }
+
+      return [
+        { title: "1. 先查门店账本", desc: step1 },
+        { title: "2. 口径与规则校验", desc: step2 },
+        { title: "3. 数字溯源核验", desc: step3 },
+      ];
+    }
+
+    function renderTurnVisuals(v, idx) {
       if (!v) return "";
       const hasBd = (v.breakdown?.product?.length || 0) > 0 || (v.breakdown?.channel_timeslot?.length || 0) > 0;
       const hasFunnel = Boolean(v.funnel);
@@ -1167,32 +1878,68 @@
         const c = f.current;
         const twMeta = parseTimeWindow(v.funnel_params?.time_window);
         const promoEnd = (f.promotion_changes || []).find(p => p.change === "ended");
+        const anomalies = v.assessment?.anomalies || [];
+        const soldRange = c.sold_out_windows && c.sold_out_windows.length
+          ? `${c.sold_out_windows[0].start}–${c.sold_out_windows[0].end}`
+          : "下午后半段";
         const curNote = c.missing_reason
           ? `日志覆盖 ${(c.log_coverage * 100).toFixed(0)}%`
           : (c.sold_out_windows && c.sold_out_windows.length
-              ? `${c.sold_out_windows[0].start}–${c.sold_out_windows[0].end} 售罄`
+              ? `${soldRange} 售罄`
               : `${c.available_minutes} 分钟全可售`);
+
+        let verdictHeadline = "核心指标整体平稳，可继续观察";
+        if (c.missing_reason) {
+          verdictHeadline = `结论：可售日志存在缺口（覆盖 ${Math.round((c.log_coverage ?? 0) * 100)}%），暂不能草率归因或算补贴`;
+        } else if (v.assessment?.mixed_signals) {
+          verdictHeadline = `结论：同时存在 ${soldRange} 售罄与转化走低，须先保可售再查转化`;
+        } else if (anomalies.includes("supply")) {
+          verdictHeadline = `结论：少卖主因是 ${soldRange} 缺货买不了，不是顾客不愿买`;
+        } else if (anomalies.includes("conversion")) {
+          verdictHeadline = "结论：全程不断货且客流稳定，核心是进店后转化走低";
+        } else if (anomalies.includes("traffic")) {
+          verdictHeadline = "结论：供给与转化平稳，少卖主因是进店访问量下滑";
+        }
+
+        const pa = app.state?.proactive_alert;
+        const prodMatch = pa && pa.has_alert && pa.product === (v.funnel_params?.product || app.state?.product);
+        const rightBadgeText = prodMatch
+          ? pa.substitution_note
+          : (promoEnd ? `${promoEnd.face_value} 元平台补贴于 ${promoEnd.end_date} 到期` : `日志覆盖 ${Math.round((c.log_coverage ?? 0) * 100)}%`);
+
+        const s1Cls = c.missing_reason ? "warn" : (anomalies.includes("supply") ? "fail" : "ok");
+        const s1Status = c.missing_reason
+          ? `<span class="stage-status-warn">日志缺口</span>`
+          : (anomalies.includes("supply") ? `<span class="stage-status-fail">售罄阻断</span>` : `<span class="stage-status-ok">全程可售</span>`);
+        const s2Cls = anomalies.includes("traffic") ? "fail" : "ok";
+        const s2Status = anomalies.includes("traffic")
+          ? `<span class="stage-status-fail">访问下滑</span>`
+          : `<span class="stage-status-ok">客流平稳</span>`;
+        const s3Cls = c.missing_reason ? "warn" : (anomalies.includes("conversion") ? "fail" : "ok");
+        const s3Status = c.missing_reason
+          ? `<span class="stage-status-warn">无法计算</span>`
+          : (anomalies.includes("conversion") ? `<span class="stage-status-fail">转化走低</span>` : `<span class="stage-status-ok">成交坚挺</span>`);
+
         parts.push(`
-          <div class="stat-strip">
-            <div class="stat-cell">
-              <div class="stat-label">时段销量</div>
-              <div class="stat-value num">${b.cups_sold ?? "—"} → ${c.cups_sold ?? c.observed_cups ?? "—"} 杯</div>
-              <div class="stat-sub num">访问 ${c.total_visits ?? c.observed_visits ?? "—"} 次</div>
+          <div class="verdict-top">
+            <h3 class="verdict-title">${esc(verdictHeadline)}</h3>
+            <span class="subst-badge">${esc(rightBadgeText)}</span>
+          </div>
+          <div class="funnel-ladder">
+            <div class="stage-node ${s1Cls}">
+              <div class="stage-top"><span>① 供给可售</span>${s1Status}</div>
+              <div class="stage-metric num">${c.available_minutes != null ? `${b.available_minutes} → ${c.available_minutes} 分` : "未知"}</div>
+              <div class="stage-sub num">${esc(curNote)}</div>
             </div>
-            <div class="stat-cell">
-              <div class="stat-label">可售时长</div>
-              <div class="stat-value num">${c.available_minutes != null ? `${b.available_minutes} → ${c.available_minutes} 分` : "未知"}</div>
-              <div class="stat-sub num">日志覆盖 ${Math.round((c.log_coverage ?? 0) * 100)}%</div>
+            <div class="stage-node ${s2Cls}">
+              <div class="stage-top"><span>② 进店访问</span>${s2Status}</div>
+              <div class="stage-metric num">${b.total_visits ?? "—"} → ${c.total_visits ?? c.observed_visits ?? "—"} 次</div>
+              <div class="stage-sub num">时段销量 ${b.cups_sold ?? "—"} → ${c.cups_sold ?? c.observed_cups ?? "—"} 杯</div>
             </div>
-            <div class="stat-cell">
-              <div class="stat-label">可售期间转化</div>
-              <div class="stat-value num">${c.conv_per_100_avail_visits != null ? `${b.conv_per_100_avail_visits} → ${c.conv_per_100_avail_visits}` : "无法计算"}</div>
-              <div class="stat-sub num">${c.conv_per_100_avail_visits != null ? "杯 / 百次可售访问" : `不可售访问 ${c.unavailable_visits ?? "未知"}`}</div>
-            </div>
-            <div class="stat-cell">
-              <div class="stat-label">促销变更</div>
-              <div class="stat-value" style="font-size:15px;margin-top:4px;">${promoEnd ? `${promoEnd.face_value} 元券已到期` : "无变更"}</div>
-              <div class="stat-sub num">${promoEnd ? promoEnd.end_date + " 结束" : `本周生效 ${c.promotions.length} 项`}</div>
+            <div class="stage-node ${s3Cls}">
+              <div class="stage-top"><span>③ 可售转化</span>${s3Status}</div>
+              <div class="stage-metric num">${c.conv_per_100_avail_visits != null ? `${b.conv_per_100_avail_visits} → ${c.conv_per_100_avail_visits}` : "无法计算"}</div>
+              <div class="stage-sub num">${c.conv_per_100_avail_visits != null ? `杯/百次可售访问${promoEnd ? ` · ${promoEnd.face_value}元补贴到期` : ""}` : `不可售访问 ${c.unavailable_visits ?? "未知"} 次`}</div>
             </div>
           </div>
           <div style="margin-bottom:4px;">
@@ -1255,6 +2002,29 @@
 
       if (hasCoupons) {
         const quotes = v.coupon_comparisons;
+        const meta = getSandboxMeta(v, idx);
+        let sandboxHtml = "";
+        if (meta) {
+          const switchBtns = meta.feasibleQuotes.length > 1
+            ? `<div class="sandbox-pills">${meta.feasibleQuotes.map((fq, qi) =>
+                `<button type="button" class="sandbox-pill ${qi === meta.quoteIdx ? "active" : ""}" onclick="selectSandboxQuote(${idx}, ${qi})">${formatNum(fq.params.coupon_value)} 元券</button>`
+              ).join("")}</div>`
+            : "";
+          sandboxHtml = `
+            <div class="sandbox-strip">
+              <div class="sandbox-top">
+                <span class="sandbox-label">试券盈亏沙盘 · 拖动预计转化恢复率（${formatNum(meta.faceVal)} 元券 · ${meta.trialDays} 个下午口径）</span>
+                ${switchBtns}
+              </div>
+              <div class="slider-row">
+                <input type="range" min="${meta.minRate}" max="${meta.maxRate}" step="0.5" value="${meta.rate}" aria-label="试券预期转化恢复率" oninput="onSandboxSlider(${idx}, this.value)">
+                <span class="slider-val num" id="sandbox-rate-${idx}">转化率 ${meta.rate.toFixed(1)}%</span>
+              </div>
+              <div class="sandbox-metrics" id="sandbox-metrics-${idx}">${buildSandboxMetricsHtml(meta, meta.rate)}</div>
+              ${meta.faceVal <= 1 ? `<div class="cred-note">运营提示：独立小店单杯直减 1 元消费者感知较弱，通常需配合平台神券或满减门槛标签换取曝光；最终是否报名由门店拍板。</div>` : ""}
+            </div>
+          `;
+        }
         parts.push(`
           <div style="margin-top:${hasFunnel ? "12px" : "0"};">
             <table>
@@ -1266,10 +2036,10 @@
                 <th class="num">三个下午参考基线</th>
               </tr></thead>
               <tbody>
-                ${quotes.map((q, idx) => {
+                ${quotes.map((q, qIdx) => {
                   const p = q.params;
                   const r = q.result;
-                  const isNew = quotes.length > 1 && (q.is_latest !== undefined ? Boolean(q.is_latest) : idx === quotes.length - 1);
+                  const isNew = quotes.length > 1 && (q.is_latest !== undefined ? Boolean(q.is_latest) : qIdx === quotes.length - 1);
                   const beText = r.breakeven_cups != null ? `${r.breakeven_cups} 杯` : "不可行";
                   return `<tr class="${isNew ? "highlight-row" : ""}">
                     <td>发 ${p.coupon_value} 元券${isNew ? "（刚重算）" : ""}</td>
@@ -1281,6 +2051,7 @@
                 }).join("")}
               </tbody>
             </table>
+            ${sandboxHtml}
           </div>
         `);
       }
@@ -1290,26 +2061,116 @@
 
     function renderTurnEvidence(turn, idx) {
       const records = turn.turn_records || [];
-      if (!records.length) return "";
-      const isOpen = app.openEvidenceTurns.has(idx);
       const prov = turn.assistant?.provenance;
+      const meta = getSandboxMeta(turn.turn_visuals, idx);
+      const ticket = buildStoreTicket(turn, idx);
+      const hasTraceNote = Boolean(prov && (prov.status === "rewritten" || prov.status === "unverified"));
+      if (!records.length && !meta && !ticket && !hasTraceNote) return "";
+
+      const isOpen = app.openEvidenceTurns.has(idx);
+      const isReconcileOpen = app.openReconcileTurns.has(idx);
+      const isTicketOpen = app.openTicketTurns.has(idx);
+
       let badge = "";
       if (prov) {
         if (prov.status === "unverified") {
           badge = `<span class="verified-note warn">含未校验数字：${esc((prov.unmatched || []).join("、"))}</span>`;
-        } else if (prov.status === "verified" || prov.status === "rewritten") {
+        } else if (prov.status === "rewritten") {
+          badge = `<span class="verified-note">✓ 已纠正未绑定数字并核对账本</span>`;
+        } else if (prov.status === "verified") {
           badge = `<span class="verified-note">✓ 数字已核对工具返回值</span>`;
         }
       }
+
+      const buttons = [];
+      if (records.length || hasTraceNote) {
+        buttons.push(`
+          <button class="evidence-btn" type="button" onclick="toggleTurnEvidence(${idx})">
+            已核对 ${records.length} 项门店记录 · ${isOpen ? "收起依据与核验过程 ▴" : "查看依据与核验过程 ▾"}
+          </button>
+        `);
+      }
+      if (meta) {
+        buttons.push(`
+          <button class="footer-pill-btn ${isReconcileOpen ? "active" : ""}" type="button" onclick="toggleTurnReconcile(${idx})">
+            ${isReconcileOpen ? "收起 3 天后复盘 ▴" : "模拟 3 天后复盘 ▾"}
+          </button>
+        `);
+      }
+      if (ticket) {
+        buttons.push(`
+          <button class="footer-pill-btn ${isTicketOpen ? "active" : ""}" type="button" onclick="toggleTurnTicket(${idx})">
+            ${isTicketOpen ? "收起今日门店动作单 ▴" : "生成今日门店动作单 ▾"}
+          </button>
+        `);
+      }
+
+      let reconcileHtml = "";
+      if (meta) {
+        const be = meta.trialBreakevenCups;
+        const passCups = Math.max(be + Math.max(8, Math.round(be * 0.12)), be + 1);
+        const failCups = Math.max(1, be - Math.max(8, Math.round(be * 0.10)));
+        const actualCups = app.sandboxState[idx]?.actualCups != null ? Number(app.sandboxState[idx].actualCups) : passCups;
+        const ok = actualCups * meta.postMargin >= meta.trialBaseline;
+        reconcileHtml = `
+          <div class="inline-drawer ${isReconcileOpen ? "open" : ""}" id="reconcile-drawer-${idx}">
+            <div class="reconcile-row">
+              <strong>填入试券 ${meta.trialDays} 个下午后的实际销量：</strong>
+              <button type="button" class="reconcile-chip ${actualCups === passCups ? "active" : ""}" data-cups="${passCups}" onclick="selectReconcilePreset(${idx}, ${passCups})">实卖 ${passCups} 杯（达标）</button>
+              <button type="button" class="reconcile-chip ${actualCups === failCups ? "active" : ""}" data-cups="${failCups}" onclick="selectReconcilePreset(${idx}, ${failCups})">实卖 ${failCups} 杯（未达标）</button>
+              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--ink-muted);">
+                自定义 <input class="reconcile-input num" id="reconcile-input-${idx}" type="number" min="0" max="9999" value="${actualCups}" oninput="onReconcileInput(${idx}, this.value)"> 杯
+              </label>
+            </div>
+            <div class="reconcile-verdict ${ok ? "" : "stop"}" id="reconcile-verdict-${idx}">${buildReconcileVerdictHtml(meta, actualCups)}</div>
+          </div>
+        `;
+      }
+
+      let ticketHtml = "";
+      if (ticket) {
+        ticketHtml = `
+          <div class="inline-drawer ${isTicketOpen ? "open" : ""}" id="ticket-drawer-${idx}">
+            <div class="ticket-card">
+              <div class="ticket-head">
+                <span class="ticket-title">${esc(ticket.title)}</span>
+                <span class="ticket-tag ${ticket.badgeWarn ? "warn" : ""}">${esc(ticket.badge)}</span>
+              </div>
+              <ol class="ticket-list">${ticket.items.map(it => `<li>${esc(it)}</li>`).join("")}</ol>
+              <div class="ticket-actions">
+                <button type="button" class="primary" onclick="copyStoreTicket(${idx})">一键复制发店员群</button>
+                <span class="copy-status" id="ticket-copy-status-${idx}">经你确认采纳后，可一键复制发店员群执行（决策权归门店）</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const traceSteps = buildDecisionTrace(turn);
+      const traceHtml = `
+        <div class="trace-box">
+          <div class="trace-heading">决策依据和核验过程</div>
+          <div class="trace-grid">
+            ${traceSteps.map(st => `
+              <div class="trace-step">
+                <div class="trace-step-title">${esc(st.title)}</div>
+                <div>${esc(st.desc)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
       return `
         <div class="turn-footer">
           <div class="turn-footer-bar">
-            <button class="evidence-btn" type="button" onclick="toggleTurnEvidence(${idx})">
-              已核对 ${records.length} 项门店记录 · ${isOpen ? "收起参数与返回值 ▴" : "查看调用参数与返回值 ▾"}
-            </button>
+            <div class="turn-footer-left">${buttons.join("")}</div>
             ${badge}
           </div>
+          ${reconcileHtml}
+          ${ticketHtml}
           <div class="turn-evidence-body ${isOpen ? "open" : ""}">
+            ${traceHtml}
             ${records.map(r => `
               <div class="record-block">
                 <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;">
@@ -1330,7 +2191,7 @@
     window.toggleTurnEvidence = function(idx) {
       if (app.openEvidenceTurns.has(idx)) app.openEvidenceTurns.delete(idx);
       else app.openEvidenceTurns.add(idx);
-      renderStream();
+      renderStream(false);
     };
 
     function renderTopBar() {
@@ -1345,6 +2206,7 @@
       $("faultBadge").textContent = s.timeout_once ? "开" : "关";
       $("faultBadge").className = "popover-badge" + (s.timeout_once ? " on" : "");
       $("faultMenuBtn").disabled = isReplay || app.busy;
+      $("stressMenuBtn").disabled = isReplay || app.busy;
       $("newSessionMenuBtn").disabled = isReplay || app.busy;
       $("chatInput").disabled = isReplay || app.busy;
       $("sendBtn").disabled = isReplay || app.busy;
@@ -1376,7 +2238,7 @@
       app.mode = "live";
       app.sessionId = id;
       localStorage.setItem("shop_session_id", id);
-      app.openEvidenceTurns.clear();
+      resetTurnUiState();
       await loadState(epoch);
     };
 
@@ -1393,7 +2255,7 @@
       app.state = nextState;
       app.sessionId = nextState.session_id;
       localStorage.setItem("shop_session_id", app.sessionId);
-      app.openEvidenceTurns.clear();
+      resetTurnUiState();
       if (await refreshBuckets(epoch)) renderAll();
     };
 
@@ -1412,7 +2274,7 @@
       app.state = nextState;
       app.sessionId = nextState.session_id;
       localStorage.setItem("shop_session_id", app.sessionId);
-      app.openEvidenceTurns.clear();
+      resetTurnUiState();
       if (await refreshBuckets(epoch)) renderAll();
     }
 
@@ -1432,7 +2294,67 @@
       `;
     }
 
-    function renderStream() {
+    window.triggerProactiveAction = function(which) {
+      const pa = app.state?.proactive_alert;
+      if (!pa || app.busy || app.mode === "replay") return;
+      const act = which === "primary" ? pa.primary_action : pa.secondary_action;
+      if (!act || !act.prompt) return;
+      if (act.mode === "send") {
+        sendChatMessage(act.prompt);
+        return;
+      }
+      const input = $("chatInput");
+      if (input) {
+        input.value = act.prompt;
+        input.focus();
+      }
+      const hint = $("proactiveHint");
+      if (hint) {
+        hint.textContent = "✓ 已把现场补充提问填入下方输入框，可按店里实际人手/竞品情况修改后直接发送。";
+        hint.classList.add("visible");
+      }
+    };
+
+    function renderProactiveAlertHtml(pa) {
+      if (!pa || app.mode === "replay") return "";
+      const calmList = pa.calm_products || [];
+      const calmSummary = calmList.length
+        ? `${calmList.slice(0, 3).join("、")}${calmList.length > 3 ? " 等" : ""}本周平稳（免打扰）`
+        : "其余饮品平稳";
+      const scanRight = pa.has_alert
+        ? "仅发现 <strong>1</strong> 项需处理走低（跌幅 ≥ 10%）"
+        : "全店 4 款饮品均未触及 10% 异常阈值";
+      const toneCls = pa.tone === "calm" ? "calm" : (pa.tone === "caramel" ? "caramel" : "");
+      const metaText = pa.has_alert
+        ? `${pa.product} · ${pa.channel} ${pa.timeslot}${pa.substitution_note ? ` · ${pa.substitution_note}` : ""}`
+        : `对比周期：上周 11/16–20 vs 本周 11/23–27`;
+      const actionsHtml = pa.has_alert
+        ? `<div class="alert-actions">
+            ${pa.primary_action ? `<button type="button" class="primary" ${app.busy ? "disabled" : ""} onclick="triggerProactiveAction('primary')">${esc(pa.primary_action.label)}</button>` : ""}
+            ${pa.secondary_action ? `<button type="button" ${app.busy ? "disabled" : ""} onclick="triggerProactiveAction('secondary')">${esc(pa.secondary_action.label)}</button>` : ""}
+          </div>
+          <div class="alert-hint" id="proactiveHint" aria-live="polite"></div>`
+        : "";
+      return `
+        <div class="proactive-wrap">
+          <div class="scan-strip">
+            <span><i class="scan-dot" aria-hidden="true"></i><strong>AI 自动巡检完成</strong> · ${esc(calmSummary)}</span>
+            <span>${scanRight}</span>
+          </div>
+          <div class="alert-card ${toneCls}">
+            <div class="alert-head">
+              <span class="alert-kicker">${esc(pa.kicker || "AI 巡检简报")}</span>
+              <span class="alert-meta">${esc(metaText)}</span>
+            </div>
+            <h2 class="alert-title">${esc(pa.title || "")}</h2>
+            <p class="alert-summary">${esc(pa.summary || "")}</p>
+            ${actionsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStream(shouldScroll = true) {
       const s = app.state;
       const stage = $("mainStage");
       const box = $("chatStream");
@@ -1445,6 +2367,7 @@
         const offlineNote = app.health && !app.health.live_available
           ? `<div class="welcome-offline">${esc(app.health.hint)} <button type="button" style="padding:2px 10px;" onclick="enterReplayMode()">打开回放</button></div>`
           : "";
+        const proactiveHtml = renderProactiveAlertHtml(s?.proactive_alert);
         box.innerHTML = `
           <div class="welcome-hero">
             <div class="welcome-emblem" aria-hidden="true">
@@ -1454,10 +2377,11 @@
                 <path d="M7 3v2M11 3v2"/>
               </svg>
             </div>
-            <h1 class="welcome-title">下午好，想先看看店里哪笔账？</h1>
-            <p class="welcome-desc">店里的 15 分钟销量、可售记录和活动台账都在手边。你可以像跟搭档聊天一样随便问，比如某款饮品为什么掉量、冰美式这周卖得如何、或者发几块钱券才不亏。</p>
+            <h1 class="welcome-title">下午好，这是店里的当日巡检简报</h1>
+            <p class="welcome-desc">每天自动帮你盯紧店里销量，交易正常不打扰，有异常先提醒你；账里看不到的门店情况，直接往下聊。</p>
             ${offlineNote}
           </div>
+          ${proactiveHtml}
         `;
         starters.style.display = app.mode === "replay" ? "none" : "grid";
         starters.innerHTML = STARTERS.map(item =>
@@ -1487,13 +2411,13 @@
         }
         html.push(`<div class="owner-row"><div class="owner-bubble">${esc(turn.user)}</div></div>`);
         const a = turn.assistant || {};
-        const visualsHtml = renderTurnVisuals(turn.turn_visuals);
+        const visualsHtml = renderTurnVisuals(turn.turn_visuals, idx);
         const proseHtml = `<div class="prose">${renderProse(a.text || "")}</div>`;
         const evidenceHtml = renderTurnEvidence(turn, idx);
         html.push(`<article class="assistant-card">${visualsHtml}${proseHtml}${evidenceHtml}</article>`);
       });
       box.innerHTML = html.join("");
-      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      if (shouldScroll) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
     }
 
     function renderQuickReplies() {
@@ -1714,6 +2638,14 @@
         });
         if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
         app.buckets = updated;
+        if (!app.state?.turns?.length) {
+          const freshState = await apiJson(`/api/state?session_id=${encodeURIComponent(targetSid)}`).catch(() => null);
+          if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+          if (freshState) {
+            app.state = freshState;
+            renderStream(false);
+          }
+        }
         renderDataModal();
         renderDrawer();
         showModalFeedback(`✓ 已更新 ${date} ${start} 的记录。${app.state?.question ? "点右下角「应用并立即重新分析」即可生效。" : ""}`, "ok");
@@ -1721,6 +2653,19 @@
         if (epoch === app.viewEpoch && targetSid === app.sessionId) alert(err.message);
       }
     };
+
+    function syncReplayRepeatOptions(caseName) {
+      const info = (app.replay.cases || []).find(c => c.case === caseName);
+      const repeats = (info && info.repeats && info.repeats.length) ? info.repeats : [1];
+      const sel = $("replayRepeatSelect");
+      sel.innerHTML = repeats.map(r => `<option value="${r}">第 ${r} 次验证</option>`).join("");
+      sel.style.display = repeats.length > 1 ? "" : "none";
+      if (!repeats.includes(app.replay.currentRepeat)) {
+        app.replay.currentRepeat = repeats[0];
+      }
+      sel.value = String(app.replay.currentRepeat);
+      return app.replay.currentRepeat;
+    }
 
     // Replay mode (6 deduplicated cases + repeat selector)
     window.enterReplayMode = async function() {
@@ -1739,8 +2684,8 @@
         app.replay.currentCase = list.cases[0]?.case || "main";
         app.replay.currentRepeat = 1;
         $("replayCaseSelect").value = app.replay.currentCase;
-        $("replayRepeatSelect").value = "1";
-        await loadReplayCase(app.replay.currentCase, 1, epoch);
+        const firstRepeat = syncReplayRepeatOptions(app.replay.currentCase);
+        await loadReplayCase(app.replay.currentCase, firstRepeat, epoch);
       } catch (err) {
         if (epoch === app.viewEpoch) alert("加载回放失败：" + err.message);
       }
@@ -1756,7 +2701,7 @@
       app.replay.currentRepeat = repeat;
       app.replay.data = data;
       app.replay.stepIndex = 0;
-      app.openEvidenceTurns.clear();
+      resetTurnUiState();
       $("replayCaseSelect").value = name;
       $("replayRepeatSelect").value = String(repeat);
       applyReplayStep();
@@ -1874,6 +2819,14 @@
         });
         if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
         app.buckets = updated;
+        if (!app.state?.turns?.length) {
+          const freshState = await apiJson(`/api/state?session_id=${encodeURIComponent(targetSid)}`).catch(() => null);
+          if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+          if (freshState) {
+            app.state = freshState;
+            renderStream(false);
+          }
+        }
         renderDataModal();
         renderDrawer();
         showModalFeedback(
@@ -1892,7 +2845,7 @@
       const epoch = nextViewEpoch();
       const targetSid = app.sessionId;
       const next = !app.state?.timeout_once;
-      app.openEvidenceTurns.clear();
+      resetTurnUiState();
       const nextState = await apiJson("/api/session/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1901,6 +2854,11 @@
       if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
       app.state = nextState;
       if (await refreshBuckets(epoch)) renderAll();
+    };
+    $("stressMenuBtn").onclick = () => {
+      closePopover();
+      if (app.busy || app.mode === "replay") return;
+      sendChatMessage(STRESS_DEMO_PROMPT);
     };
     $("replayMenuBtn").onclick = () => {
       closePopover();
@@ -1917,7 +2875,10 @@
       app.mode = "live";
       loadState();
     };
-    $("replayCaseSelect").onchange = e => loadReplayCase(e.target.value, Number($("replayRepeatSelect").value || 1));
+    $("replayCaseSelect").onchange = e => {
+      const rep = syncReplayRepeatOptions(e.target.value);
+      loadReplayCase(e.target.value, rep);
+    };
     $("replayRepeatSelect").onchange = e => loadReplayCase($("replayCaseSelect").value, Number(e.target.value || 1));
     $("replayPrevBtn").onclick = () => { stopReplayAuto(); app.replay.stepIndex -= 1; applyReplayStep(); };
     $("replayNextBtn").onclick = () => { stopReplayAuto(); app.replay.stepIndex += 1; applyReplayStep(); };

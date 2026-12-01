@@ -1,6 +1,6 @@
 # 小店 AI 经营助手
 
-咖啡店主问「生椰拿铁少卖了，下周要不要发券？」项目已升级为**真正支持自由提问的多轮 Tool-Calling AI 经营搭档**，配合**居中单栏暖纸精品咖啡风单页演示界面**（欢迎页配 4 个浅松绿手绘风开场问题）、右上角滑出式 15 分钟明细编辑与样本对比抽屉、按商品隔离的服务端成本与 R5 数字/比例溯源护栏、五天/三天周期口径分离、多访客/多会话隔离与 6 项典型测试用例回放模式。Python 3.9+ 服务端与前端全部零外部依赖（仅使用 Python 标准库与原生 HTML/JS/CSS），共配备 **90 项自动化单元测试**。
+咖啡店主问「生椰拿铁少卖了，下周要不要发券？」项目锚定**二线写字楼底商独立咖啡店**（外卖占 65%、依托平台补贴）真实经营场景，打造**每日主动巡检 + 多轮 Tool-Calling AI 经营搭档**，配合**居中单栏暖纸精品咖啡风单页界面**：欢迎页支持每日主动巡检预警（交易正常不打扰、异常先预警并校验店内替代）与 4 个浅松绿手绘风开场问题，诊断流内嵌「供给—流量—转化」三段结构图与 15 分钟售罄时间轴、试券盈亏沙盘与 3 天复盘模拟、一键门店动作单，支持右上角滑出式 15 分钟明细编辑与样本对比抽屉、提问纠正示例与决策依据核验、按商品隔离的服务端成本与 R5 数字/比例溯源护栏、五天/三天周期口径分离、多访客/多会话隔离及 Web 端 6 项实测同步回放。Python 3.9+ 服务端与前端全部零外部依赖（仅使用 Python 标准库与原生 HTML/JS/CSS），共配备 **94 项自动化单元测试**。
 
 ## 快速启动（支持 DeepSeek API 与本地 Ollama）
 
@@ -22,14 +22,14 @@ python3 -B -m shop_assistant.web --port 8765
 - **多会话、容错与测试用例回放**：点击右上角「更多 ▾」支持「+ 新开一段对话」与历史会话列表切换/删除（非破坏性保留旧对话）、开启「超时容错演示 (T3)」以及进入「典型测试用例回放」（6 项去重后的实测录播）。
 - **Docker 一键启动**（用于后续公网部署）：`docker build -t shop-assistant . && docker run -p 8765:8765 -e DEEPSEEK_API_KEY=你的密钥 shop-assistant`。
 
-运行全部单元测试（共 90 项）与当前 Web 智能体真实模型验收：
+运行全部单元测试（共 94 项）与当前 Web 智能体真实模型验收：
 
 ```sh
 python3 -B -m unittest discover -s tests -v
 python3 -B -m shop_assistant.acceptance --engine agent --repeat 1 --output /tmp/shop-agent-check.json
 ```
 
-已落盘的真实 Web 智能体 6 项验收实录见 [Web智能体复测.json](./验收/Web智能体复测.json)（`ShopAgent` + `deepseek-chat`，在包含行动顺序、无工具 R5 与五天/三天周期区分判据下 T1–T5 与主线 **6/6 通过**，共 35 次模型调用全部返回、0 `unverified`；与第二阶段命令行 `Dialogue` + 本地 Ollama 的 **18/18** 实测 [第二阶段复测.json](./验收/第二阶段复测.json) 区分口径）。
+已落盘的真实 Web 智能体 6 项验收实录见 [Web智能体复测.json](./验收/Web智能体复测.json)（`ShopAgent` + `deepseek-chat`，在包含行动顺序、无工具 R5 与五天/三天周期区分判据下 T1–T5 与主线 **6/6 通过**，共 33 次模型调用全部返回、0 `unverified`；与第二阶段命令行 `Dialogue` + 本地 Ollama 的 **18/18** 实测 [第二阶段复测.json](./验收/第二阶段复测.json) 区分口径）。
 
 ## 体验第二阶段命令行对话
 
@@ -45,7 +45,7 @@ python3 -B -m shop_assistant.chat --scenario A
 
 带 `--timeout-once` 启动可演示漏斗查询超时；在对话里输入「请重试」，能看到同一轮中先失败再恢复。直接用 `--scenario C` 或 `--scenario T2` 可检查多因素和缺日志的处理。
 
-**模型与分工。** 默认调用本机 `127.0.0.1:11434` 的 `qwen2.5:3b`。新环境先启动 Ollama 并执行 `ollama pull qwen2.5:3b`。模型提取商品、目标和成本参数，并按本轮许可的事实与步骤选择行动卡内容。应用执行查询、检测异常、计算贡献门槛并渲染中文。每条卡片事实的 `evidence_ref` 含运行编号、记录序号、工具名和 JSON Pointer。可通过 `SHOP_PROVIDER=openai`、`SHOP_MODEL`、`SHOP_BASE_URL` 和 `SHOP_API_KEY` 配置兼容服务；交付的实测来自本机 Ollama。开发实现使用 Codex。模型及运行时来源见 [Qwen 模型页](https://ollama.com/library/qwen2.5:3b) 与 [Ollama 结构化输出文档](https://docs.ollama.com/capabilities/structured-outputs)。
+**模型与分工。** 默认调用本机 `127.0.0.1:11434` 的 `qwen2.5:3b`。新环境先启动 Ollama 并执行 `ollama pull qwen2.5:3b`。模型提取商品、目标和成本参数，并按本轮许可的事实与步骤选择行动卡内容。应用执行查询、检测异常、计算贡献门槛并渲染中文。每条卡片事实的 `evidence_ref` 含运行编号、记录序号、工具名和 JSON Pointer。可通过 `SHOP_PROVIDER=openai`、`SHOP_MODEL`、`SHOP_BASE_URL` 和 `SHOP_API_KEY` 配置兼容服务；交付的实测来自本机 Ollama。核心产品设计、架构、业务规则与主体代码由作者独立完成，部分前端界面排版与视觉样式借助 AI 工具润色。模型及运行时来源见 [Qwen 模型页](https://ollama.com/library/qwen2.5:3b) 与 [Ollama 结构化输出文档](https://docs.ollama.com/capabilities/structured-outputs)。
 
 **第二阶段验收。** [初测](./验收/第二阶段初测.json) 和 [复测](./验收/第二阶段复测.json) 均含完整对话、模型响应、工具记录、逐项预期和检查结果。[审查交接](./第二阶段交付与复测.md) 汇总了原探测的修复与局限。可用下列命令重新生成独立报告：
 

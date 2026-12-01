@@ -1,5 +1,6 @@
 import sys, json
-sys.path.insert(0, "/Users/xiaoyu/Documents/字节挑战赛")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.dont_write_bytecode = True
 from dataclasses import replace
 from shop_assistant.data import *

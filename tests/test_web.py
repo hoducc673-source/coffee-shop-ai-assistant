@@ -210,28 +210,112 @@ class WebControllerTests(unittest.TestCase):
         self.assertEqual(len(after_del["sessions"]), 1)
 
     def test_replay_endpoints_and_static_html_self_contained(self):
+        from shop_assistant.web import ROOT_DIR
+
         listing = self.ctrl.list_replay_cases()
-        self.assertEqual(listing["planned_runs"], 18)
-        self.assertEqual(listing["passed_runs"], 18)
+        self.assertEqual(listing["source_file"], "验收/Web智能体复测.json")
+        self.assertEqual(listing["planned_runs"], 6)
+        self.assertEqual(listing["passed_runs"], 6)
         self.assertEqual(len(listing["cases"]), 6)
         self.assertEqual([c["case"] for c in listing["cases"]], ["main", "T1", "T2", "T3", "T4", "T5"])
-        self.assertTrue(all(c["pass_summary"] == "3/3 通过" for c in listing["cases"]))
+        self.assertTrue(all(c["pass_summary"] == "1/1 通过" for c in listing["cases"]))
 
         case = self.ctrl.get_replay_case("main", repeat=1)
+        self.assertEqual(case["source_file"], "验收/Web智能体复测.json")
         self.assertTrue(case["passed"])
         self.assertEqual(len(case["steps"]), 5)
         last_state = case["steps"][-1]["state"]
         self.assertEqual(last_state["previous_run"]["scenario"], "A")
-        self.assertEqual(
-            [q["result"]["breakeven_cups"] for q in last_state["turns"][-1]["turn_visuals"]["coupon_comparisons"]],
-            [188, 167],
-        )
+        self.assertEqual(last_state["turns"][-1]["assistant"]["provenance"]["status"], "verified")
+        quotes = last_state["turns"][-1]["turn_visuals"]["coupon_comparisons"]
+        self.assertEqual([q["result"]["breakeven_cups"] for q in quotes], [188, 167])
+        self.assertEqual([q["result"]["trial_breakeven_cups"] for q in quotes], [113, 100])
+
+        # Legacy multi-repeat Stage 2 record remains cleanly loadable when explicitly selected
+        legacy = DemoController(replay_path=ROOT_DIR / "验收" / "第二阶段复测.json")
+        legacy_list = legacy.list_replay_cases()
+        self.assertEqual(legacy_list["planned_runs"], 18)
+        self.assertEqual(legacy_list["passed_runs"], 18)
+        self.assertTrue(all(c["pass_summary"] == "3/3 通过" for c in legacy_list["cases"]))
 
         html = STATIC_INDEX.read_text(encoding="utf-8")
         self.assertIn("街角咖啡", html)
         self.assertIsNone(re.search(r"https?://", html))
         for internal in ("第一阶段", "第二阶段", "第三阶段"):
             self.assertNotIn(internal, html)
+
+    def test_innovation_ui_elements_and_copy_compliance(self):
+        html = STATIC_INDEX.read_text(encoding="utf-8")
+        for expected in (
+            "试券盈亏沙盘",
+            "模拟 3 天后复盘",
+            "今日门店动作单",
+            "一键复制发店员群",
+            "提问纠正示例",
+            "口径校验",
+            "决策依据和核验过程",
+            "STRESS_DEMO_PROMPT",
+            "写字楼独立店",
+            "AI 自动巡检完成",
+            "供给可售",
+            "进店访问",
+            "可售转化",
+            "决策权归门店",
+        ):
+            self.assertIn(expected, html)
+        for forbidden in ("防胡说", "风控轨迹", "第一阶段", "第二阶段", "第三阶段"):
+            self.assertNotIn(forbidden, html)
+        self.assertIsNone(re.search(r"https?://", html))
+
+    def test_proactive_alert_scans_all_scenarios_and_filters_calm_store(self):
+        st_a = self.ctrl.reset_session("pa_a", scenario="A")["proactive_alert"]
+        self.assertTrue(st_a["has_alert"])
+        self.assertEqual(st_a["tone"], "rust")
+        self.assertEqual(len(st_a["calm_products"]), 3)
+        self.assertIn("55", st_a["substitution_note"])
+        self.assertIn("无明显店内替代", st_a["substitution_note"])
+        self.assertIn("15:30", st_a["title"])
+
+        st_b = self.ctrl.reset_session("pa_b", scenario="B")["proactive_alert"]
+        self.assertTrue(st_b["has_alert"])
+        self.assertIn("转化", st_b["kicker"])
+
+        st_c = self.ctrl.reset_session("pa_c", scenario="C")["proactive_alert"]
+        self.assertTrue(st_c["has_alert"])
+        self.assertIn("复合异常", st_c["kicker"])
+
+        st_t2 = self.ctrl.reset_session("pa_t2", scenario="T2")["proactive_alert"]
+        self.assertTrue(st_t2["has_alert"])
+        self.assertIn("日志缺失", st_t2["kicker"])
+
+        # Edit all 40 current afternoon buckets of Scenario B back to 5 cups (=200 total -> 0% drop) -> alert clears cleanly
+        self.ctrl.reset_session("pa_calm", scenario="B")
+        buckets = self.ctrl.get_buckets("pa_calm")["current_buckets"]
+        for row in buckets:
+            if row["cups"] != 5:
+                self.ctrl.edit_current_bucket("pa_calm", date=row["date"], start=row["start"], cups=5)
+        st_calm = self.ctrl.get_state("pa_calm")["proactive_alert"]
+        self.assertFalse(st_calm["has_alert"])
+        self.assertIn("平稳", st_calm["title"])
+
+        # All UI button cost/subsidy prompts must parse cleanly into merchant funding and succeed in coupon_breakeven
+        from shop_assistant.agent import ShopAgent
+        from shop_assistant.web import _suggest_quick_replies
+
+        quick_cost = _suggest_quick_replies(
+            [{"turn_visuals": {}}],
+            [{"name": "assess_funnel", "status": "success", "result": {"anomalies": ["conversion"]}}],
+        )[0]
+        for prompt in (st_b["secondary_action"]["prompt"], quick_cost):
+            agent = ShopAgent(self.stub, scenario="B")
+            agent.send("多赚钱优先")
+            reply = agent.send(prompt)
+            entry = agent.confirmed_costs.get("生椰拿铁") or {}
+            self.assertEqual(entry.get("funding"), "merchant", prompt)
+            self.assertEqual(float(entry.get("net")), 18.0, prompt)
+            self.assertEqual(float(agent._entry_cost(entry)), 8.0, prompt)
+            cbs = [r for r in agent.run.records if r["name"] == "coupon_breakeven" and r.get("status") == "success"]
+            self.assertTrue(cbs and cbs[-1]["result"]["breakeven_cups"] == 188, (prompt, reply))
 
     def test_http_handler_in_process(self):
         handler_cls = make_handler(self.ctrl)

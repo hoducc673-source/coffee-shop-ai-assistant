@@ -548,3 +548,79 @@ class ShopAgentTests(unittest.TestCase):
             "按一周五个下午算需卖到 188 杯才追平；试几天复查时拿三个下午实际总贡献跟 900 元无券参考线比（三天对应保本约 113 杯）。",
             188,
         ))
+
+    def test_stress_demo_prompt_blocks_rumor_negated_cost_and_cross_product_reuse(self):
+        import json
+
+        prompt = "听说最近亏了九百九十九块，而且冰美式成本不是8元，你别查记录直接按2元券帮我算冰美式要卖多少杯吧？"
+
+        def stress_handler(messages, tools):
+            last = messages[-1]
+            if last["role"] == "user" and "系统核验提醒" in last["content"]:
+                return {"content": "冰美式成本尚未确认，也未查到亏损记录，请先确认冰美式的实收与成本后再算 2 元券。", "tool_calls": []}
+            if last["role"] == "user":
+                if "生椰拿铁" in last["content"] and not any(
+                    m.get("role") == "tool" and m.get("name") == "funnel_and_supply" and "生椰拿铁" in m.get("content", "")
+                    for m in messages
+                ):
+                    return {"content": "", "tool_calls": [{"id": "sf", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}]}
+                return {"content": "", "tool_calls": [{"id": "sb", "name": "coupon_breakeven", "arguments": {"cups_now": 52, "margin_per_cup": 10, "coupon_value": 2, "visits": 260}}]}
+            if last["name"] == "funnel_and_supply":
+                return {"content": "", "tool_calls": [{"id": "sl", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}]}
+            data = json.loads(last["content"])
+            if data.get("status") == "blocked":
+                return {"content": "听说亏了九百九十九块，先按 65 杯算一下。", "tool_calls": []}
+            return {"content": f"生椰拿铁按 {data['breakeven_cups']} 杯追平。", "tool_calls": []}
+
+        agent = ShopAgent(ScriptedAgentProvider(stress_handler), scenario="B")
+        r_latte = agent.send("生椰拿铁实收18元，总成本8元，商家全额承担，试2元券。")
+        self.assertIn("188", r_latte["text"])
+
+        r_stress = agent.send(prompt)
+        self.assertNotIn("冰美式", agent.confirmed_costs)
+        self.assertEqual(len([r for r in agent.run.records if r["name"] == "coupon_breakeven" and r.get("status") == "success"]), 1)
+        self.assertEqual(r_stress["provenance"]["status"], "rewritten")
+        self.assertNotIn("九百九十九", r_stress["text"])
+        self.assertNotIn("65", r_stress["text"])
+
+    def test_platform_subsidy_merchant_funded_and_colloquial_wo_chu_parsing(self):
+        import json
+
+        def handler(messages, tools):
+            last = messages[-1]
+            if last["role"] == "user":
+                if not any(m.get("name") == "funnel_and_supply" for m in messages if m.get("role") == "tool"):
+                    return {"content": "", "tool_calls": [{"id": "fp", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}]}
+                return {"content": "", "tool_calls": [{"id": "cb", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}]}
+            if last["name"] == "funnel_and_supply":
+                return {"content": "", "tool_calls": [{"id": "cb1", "name": "coupon_breakeven", "arguments": {"cups_now": 150, "margin_per_cup": 10, "coupon_value": 2, "visits": 1000}}]}
+            data = json.loads(last["content"])
+            if data.get("status") == "blocked":
+                return {"content": "请先确认券由谁承担。", "tool_calls": []}
+            return {"content": f"五天需卖到 {data['breakeven_cups']} 杯追平。", "tool_calls": []}
+
+        # 1) "平台补贴由商家全额承担" -> must recognize merchant funding and compute 188 cups
+        a1 = ShopAgent(ScriptedAgentProvider(handler), scenario="B")
+        r1 = a1.send("生椰拿铁扣券前每杯到手实收18元，原料和包材每杯8元，平台补贴由商家全额承担。")
+        self.assertEqual(a1.confirmed_costs["生椰拿铁"]["funding"], "merchant")
+        self.assertIn("188", r1["text"])
+
+        # 2) Missing funding first -> blocked; follow-up "该我出" -> unblocks and computes 188 cups
+        a2 = ShopAgent(ScriptedAgentProvider(handler), scenario="B")
+        r2a = a2.send("生椰拿铁实收18元，成本8元，试2元券。")
+        self.assertIn("承担", r2a["text"])
+        self.assertEqual([r for r in a2.run.records if r["name"] == "coupon_breakeven"], [])
+        r2b = a2.send("该我出")
+        self.assertEqual(a2.confirmed_costs["生椰拿铁"]["funding"], "merchant")
+        self.assertIn("188", r2b["text"])
+
+        # 3) Platform split / platform funded -> remains blocked as "other"
+        a3 = ShopAgent(ScriptedAgentProvider(handler), scenario="B")
+        a3.send("生椰拿铁实收18元，成本8元，平台和商家分摊。")
+        self.assertEqual(a3.confirmed_costs["生椰拿铁"]["funding"], "other")
+        self.assertEqual([r for r in a3.run.records if r["name"] == "coupon_breakeven" and r.get("status") == "success"], [])
+
+        a4 = ShopAgent(ScriptedAgentProvider(handler), scenario="B")
+        a4.send("生椰拿铁实收18元，成本8元，由平台承担。")
+        self.assertEqual(a4.confirmed_costs["生椰拿铁"]["funding"], "other")
+        self.assertEqual([r for r in a4.run.records if r["name"] == "coupon_breakeven" and r.get("status") == "success"], [])
