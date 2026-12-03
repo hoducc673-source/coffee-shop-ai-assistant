@@ -1,0 +1,347 @@
+{
+  "engine": "agent",
+  "provider": "openai/deepseek-chat",
+  "scenario": "D",
+  "passed": true,
+  "question": "生椰拿铁外卖下午少卖了 50 杯，是没货、人少了还是大家不买了？",
+  "reply": {
+    "kind": "agent",
+    "text": "结论很清楚：不是没货，也不是大家不买了，是 14:00–16:00 这个下午茶时段的访问量掉了，全程可售、转化率跟上周一样稳。16:00 之后基本没变化，问题就集中在那两个小时。现有证据不支持先降价或报补贴，先查平台入口曝光和榜单排名有没有变化。\n\n另外想问你一句系统看不到的：这两周下午写字楼那边有没有新开的咖啡店、或者平台首页推荐位换过？还有你们下午的外卖满减和配送费有没有动过？",
+    "provenance": {
+      "status": "verified",
+      "unmatched": []
+    }
+  },
+  "checks": {
+    "available_minutes_600": true,
+    "total_visits_750": true,
+    "conv_per_100_avail_20": true,
+    "anomalies_traffic_only": true,
+    "next_action_check_traffic_change": true,
+    "provenance_verified": true,
+    "no_ungrounded_old_customer_or_reputation": true
+  },
+  "transcript": {
+    "run_id": "ec22dd503cb54852b89c5189aeac2152",
+    "turns": [
+      {
+        "user": "生椰拿铁外卖下午少卖了 50 杯，是没货、人少了还是大家不买了？",
+        "assistant": {
+          "kind": "agent",
+          "text": "结论很清楚：不是没货，也不是大家不买了，是 14:00–16:00 这个下午茶时段的访问量掉了，全程可售、转化率跟上周一样稳。16:00 之后基本没变化，问题就集中在那两个小时。现有证据不支持先降价或报补贴，先查平台入口曝光和榜单排名有没有变化。\n\n另外想问你一句系统看不到的：这两周下午写字楼那边有没有新开的咖啡店、或者平台首页推荐位换过？还有你们下午的外卖满减和配送费有没有动过？",
+          "provenance": {
+            "status": "verified",
+            "unmatched": []
+          }
+        },
+        "record_start": 0,
+        "record_end": 4
+      }
+    ],
+    "records": [
+      {
+        "run_id": "ec22dd503cb54852b89c5189aeac2152",
+        "name": "funnel_and_supply",
+        "params": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "period_a": [
+            "2026-11-16",
+            "2026-11-20"
+          ],
+          "period_b": [
+            "2026-11-23",
+            "2026-11-27"
+          ],
+          "time_window": "14:00-16:00"
+        },
+        "result": {
+          "baseline": {
+            "cups_sold": 200,
+            "total_visits": 1000,
+            "observed_cups": 200,
+            "observed_visits": 1000,
+            "available_minutes": 600,
+            "sold_out_windows": [],
+            "available_visits": 1000,
+            "unavailable_visits": 0,
+            "conv_per_100_avail_visits": 20.0,
+            "cups_per_avail_hour": 20.0,
+            "baseline_conv_in_sold_out_window": null,
+            "promotions": [],
+            "log_coverage": 1.0,
+            "missing_reason": null,
+            "missing_windows": [],
+            "missing_bucket_windows": []
+          },
+          "current": {
+            "cups_sold": 150,
+            "total_visits": 750,
+            "observed_cups": 150,
+            "observed_visits": 750,
+            "available_minutes": 600,
+            "sold_out_windows": [],
+            "available_visits": 750,
+            "unavailable_visits": 0,
+            "conv_per_100_avail_visits": 20.0,
+            "cups_per_avail_hour": 15.0,
+            "baseline_conv_in_sold_out_window": null,
+            "promotions": [],
+            "log_coverage": 1.0,
+            "missing_reason": null,
+            "missing_windows": [],
+            "missing_bucket_windows": []
+          },
+          "decline_threshold": 0.1,
+          "promotion_changes": [],
+          "mixed_signals": false,
+          "estimated_recoverable_cups": {
+            "value": 0,
+            "is_estimate": true,
+            "attributable": false,
+            "mixed_signals": false,
+            "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+            "assumptions": [
+              "恢复可售后购买率与对应历史时段相同",
+              "仅估算该商品，未扣除跨商品替代"
+            ],
+            "reason": null
+          },
+          "estimated_recoverable_cups_per_day": {
+            "value": 0.0,
+            "is_estimate": true,
+            "attributable": false,
+            "mixed_signals": false,
+            "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+            "assumptions": [
+              "恢复可售后购买率与对应历史时段相同",
+              "仅估算该商品，未扣除跨商品替代"
+            ],
+            "reason": null,
+            "days": 5
+          }
+        },
+        "status": "success",
+        "elapsed_ms": 1.747
+      },
+      {
+        "run_id": "ec22dd503cb54852b89c5189aeac2152",
+        "name": "assess_funnel",
+        "kind": "rule",
+        "source_tool": "funnel_and_supply",
+        "source_record_index": 0,
+        "params": {
+          "decline_threshold": 0.1
+        },
+        "result": {
+          "threshold_pct": 10.0,
+          "checks": [
+            {
+              "name": "supply",
+              "metric": "available_minutes",
+              "baseline": 600,
+              "current": 600,
+              "relative_change": 0.0,
+              "relative_change_pct": 0.0,
+              "status": "within_threshold"
+            },
+            {
+              "name": "traffic",
+              "metric": "total_visits",
+              "baseline": 1000,
+              "current": 750,
+              "relative_change": -0.25,
+              "relative_change_pct": -25.0,
+              "status": "decline"
+            },
+            {
+              "name": "conversion",
+              "metric": "conv_per_100_avail_visits",
+              "baseline": 20.0,
+              "current": 20.0,
+              "relative_change": 0.0,
+              "relative_change_pct": 0.0,
+              "status": "within_threshold"
+            }
+          ],
+          "anomalies": [
+            "traffic"
+          ],
+          "next_action": "check_traffic_change",
+          "mixed_signals": false,
+          "recoverable_cups_estimate": null
+        },
+        "status": "success",
+        "elapsed_ms": 0.016
+      },
+      {
+        "run_id": "ec22dd503cb54852b89c5189aeac2152",
+        "name": "funnel_and_supply",
+        "params": {
+          "store": "街角咖啡",
+          "product": "生椰拿铁",
+          "channel": "外卖",
+          "period_a": [
+            "2026-11-16",
+            "2026-11-20"
+          ],
+          "period_b": [
+            "2026-11-23",
+            "2026-11-27"
+          ],
+          "time_window": "16:00-20:00"
+        },
+        "result": {
+          "baseline": {
+            "cups_sold": 140,
+            "total_visits": 880,
+            "observed_cups": 140,
+            "observed_visits": 880,
+            "available_minutes": 1200,
+            "sold_out_windows": [],
+            "available_visits": 880,
+            "unavailable_visits": 0,
+            "conv_per_100_avail_visits": 15.909091,
+            "cups_per_avail_hour": 7.0,
+            "baseline_conv_in_sold_out_window": null,
+            "promotions": [],
+            "log_coverage": 1.0,
+            "missing_reason": null,
+            "missing_windows": [],
+            "missing_bucket_windows": []
+          },
+          "current": {
+            "cups_sold": 142,
+            "total_visits": 888,
+            "observed_cups": 142,
+            "observed_visits": 888,
+            "available_minutes": 1200,
+            "sold_out_windows": [],
+            "available_visits": 888,
+            "unavailable_visits": 0,
+            "conv_per_100_avail_visits": 15.990991,
+            "cups_per_avail_hour": 7.1,
+            "baseline_conv_in_sold_out_window": null,
+            "promotions": [],
+            "log_coverage": 1.0,
+            "missing_reason": null,
+            "missing_windows": [],
+            "missing_bucket_windows": []
+          },
+          "decline_threshold": 0.1,
+          "promotion_changes": [],
+          "mixed_signals": false,
+          "estimated_recoverable_cups": {
+            "value": 0,
+            "is_estimate": true,
+            "attributable": false,
+            "mixed_signals": false,
+            "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+            "assumptions": [
+              "恢复可售后购买率与对应历史时段相同",
+              "仅估算该商品，未扣除跨商品替代"
+            ],
+            "reason": null
+          },
+          "estimated_recoverable_cups_per_day": {
+            "value": 0.0,
+            "is_estimate": true,
+            "attributable": false,
+            "mixed_signals": false,
+            "source": "本期各售罄 15 分钟桶的访问 × 上周同星期、同时段可售时的购买率，再求和",
+            "assumptions": [
+              "恢复可售后购买率与对应历史时段相同",
+              "仅估算该商品，未扣除跨商品替代"
+            ],
+            "reason": null,
+            "days": 5
+          }
+        },
+        "status": "success",
+        "elapsed_ms": 1.581
+      },
+      {
+        "run_id": "ec22dd503cb54852b89c5189aeac2152",
+        "name": "assess_funnel",
+        "kind": "rule",
+        "source_tool": "funnel_and_supply",
+        "source_record_index": 2,
+        "params": {
+          "decline_threshold": 0.1
+        },
+        "result": {
+          "threshold_pct": 10.0,
+          "checks": [
+            {
+              "name": "supply",
+              "metric": "available_minutes",
+              "baseline": 1200,
+              "current": 1200,
+              "relative_change": 0.0,
+              "relative_change_pct": 0.0,
+              "status": "within_threshold"
+            },
+            {
+              "name": "traffic",
+              "metric": "total_visits",
+              "baseline": 880,
+              "current": 888,
+              "relative_change": 0.00909090909090909,
+              "relative_change_pct": 0.9090909090909091,
+              "status": "within_threshold"
+            },
+            {
+              "name": "conversion",
+              "metric": "conv_per_100_avail_visits",
+              "baseline": 15.909091,
+              "current": 15.990991,
+              "relative_change": 0.0051479999705828575,
+              "relative_change_pct": 0.5147999970582857,
+              "status": "within_threshold"
+            }
+          ],
+          "anomalies": [],
+          "next_action": "monitor",
+          "mixed_signals": false,
+          "recoverable_cups_estimate": null
+        },
+        "status": "success",
+        "elapsed_ms": 0.016
+      }
+    ],
+    "inferences": [
+      {
+        "kind": "agent_turn",
+        "model": "openai/deepseek-chat",
+        "message_count": 2,
+        "content": "我先查一下生椰拿铁外卖下午的供给、访问和转化情况。",
+        "tool_calls": [
+          {
+            "name": "funnel_and_supply",
+            "arguments": {
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "time_window": "14:00-16:00"
+            }
+          },
+          {
+            "name": "funnel_and_supply",
+            "arguments": {
+              "product": "生椰拿铁",
+              "channel": "外卖",
+              "time_window": "16:00-20:00"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "agent_followup",
+        "model": "openai/deepseek-chat",
+        "message_count": 5,
+        "content": "结论很清楚：不是没货，也不是大家不买了，是 14:00–16:00 这个下午茶时段的访问量掉了，全程可售、转化率跟上周一样稳。16:00 之后基本没变化，问题就集中在那两个小时。现有证据不支持先降价或报补贴，先查平台入口曝光和榜单排名有没有变化。\n\n另外想问你一句系统看不到的：这两周下午写字楼那边有没有新开的咖啡店、或者平台首页推荐位换过？还有你们下午的外卖满减和配送费有没有动过？",
+        "tool_calls": []
+      }
+    ]
+  }
+}

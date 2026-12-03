@@ -12,7 +12,7 @@ from shop_assistant.data import (
 class DataTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.samples = {scenario: build_dataset(scenario) for scenario in ("A", "B", "C", "T2")}
+        cls.samples = {scenario: build_dataset(scenario) for scenario in ("A", "B", "C", "D", "T2")}
 
     def focus(self, scenario, period=PERIOD_B):
         return [b for b in self.samples[scenario].buckets if b.product == PRODUCT
@@ -118,6 +118,29 @@ class DataTest(unittest.TestCase):
         promo_diff = diff_snapshots(source, Dataset(source.buckets, (coupon,)))["promotions"]
         self.assertEqual(promo_diff["removed"][0]["face_value"], 2)
         self.assertEqual(promo_diff["added"][0]["face_value"], 1)
+
+    def test_sample_d_and_delivery_65_percent_calibration(self):
+        from shop_assistant.analytics import funnel_and_supply
+        from shop_assistant.data import STORE
+        from shop_assistant.rules import assess_funnel
+
+        for scenario, sample in self.samples.items():
+            period_a = [b for b in sample.buckets if PERIOD_A[0] <= b.date <= PERIOD_A[1]]
+            total_a = sum(b.cups for b in period_a)
+            delivery_a = sum(b.cups for b in period_a if b.channel == "外卖")
+            self.assertEqual((delivery_a, total_a), (1359, 2090), scenario)
+            self.assertAlmostEqual(delivery_a / total_a, 1359 / 2090)
+
+        d_ds = self.samples["D"]
+        self.assertEqual(d_ds.promotions, ())
+        funnel_d = funnel_and_supply(d_ds, STORE, PRODUCT, "外卖", PERIOD_A, PERIOD_B, "14:00-16:00")
+        self.assertEqual(funnel_d["current"]["cups_sold"], 150)
+        self.assertEqual(funnel_d["current"]["total_visits"], 750)
+        self.assertEqual(funnel_d["current"]["available_minutes"], 600)
+        self.assertEqual(funnel_d["current"]["conv_per_100_avail_visits"], 20.0)
+        assess_d = assess_funnel(funnel_d)
+        self.assertEqual(assess_d["anomalies"], ["traffic"])
+        self.assertEqual(assess_d["next_action"], "check_traffic_change")
 
 
 if __name__ == "__main__":

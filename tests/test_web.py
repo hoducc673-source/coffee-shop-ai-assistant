@@ -247,23 +247,36 @@ class WebControllerTests(unittest.TestCase):
     def test_innovation_ui_elements_and_copy_compliance(self):
         html = STATIC_INDEX.read_text(encoding="utf-8")
         for expected in (
+            "门店巡检",
+            "经营助手",
+            "至少卖多少杯",
+            "假设能卖多少杯",
+            "实际卖了多少杯",
             "试券盈亏沙盘",
-            "模拟 3 天后复盘",
+            "实绩复查",
             "今日门店动作单",
             "一键复制发店员群",
+            "现有访问量不足",
+            "条件已变，待重新确认",
             "提问纠正示例",
             "口径校验",
             "决策依据和核验过程",
             "STRESS_DEMO_PROMPT",
-            "写字楼独立店",
-            "AI 自动巡检完成",
+            "区域轻连锁",
+            "外卖占 65%",
             "供给可售",
             "进店访问",
             "可售转化",
             "决策权归门店",
+            "样本 D",
+            "叠加满减另担",
+            "calcCouponLedgerModel",
+            "parseExtraBearInput",
+            "reconcileAdoptedReviews",
+            "buildStaffCopyText",
         ):
             self.assertIn(expected, html)
-        for forbidden in ("防胡说", "风控轨迹", "第一阶段", "第二阶段", "第三阶段"):
+        for forbidden in ("防胡说", "风控轨迹", "第一阶段", "第二阶段", "第三阶段", "口碑没掉", "老客", "AC-01", "AC-04", "写字楼独立店"):
             self.assertNotIn(forbidden, html)
         self.assertIsNone(re.search(r"https?://", html))
 
@@ -274,7 +287,9 @@ class WebControllerTests(unittest.TestCase):
         self.assertEqual(len(st_a["calm_products"]), 3)
         self.assertIn("55", st_a["substitution_note"])
         self.assertIn("无明显店内替代", st_a["substitution_note"])
-        self.assertIn("15:30", st_a["title"])
+        self.assertIn("15:30", st_a["summary"])
+        self.assertEqual(st_a["cta_label"], "一起查原因")
+        self.assertNotIn("口碑没掉", st_a["summary"])
 
         st_b = self.ctrl.reset_session("pa_b", scenario="B")["proactive_alert"]
         self.assertTrue(st_b["has_alert"])
@@ -282,11 +297,20 @@ class WebControllerTests(unittest.TestCase):
 
         st_c = self.ctrl.reset_session("pa_c", scenario="C")["proactive_alert"]
         self.assertTrue(st_c["has_alert"])
-        self.assertIn("复合异常", st_c["kicker"])
+        self.assertIn("混合异常", st_c["kicker"])
+        self.assertIn("supply", st_c["anomalies"])
+        self.assertIn("conversion", st_c["anomalies"])
+
+        st_d = self.ctrl.reset_session("pa_d", scenario="D")["proactive_alert"]
+        self.assertTrue(st_d["has_alert"])
+        self.assertEqual(st_d["anomalies"], ["traffic"])
+        self.assertIn("访问", st_d["kicker"])
+        self.assertNotIn("老客", st_d["summary"])
 
         st_t2 = self.ctrl.reset_session("pa_t2", scenario="T2")["proactive_alert"]
         self.assertTrue(st_t2["has_alert"])
         self.assertIn("日志缺失", st_t2["kicker"])
+        self.assertEqual(st_t2["cta_label"], "查看日志缺口")
 
         # Edit all 40 current afternoon buckets of Scenario B back to 5 cups (=200 total -> 0% drop) -> alert clears cleanly
         self.ctrl.reset_session("pa_calm", scenario="B")
@@ -503,6 +527,188 @@ class WebControllerTests(unittest.TestCase):
         self.assertEqual(summary["cups_sold"], 52)
         self.assertNotIn("188", summary["headline"])
         self.assertEqual(summary["headline"], "指标平稳，继续观察")
+
+    def test_proactive_alert_dynamic_for_traffic_plus_conversion_fixture(self):
+        from shop_assistant.data import AVAILABLE, PERIOD_B, PRODUCT, build_dataset, edit_bucket
+        from shop_assistant.web import _build_proactive_alert
+
+        ds_tc = build_dataset("B")
+        for idx_b, b in enumerate(ds_tc.buckets):
+            if b.product == PRODUCT and b.channel == "外卖" and PERIOD_B[0] <= b.date <= PERIOD_B[1] and "14:00" <= b.start < "16:00":
+                cups_val = 3 if (idx_b % 5) in (0, 2, 4) else 4
+                ds_tc = edit_bucket(ds_tc, date=b.date, start=b.start, visits=20, cups=cups_val, availability=AVAILABLE)
+        pa = _build_proactive_alert(ds_tc, "TC")
+        self.assertTrue(pa["has_alert"])
+        self.assertEqual(pa["anomalies"], ["traffic", "conversion"])
+        self.assertNotIn("supply", pa["anomalies"])
+        self.assertTrue(pa["mixed_signals"])
+        self.assertIn("混合异常", pa["kicker"])
+        for txt in (pa["title"], pa["summary"], pa["primary_action"]["prompt"]):
+            self.assertNotIn("售罄", txt)
+            self.assertNotIn("补货", txt)
+            self.assertNotIn("下架", txt)
+
+    def test_dataset_sig_updates_across_edit_stage_and_reanalyse(self):
+        st_b = self.ctrl.reset_session("sig_s", scenario="B")
+        sig_b = st_b["dataset_sig"]
+        self.assertEqual(sig_b, st_b["working_dataset_sig"])
+        list(self.ctrl.stream_chat("sig_s", "最近生椰拿铁卖不动了"))
+        list(self.ctrl.stream_chat("sig_s", "多赚钱优先"))
+
+        edited = self.ctrl.edit_current_bucket("sig_s", date=PERIOD_B[0], start="14:00", cups=5)
+        self.assertTrue(edited["has_working_edits"])
+        st_dirty = self.ctrl.get_state("sig_s")
+        self.assertEqual(st_dirty["dataset_sig"], sig_b)
+        self.assertNotEqual(st_dirty["working_dataset_sig"], sig_b)
+
+        self.ctrl.stage_scenario("sig_s", "T2")
+        ev_t2 = list(self.ctrl.stream_reanalyse("sig_s", use_working_dataset=True))
+        st_t2 = ev_t2[-1]["state"]
+        self.assertNotEqual(st_t2["dataset_sig"], sig_b)
+        self.assertEqual(st_t2["dataset_sig"], st_t2["working_dataset_sig"])
+
+        self.ctrl.stage_scenario("sig_s", "B")
+        ev_back = list(self.ctrl.stream_reanalyse("sig_s", use_working_dataset=True))
+        st_back = ev_back[-1]["state"]
+        self.assertEqual(st_back["dataset_sig"], sig_b)
+        self.assertNotEqual(st_back["run_id"], st_t2["run_id"])
+
+    def test_static_js_ledger_actuals_isolation_and_staff_copy_via_jsc(self):
+        import shutil
+        import subprocess
+        import tempfile
+
+        jsc_path = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc"
+        if not shutil.which(jsc_path):
+            self.skipTest("JavaScriptCore jsc unavailable")
+
+        html = STATIC_INDEX.read_text(encoding="utf-8")
+        m_script = re.search(r"<script>([\s\S]*)</script>", html)
+        self.assertIsNotNone(m_script)
+        script = m_script.group(1)
+        start_marker = "    function roundMoney(v) {"
+        end_marker = "    /* Client State & Session Storage */"
+        self.assertIn(start_marker, script)
+        self.assertIn(end_marker, script)
+        pure_js = script[script.index(start_marker):script.index(end_marker)]
+
+        driver = pure_js + """
+        const baseQuote2 = {
+          params: { coupon_value: 2, margin_per_cup: 10, cups_now: 150, visits: 1000, days: 5, trial_days: 3 },
+          result: { period_days: 5, trial_days: 3, baseline_contribution: 1500, trial_baseline_contribution: 900, post_coupon_margin: 8, breakeven_cups: 188, trial_breakeven_cups: 113 }
+        };
+        const m2 = calcCouponLedgerModel(baseQuote2, 0);
+        const m2Extra = calcCouponLedgerModel(baseQuote2, 2);
+        const mCent1 = calcCouponLedgerModel(baseQuote2, 1.01);
+        const mCent4 = calcCouponLedgerModel(baseQuote2, 1.04);
+        const key101 = buildOfferKey(0, 2, 1.01);
+        const key104 = buildOfferKey(0, 2, 1.04);
+        const fmt699 = formatNum(mCent1.postMargin);
+        const fmt696 = formatNum(mCent4.postMargin);
+        const mUnreachable = calcCouponLedgerModel(baseQuote2, 7);
+        const mBlocked = calcCouponLedgerModel(baseQuote2, 8);
+        const parsedNums = ["", ".", "1", "1.", "1.5", ".5", "-1", "abc", "1..5"].map(parseExtraBearInput);
+        const vBlank = buildReconcileVerdictData(m2, "");
+        const v112 = buildReconcileVerdictData(m2, "112");
+        const v120 = buildReconcileVerdictData(m2, "120");
+        const ownerLines = buildOwnerActionLines(m2Extra, { product: "生椰拿铁", channel: "外卖", timeWindow: "14:00-16:00" });
+        const ownerUnreachable = buildOwnerActionLines(mUnreachable, { product: "生椰拿铁", channel: "外卖", timeWindow: "14:00-16:00" });
+        const staffText = buildStaffCopyText({ product: "生椰拿铁", channel: "外卖", timeWindow: "14:00-16:00", anomalies: ["conversion"], soldOutWindows: [] });
+
+        const q1Old = {
+          params: { coupon_value: 1, margin_per_cup: 10, cups_now: 150, visits: 1000, days: 5, trial_days: 3 },
+          result: { period_days: 5, trial_days: 3, baseline_contribution: 1500, trial_baseline_contribution: 900, post_coupon_margin: 9, breakeven_cups: 167, trial_breakeven_cups: 100 }
+        };
+        const q1NewMargin = {
+          params: { coupon_value: 1, margin_per_cup: 20, cups_now: 150, visits: 1000, days: 5, trial_days: 3 },
+          result: { period_days: 5, trial_days: 3, baseline_contribution: 3000, trial_baseline_contribution: 1800, post_coupon_margin: 19, breakeven_cups: 158, trial_breakeven_cups: 95 }
+        };
+        const m1Old = calcCouponLedgerModel(q1Old, 0);
+        const adoptedMap = {
+          "sigB::0::100::0": {
+            reviewKey: "sigB::0::100::0",
+            offerKey: "0::100::0",
+            scopeKey: "生椰拿铁::外卖::14:00-16:00",
+            accountingSig: buildAccountingFingerprint(m1Old),
+            datasetSig: "sigB",
+            turnIdx: 0,
+            product: "生椰拿铁",
+            channel: "外卖",
+            timeWindow: "14:00-16:00",
+            faceVal: 1,
+            extraBear: 0,
+            model: m1Old,
+            status: "active",
+          }
+        };
+        const turnsOtherProd = [
+          { turn_visuals: { funnel_params: { product: "生椰拿铁", channel: "外卖", time_window: "14:00-16:00" }, coupon_comparisons: [q1Old] } },
+          { turn_visuals: { breakdown: { product: [{ product: "冰美式", cups_a: 520, cups_b: 518 }] } } }
+        ];
+        const turnsChangedCost = [
+          { turn_visuals: { funnel_params: { product: "生椰拿铁", channel: "外卖", time_window: "14:00-16:00" }, coupon_comparisons: [q1Old] } },
+          { turn_visuals: { coupon_comparisons: [q1NewMargin] } }
+        ];
+        const recKeptActive = reconcileAdoptedReviews(adoptedMap, turnsOtherProd, "sigB", "生椰拿铁");
+        const recInvalidated = reconcileAdoptedReviews(adoptedMap, turnsChangedCost, "sigB", "生椰拿铁");
+        print(JSON.stringify({ m2, m2Extra, mCent1, mCent4, key101, key104, fmt699, fmt696, mUnreachable, mBlocked, parsedNums, vBlank, v112, v120, ownerLines, ownerUnreachable, staffText, recKeptActive, recInvalidated }));
+        """
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tmp:
+            tmp.write(driver)
+            tmp.flush()
+            proc = subprocess.run([jsc_path, tmp.name], capture_output=True, text=True, check=True)
+        out = json.loads(proc.stdout.strip())
+
+        self.assertEqual((out["m2"]["postMargin"], out["m2"]["breakevenCups"], out["m2"]["trialBreakevenCups"]), (8, 188, 113))
+        self.assertEqual((out["m2Extra"]["postMargin"], out["m2Extra"]["breakevenCups"], out["m2Extra"]["trialBreakevenCups"]), (6, 250, 150))
+        self.assertNotEqual(out["key101"], out["key104"])
+        self.assertEqual((out["key101"], out["key104"]), ("0::200::101", "0::200::104"))
+        self.assertEqual((out["mCent1"]["postMargin"], out["mCent1"]["breakevenCups"], out["fmt699"]), (6.99, 215, "6.99"))
+        self.assertEqual((out["mCent4"]["postMargin"], out["mCent4"]["breakevenCups"], out["fmt696"]), (6.96, 216, "6.96"))
+        self.assertFalse(out["mUnreachable"]["feasible"])
+        self.assertFalse(out["mUnreachable"]["reachableAtCurrentTraffic"])
+        self.assertEqual(out["mUnreachable"]["infeasibleReason"], "insufficient_current_traffic")
+        self.assertEqual((out["mUnreachable"]["breakevenCups"], out["mUnreachable"]["visitsPeriod"]), (1500, 1000))
+        self.assertLessEqual(out["mUnreachable"]["maxRate"], 100)
+        self.assertLessEqual(out["m2"]["maxRate"], 100)
+        self.assertIn("现有访问量不足", "".join(out["ownerUnreachable"]))
+        self.assertFalse(out["mBlocked"]["feasible"])
+        self.assertEqual(out["mBlocked"]["infeasibleReason"], "nonpositive_post_coupon_margin")
+        self.assertEqual(
+            [(p["valid"], p["incomplete"], p["value"]) for p in out["parsedNums"]],
+            [
+                (True, False, 0),
+                (False, True, 0),
+                (True, False, 1),
+                (False, True, 0),
+                (True, False, 1.5),
+                (True, False, 0.5),
+                (False, False, 0),
+                (False, False, 0),
+                (False, False, 0),
+            ],
+        )
+        self.assertEqual(out["recKeptActive"]["sigB::0::100::0"]["status"], "active")
+        self.assertEqual(out["recInvalidated"]["sigB::0::100::0"]["status"], "needs_reconfirm")
+        self.assertEqual(out["recInvalidated"]["sigB::0::100::0"]["latestBaseMargin"], 20)
+        self.assertEqual(out["recInvalidated"]["sigB::0::100::0"]["latestBreakevenCups"], 158)
+        self.assertFalse(out["vBlank"]["filled"])
+        self.assertEqual(out["vBlank"]["shortLabel"], "待填报")
+        self.assertFalse(out["v112"]["ok"])
+        self.assertEqual(out["v112"]["actualContrib"], 896)
+        self.assertEqual(out["v112"]["diff"], -4)
+        self.assertIn("¥896", out["v112"]["detail"])
+        self.assertIn("¥900", out["v112"]["detail"])
+        self.assertIn("少 ¥4", out["v112"]["detail"])
+        self.assertNotIn("发券造成损失", out["v112"]["detail"])
+        self.assertTrue(out["v120"]["ok"])
+        self.assertIn("达到无券参考期单品贡献线，可继续观察", out["v120"]["headline"])
+        self.assertNotIn("证明新增客流", out["v120"]["detail"])
+        self.assertNotIn("说明增量客流覆盖了让利成本", out["v120"]["detail"])
+        self.assertIn("250", "".join(out["ownerLines"]))
+        staff_text = out["staffText"]
+        for forbidden in ("¥", "元", "成本", "毛利", "贡献", "追平", "门槛", "900", "188", "113", "提示语", "两成", "20%", "6 杯"):
+            self.assertNotIn(forbidden, staff_text)
 
     def test_http_server_loopback(self):
         try:

@@ -31,6 +31,12 @@ from .rules import assess_funnel
 ROOT_DIR = Path(__file__).resolve().parent.parent
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
 RETEST_PATH = ROOT_DIR / "验收" / "Web智能体复测.json"
+VALID_SCENARIOS = ("A", "B", "C", "D", "T2")
+
+
+def _dataset_signature(dataset):
+    return str(hash(dataset))
+
 
 MAX_MESSAGE_CHARS = 500
 CASE_LABELS = {
@@ -74,13 +80,16 @@ def _build_proactive_alert(dataset, scenario):
         return {
             "has_alert": False,
             "scenario": scenario,
+            "anomalies": [],
+            "next_action": "monitor",
+            "mixed_signals": False,
             "scanned_products": len(prod_groups),
             "calm_products": [g["product"] for g in prod_groups if g.get("product")],
             "store_change": store_change,
             "tone": "calm",
-            "kicker": "AI 自动巡检 · 整体平稳",
+            "kicker": "门店巡检 · 整体平稳",
             "title": "本周全店饮品整体平稳，暂无需主动干预",
-            "summary": "已自动核对全店 4 款饮品的外卖分时段与堂食明细，均未触及 10% 显著走低阈值。如有具体想查的单品或平台活动，可直接提问。",
+            "summary": "已自动核对全店 4 款饮品的外卖分时段与堂食明细，均未触及 10% 显著走低阈值。如有具体想查的单品或活动，可直接提问。",
             "primary_action": None,
             "secondary_action": None,
         }
@@ -111,6 +120,7 @@ def _build_proactive_alert(dataset, scenario):
         and (g.get("change_pct") is None or g["change_pct"] > -10.0)
     ]
 
+    anomalies = list(assessment.get("anomalies") or [])
     next_action = assessment.get("next_action")
     mixed = bool(assessment.get("mixed_signals"))
     cups_a = top.get("cups_a")
@@ -123,89 +133,130 @@ def _build_proactive_alert(dataset, scenario):
     if next_action == "request_missing_records":
         cov_pct = round((cur.get("log_coverage") or 0) * 100)
         tone = "caramel"
-        kicker = "账本阻断 · 可售日志缺失"
-        title = f"已卖出 {cups_b} 杯，但本周可售日志缺失（覆盖率 {cov_pct}%），严禁直接算补贴"
+        kicker = "可售日志缺失"
+        title = f"{product}午后少卖 {drop_abs} 杯"
         summary = (
-            f"{product}{channel} {timeslot} 较上周少卖 {drop_abs} 杯，但后台可售日志不完整，无法分辨「真卖不动」还是「系统漏记/未开单」。"
-            "已锁住补贴测算，请先补齐营业记录。"
+            f"可售记录缺失（覆盖率 {cov_pct}%），暂时无法判断是否与断货有关。"
+            f"已记录：{cups_b} 杯销量、{cur.get('total_visits')} 次访问。"
         )
         primary_action = {
             "mode": "send",
-            "label": "核查日志缺口与已知数据",
-            "prompt": f"{product}最近下午卖不动了，多赚钱优先，帮我查一下现有数据还能说明什么、缺了哪些记录",
+            "label": "查看日志缺口",
+            "prompt": f"{product}{channel} {timeslot} 可售日志有缺失，帮我看看已有多少销量和访问记录、还缺哪些时段？",
         }
         secondary_action = {
             "mode": "fill",
-            "label": "了解缺日志为何不能算补贴",
-            "prompt": "既然后台已经看到销量和访问量了，为什么还不能直接帮我算平台 2 元补贴？",
+            "label": "了解缺日志为何暂不算补贴",
+            "prompt": "既然后台已经看到销量和访问量了，为什么还不能直接测算 2 元补贴门槛？",
         }
     elif mixed:
         tone = "caramel"
-        kicker = "复合异常 · 售罄与转化双走低"
-        title = f"同时出现 {sold_label} 售罄与转化走低（{_format_num_brief(base.get('conv_per_100_avail_visits'))} → {_format_num_brief(cur.get('conv_per_100_avail_visits'))}），先保可售再看转化"
-        summary = (
-            f"{product}{channel} {timeslot} 少卖 {drop_abs} 杯，可售时长缩至 {cur.get('available_minutes')} 分钟且可售期间转化同步回落。"
-            "未解决断货前不能估算或拆因，建议先恢复可售再排查竞品与补贴门槛。"
-        )
+        has_supply = "supply" in anomalies
+        has_traffic = "traffic" in anomalies
+        has_conv = "conversion" in anomalies
+        sig_names = [
+            "可售供给" if s == "supply" else ("进店访问" if s == "traffic" else "可售转化")
+            for s in anomalies
+        ]
+        kicker = f"混合异常 · {'与'.join(sig_names)}走低"
+        if has_supply and has_conv and not has_traffic:
+            title = f"{product}午后少卖 {drop_abs} 杯（售罄与转化双走低）"
+            summary = (
+                f"{channel} {timeslot} 可售缩至 {cur.get('available_minutes')} 分钟（{sold_label} 售罄），"
+                f"且可售转化从 {_format_num_brief(base.get('conv_per_100_avail_visits'))} 降至 {_format_num_brief(cur.get('conv_per_100_avail_visits'))}。"
+                "建议先核实下架原因再排查转化。"
+            )
+            action_prompt = f"{product}{channel} {timeslot} 最近少卖了，帮我同时核查售罄和转化两件事并排个先后顺序"
+        elif has_traffic and has_conv and not has_supply:
+            title = f"{product}午后访问与转化同步下降"
+            summary = (
+                f"{channel} {timeslot} 全程 {cur.get('available_minutes')} 分钟可售、未发生断货，"
+                f"进店访问由 {base.get('total_visits')} 降至 {cur.get('total_visits')} 次，可售转化由 "
+                f"{_format_num_brief(base.get('conv_per_100_avail_visits'))} 降至 {_format_num_brief(cur.get('conv_per_100_avail_visits'))}。"
+                "建议先核查入口流量变化再排查转化。"
+            )
+            action_prompt = f"{product}{channel} {timeslot} 全程有货但少卖了，帮我把访问和转化两项变化查清楚并排个先后顺序"
+        else:
+            title = f"{product}午后少卖 {drop_abs} 杯（多项指标同步走低）"
+            avail_note = f"出现 {sold_label} 售罄（可售 {cur.get('available_minutes')} 分），" if has_supply else f"全程 {cur.get('available_minutes')} 分钟可售（无售罄），"
+            summary = (
+                f"{channel} {timeslot} {avail_note}主要异常出现在{'、'.join(sig_names)}，"
+                "建议按可核查成本从先到后逐一排查。"
+            )
+            action_prompt = f"{product}{channel} {timeslot} 多项指标走低，帮我查清楚原因并排好排查顺序"
         primary_action = {
             "mode": "send",
-            "label": "展开混合原因排查顺序",
-            "prompt": f"{product}最近下午卖不动了，多赚钱优先，帮我把售罄和转化两件事拆清楚并排个先后顺序",
+            "label": "一起查原因",
+            "prompt": action_prompt,
         }
         secondary_action = {
             "mode": "fill",
-            "label": "补充商圈竞品情况",
-            "prompt": "对面写字楼这周新开了家 9.9 咖啡抢下午茶客流，结合门店数据帮我看看现在该先做什么？",
+            "label": "补充门店现场情况",
+            "prompt": "最近写字楼周边有新开竞品分流，结合门店记录看看优先先查哪一项？",
         }
     elif next_action == "check_unavailable_reason":
         tone = "rust"
-        kicker = "需先处理 · 午后连续售罄"
-        title = f"先别报平台 2 元补贴：每天 {sold_label} 已连续售罄"
+        kicker = "午后连续售罄"
+        title = f"{product}午后销量下降 {abs(round(top.get('change_pct') or 25))}%"
         summary = (
-            f"{product}{channel} {timeslot} 少了 {drop_abs} 杯（{cups_a} → {cups_b} 杯），但能买时每百次访问仍成交 "
-            f"{_format_num_brief(cur.get('conv_per_100_avail_visits'))} 杯、口碑没掉，{sold_label} 后白白漏掉 "
-            f"{cur.get('unavailable_visits')} 次进店访问。先报补贴只会加快断货并平白让利。"
+            f"{channel} {timeslot} 少卖 {drop_abs} 杯（{cups_a} → {cups_b}）；{sold_label} 有连续售罄记录（漏失 "
+            f"{cur.get('unavailable_visits')} 次访问），有货时每百次访问仍成交 {_format_num_brief(cur.get('conv_per_100_avail_visits'))} 杯，建议先核实可售情况。"
         )
         primary_action = {
             "mode": "send",
-            "label": "展开结构化原因拆解",
-            "prompt": f"平台催我报{product}下午茶 2 元补贴，多赚钱优先，先帮我查清原因再决定要不要报",
+            "label": "一起查原因",
+            "prompt": f"平台催我报{product}下午茶 2 元补贴，先帮我查清原因再决定要不要报",
         }
         secondary_action = {
             "mode": "fill",
             "label": "补充现场原因（人手 / 备料）",
-            "prompt": "不是缺椰浆，是下午兼职三点半下班一个人忙不过来关了外卖，这种情况下我该怎么处理？",
+            "prompt": "不是缺椰浆，是下午兼职三点半下班一个人忙不过来关了外卖，这种情况下该怎么处理？",
         }
-    elif next_action == "check_conversion_context":
+    elif next_action == "check_traffic_change":
         tone = "caramel"
-        kicker = "待拍板 · 全程可售但转化走低"
-        promo_txt = f"且上周 {promo_end['face_value']} 元平台补贴刚到期，" if promo_end else ""
-        title = (
-            f"货不断档、客流也没少，但转化从 {_format_num_brief(base.get('conv_per_100_avail_visits'))} "
-            f"跌到 {_format_num_brief(cur.get('conv_per_100_avail_visits'))}"
-        )
+        kicker = "进店访问下滑"
+        title = f"{product}午后进店访问减少 {abs(round(assessment['checks'][1]['relative_change_pct'] or 25))}%"
         summary = (
-            f"{product}{channel} {timeslot} 本周全程 {cur.get('available_minutes')} 分钟可售、访问稳定在 {cur.get('total_visits')} 次，"
-            f"{promo_txt}少卖 {drop_abs} 杯主因是进店后下单意愿走弱。报单杯实收与成本即可用盈亏沙盘算清补贴底线。"
+            f"{channel} {timeslot} 少卖 {drop_abs} 杯；全程 {cur.get('available_minutes')} 分钟可售且整体可售转化稳在 "
+            f"{_format_num_brief(cur.get('conv_per_100_avail_visits'))}，总访问由 {base.get('total_visits')} 降至 {cur.get('total_visits')} 次。建议先核查平台榜单排名与入口曝光变化。"
         )
         primary_action = {
             "mode": "send",
-            "label": "查清转化下滑并准备算账",
-            "prompt": f"平台催我报{product}下午茶 2 元补贴，多赚钱优先，帮我查清原因并告诉我怎么算保本账",
+            "label": "一起查原因",
+            "prompt": f"{product}{channel} {timeslot} 最近少卖了 {drop_abs} 杯，帮我查一下是没货、人少了还是大家不买了",
         }
         secondary_action = {
             "mode": "fill",
-            "label": "填入成本直接算补贴底线",
-            "prompt": f"{product}扣券前每杯到手实收18元，原料和包材每杯8元，平台2元补贴由商家全额承担，先查清转化再帮我算保本线",
+            "label": "对比店内其他饮品",
+            "prompt": "冰美式和燕麦拿铁这周表现怎么样，是不是整店午后流量都下来了？",
+        }
+    elif next_action == "check_conversion_context":
+        tone = "caramel"
+        kicker = "可售转化走低"
+        promo_txt = f"上周 {promo_end['face_value']} 元补贴已停用，" if promo_end else ""
+        title = f"{product}午后销量下降 {abs(round(top.get('change_pct') or 25))}%（全程可售）"
+        summary = (
+            f"{channel} {timeslot} 全程 {cur.get('available_minutes')} 分钟有货、访问稳定在 {cur.get('total_visits')} 次，"
+            f"{promo_txt}可售转化从 {_format_num_brief(base.get('conv_per_100_avail_visits'))} 降至 {_format_num_brief(cur.get('conv_per_100_avail_visits'))}。"
+        )
+        primary_action = {
+            "mode": "send",
+            "label": "一起查原因",
+            "prompt": f"平台催我报{product}下午茶 2 元补贴，先帮我核查原因再评估是否需要试券",
+        }
+        secondary_action = {
+            "mode": "fill",
+            "label": "填入成本算券门槛",
+            "prompt": "生椰拿铁扣券前每杯实收18元，原料包材成本8元，平台2元补贴由商家全额承担，帮我算算发券门槛",
         }
     else:
         tone = "caramel"
-        kicker = "巡检提醒 · 需复核进店与转化"
-        title = f"{product}{channel} {timeslot} 少卖 {drop_abs} 杯，建议进一步排查"
-        summary = f"该时段销量从 {cups_a} 杯降至 {cups_b} 杯，可展开详情核对访问与转化变化。"
+        kicker = "巡检提醒"
+        title = f"{product}{channel} {timeslot} 少卖 {drop_abs} 杯"
+        summary = f"该时段销量从 {cups_a} 杯降至 {cups_b} 杯，可进入对话核对明细变化。"
         primary_action = {
             "mode": "send",
-            "label": "展开结构化原因拆解",
+            "label": "一起查原因",
             "prompt": f"{product}最近 {timeslot} 少卖了，帮我查清原因",
         }
         secondary_action = {
@@ -217,6 +268,10 @@ def _build_proactive_alert(dataset, scenario):
     return {
         "has_alert": True,
         "scenario": scenario,
+        "anomalies": anomalies,
+        "next_action": next_action,
+        "mixed_signals": mixed,
+        "sold_out_windows": sold_wins,
         "product": product,
         "channel": channel,
         "timeslot": timeslot,
@@ -233,6 +288,7 @@ def _build_proactive_alert(dataset, scenario):
         "kicker": kicker,
         "title": title,
         "summary": summary,
+        "cta_label": primary_action["label"],
         "primary_action": primary_action,
         "secondary_action": secondary_action,
     }
@@ -574,8 +630,8 @@ class DemoController:
         return items
 
     def create_session(self, *, scenario="A", timeout_once=False, owner_id="default"):
-        if scenario not in ("A", "B", "C", "T2"):
-            raise ValueError("情境仅支持 A、B、C 或 T2")
+        if scenario not in VALID_SCENARIOS:
+            raise ValueError("情境仅支持 A、B、C、D 或 T2")
         sid = "s_" + uuid4().hex[:8]
         provider = self._provider_factory()
         session = _Session(sid, provider, scenario, timeout_once, owner_id=owner_id)
@@ -597,8 +653,8 @@ class DemoController:
         return self.get_state(next_id, owner_id=owner_id)
 
     def reset_session(self, session_id="default", *, scenario="A", timeout_once=False, owner_id="default"):
-        if scenario not in ("A", "B", "C", "T2"):
-            raise ValueError("情境仅支持 A、B、C 或 T2")
+        if scenario not in VALID_SCENARIOS:
+            raise ValueError("情境仅支持 A、B、C、D 或 T2")
         provider = self._provider_factory()
         new_session = _Session(session_id, provider, scenario, timeout_once, owner_id=owner_id)
         with self._sessions_lock:
@@ -622,6 +678,8 @@ class DemoController:
             "base_scenario": session.base_scenario,
             "working_label": session.working_label,
             "has_working_edits": session.working_dataset != session.dataset,
+            "dataset_sig": _dataset_signature(session.dataset),
+            "working_dataset_sig": _dataset_signature(session.working_dataset),
             "timeout_once": session.timeout_once,
             "run_id": d.run.run_id,
             "provider_label": d.provider.label,
@@ -721,7 +779,7 @@ class DemoController:
                     target_ds = session.working_dataset
                     target_label = session.working_label
                     target_base = session.working_base_scenario
-                elif scenario in ("A", "B", "C", "T2"):
+                elif scenario in VALID_SCENARIOS:
                     target_ds = build_dataset(scenario)
                     target_label = scenario
                     target_base = scenario
@@ -778,12 +836,14 @@ class DemoController:
             baseline, current = _focus_buckets(session.working_dataset)
             working_diff = _summarize_diff(diff_snapshots(session.dataset, session.working_dataset))
             compare_diff = None
-            if compare_scenario in ("A", "B", "C", "T2"):
+            if compare_scenario in VALID_SCENARIOS:
                 compare_diff = _summarize_diff(diff_snapshots(session.dataset, build_dataset(compare_scenario)))
             return {
                 "scenario": session.scenario,
                 "working_label": session.working_label,
                 "has_working_edits": session.working_dataset != session.dataset,
+                "dataset_sig": _dataset_signature(session.dataset),
+                "working_dataset_sig": _dataset_signature(session.working_dataset),
                 "baseline_buckets": baseline,
                 "current_buckets": current,
                 "working_diff": working_diff,
@@ -792,8 +852,8 @@ class DemoController:
             }
 
     def stage_scenario(self, session_id="default", scenario="B", *, owner_id="default"):
-        if scenario not in ("A", "B", "C", "T2"):
-            raise ValueError("情境仅支持 A、B、C 或 T2")
+        if scenario not in VALID_SCENARIOS:
+            raise ValueError("情境仅支持 A、B、C、D 或 T2")
         session = self._get_session(session_id, owner_id=owner_id)
         with session.lock:
             session.working_dataset = build_dataset(scenario)
@@ -1142,7 +1202,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="启动小店 AI 经营助手单页演示服务")
     parser.add_argument("--host", default="127.0.0.1", help="监听地址（默认 127.0.0.1）")
     parser.add_argument("--port", type=int, default=default_port, help=f"监听端口（默认 {default_port}）")
-    parser.add_argument("--scenario", choices=["A", "B", "C", "T2"], default="A", help="初始样本（默认 A）")
+    parser.add_argument("--scenario", choices=list(VALID_SCENARIOS), default="A", help="初始样本（默认 A）")
     parser.add_argument("--timeout-once", action="store_true", help="首次漏斗查询注入一次超时")
     args = parser.parse_args(argv)
 

@@ -10,7 +10,7 @@ from .providers import ModelError, from_env
 
 def main():
     parser = argparse.ArgumentParser(description="以自然语言询问门店经营问题")
-    parser.add_argument("--scenario", choices=["A", "B", "C", "T2"], default="A")
+    parser.add_argument("--scenario", choices=["A", "B", "C", "D", "T2"], default="A")
     parser.add_argument("--timeout-once", action="store_true", help="首次明细查询注入一次超时")
     parser.add_argument("--output", type=Path, help="保存对话及本轮证据 JSON")
     args = parser.parse_args()

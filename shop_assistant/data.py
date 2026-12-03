@@ -91,21 +91,24 @@ def _spread(total, index, length):
 
 def _focus_day(scenario, day, baseline):
     if baseline:
-        counts = (5,) * 8
+        pairs = ((5, 25),) * 8
         open_slots = 8
     elif scenario == "A":
-        counts = (5, 5, 5, 5, 5, 5, 0, 0)
+        pairs = ((5, 25),) * 6 + ((0, 25),) * 2
         open_slots = 6
     elif scenario == "B":
-        counts = (4, 4, 4, 3, 4, 4, 4, 3)
+        pairs = ((4, 25), (4, 25), (4, 25), (3, 25), (4, 25), (4, 25), (4, 25), (3, 25))
+        open_slots = 8
+    elif scenario == "D":
+        pairs = ((4, 20), (4, 20), (4, 20), (3, 15), (4, 20), (4, 20), (4, 20), (3, 15))
         open_slots = 8
     else:
-        counts = (4, 4, 4, 4, 4, 4, 4, 0)
+        pairs = ((4, 25),) * 7 + ((0, 25),)
         open_slots = 7
-    for i, cups in enumerate(counts):
+    for i, (cups, visits) in enumerate(pairs):
         start = f"{14 + i // 4:02d}:{15 * (i % 4):02d}"
         status = AVAILABLE if i < open_slots else SOLD_OUT
-        yield Bucket(STORE, PRODUCT, "外卖", day, start, cups, 25, status)
+        yield Bucket(STORE, PRODUCT, "外卖", day, start, cups, visits, status)
 
 
 def _other_rows(product, channel, days, start_hour, end_hour, total):
@@ -118,12 +121,20 @@ def _other_rows(product, channel, days, start_hour, end_hour, total):
             yield Bucket(STORE, product, channel, day, start, cups, 4 + 4 * cups, AVAILABLE)
 
 
+_SECONDARY_CHANNEL_TOTALS = {
+    # Week 0 delivery sums: 185 + 332 + 242 = 759; with focus product 600 => 1,359 / 2,090 (65.02%)
+    "桂花乌龙拿铁": ((105, 185), (101, 185)),
+    "冰美式": ((188, 332), (187, 331)),
+    "燕麦拿铁": ((138, 242), (139, 244)),
+}
+
+
 def build_dataset(scenario="A"):
     """Construct two weeks of raw local records. T2 masks A's recent availability log."""
     if scenario == "T2":
         return remove_coverage(build_dataset("A"))
-    if scenario not in ("A", "B", "C"):
-        raise ValueError("情境必须为 A、B、C 或 T2")
+    if scenario not in ("A", "B", "C", "D"):
+        raise ValueError("情境必须为 A、B、C、D 或 T2")
 
     buckets = []
     for week, period in enumerate((PERIOD_A, PERIOD_B)):
@@ -140,16 +151,13 @@ def build_dataset(scenario="A"):
         ):
             buckets.extend(_other_rows(PRODUCT, channel, days, first, last, totals[week]))
 
-        for product, totals in (
-            ("桂花乌龙拿铁", (290, 286)), ("冰美式", (520, 518)), ("燕麦拿铁", (380, 383)),
-        ):
-            # Equal channel split, with any odd cup assigned to delivery.
-            dine_in = totals[week] // 2
-            for channel, total in (("堂食", dine_in), ("外卖", totals[week] - dine_in)):
+        for product, week_splits in _SECONDARY_CHANNEL_TOTALS.items():
+            dine_in_total, delivery_total = week_splits[week]
+            for channel, total in (("堂食", dine_in_total), ("外卖", delivery_total)):
                 buckets.extend(_other_rows(product, channel, days, 10, 20, total))
 
-    coupon = Promotion(STORE, PRODUCT, "外卖", *PERIOD_A, *AFTERNOON, 2, True)
-    return Dataset(tuple(sorted(buckets, key=lambda row: row.key)), (coupon,))
+    promotions = () if scenario == "D" else (Promotion(STORE, PRODUCT, "外卖", *PERIOD_A, *AFTERNOON, 2, True),)
+    return Dataset(tuple(sorted(buckets, key=lambda row: row.key)), promotions)
 
 
 def edit_bucket(dataset, *, date, start, store=STORE, product=PRODUCT, channel="外卖",

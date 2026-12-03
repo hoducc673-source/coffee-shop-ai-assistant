@@ -45,6 +45,49 @@ class ShopAgentTests(unittest.TestCase):
         self.assertEqual(reply["provenance"]["status"], "verified")
         self.assertEqual(agent.run.records[0]["name"], "sales_breakdown")
 
+    def test_sample_d_and_traffic_conversion_mixed_assessment(self):
+        import json
+
+        class _MixedStub:
+            label = "deepseek/stub"
+
+            def complete_messages(self, messages, tools=None):
+                last = messages[-1]
+                if last["role"] == "tool":
+                    data = json.loads(last["content"])
+                    cur = data["funnel"]["current"]
+                    anomalies = data["rule_assessment"]["anomalies"]
+                    if anomalies == ["traffic"]:
+                        return {
+                            "content": f"全程 {cur['available_minutes']} 分钟可售，可售转化稳定在 {cur['conv_per_100_avail_visits']}，少卖主要因总访问降至 {cur['total_visits']} 次，建议先查平台榜单排名与入口曝光。",
+                            "tool_calls": [],
+                        }
+                    return {
+                        "content": f"全程 {cur['available_minutes']} 分钟可售，访问降至 {cur['total_visits']} 次且转化降至 {cur['conv_per_100_avail_visits']}，需先查入口曝光，再决定是否核查转化与补贴。",
+                        "tool_calls": [],
+                    }
+                if last["role"] == "user" and ("少" in last["content"] or "跌" in last["content"]):
+                    return {"content": "", "tool_calls": [{"id": "fd", "name": "funnel_and_supply", "arguments": {"product": "生椰拿铁", "channel": "外卖", "time_window": "14:00-16:00"}}]}
+                return {"content": "请告诉我具体关注的饮品与目标。", "tool_calls": []}
+
+        agent_d = ShopAgent(_MixedStub(), scenario="D")
+        reply_d = agent_d.send("生椰拿铁下午少卖了 50 杯，怎么回事？")
+        self.assertIn("750", reply_d["text"])
+        self.assertNotIn("老客", reply_d["text"])
+        self.assertNotIn("口碑没掉", reply_d["text"])
+
+        from shop_assistant.data import AVAILABLE, PERIOD_B, build_dataset, edit_bucket
+        ds_tc = build_dataset("B")
+        for idx_b, b in enumerate(ds_tc.buckets):
+            if b.product == "生椰拿铁" and b.channel == "外卖" and PERIOD_B[0] <= b.date <= PERIOD_B[1] and "14:00" <= b.start < "16:00":
+                cups_val = 3 if (idx_b % 5) in (0, 2, 4) else 4
+                ds_tc = edit_bucket(ds_tc, date=b.date, start=b.start, visits=20, cups=cups_val, availability=AVAILABLE)
+        agent_tc = ShopAgent(_MixedStub(), dataset=ds_tc, scenario="TC")
+        reply_tc = agent_tc.send("生椰拿铁下午少卖了，帮我查原因")
+        self.assertIn("800", reply_tc["text"])
+        self.assertIn("600", reply_tc["text"])
+        self.assertNotIn("售罄", reply_tc["text"])
+
     def test_r5_rewrite_catches_invented_500_yuan(self):
         def handler(messages, tools):
             last = messages[-1]

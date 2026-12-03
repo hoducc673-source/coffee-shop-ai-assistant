@@ -96,3 +96,25 @@ class DialogueTests(unittest.TestCase):
         self.p.next_terms = {"net":None,"cost":8,"face":None,"funding":None}
         self.assertEqual(chat.send("原料每杯8元")["card"]["action"], "coupon")
         self.assertEqual(chat.send("直接打八折呢")["kind"], "clarification")
+
+    def test_cli_supports_scenario_d_choice_and_traffic_diagnosis(self):
+        from pathlib import Path
+        import subprocess
+        import sys
+
+        proc = subprocess.run(
+            [sys.executable, "-m", "shop_assistant.chat", "--scenario", "D"],
+            input=":quit\n",
+            capture_output=True,
+            text=True,
+            cwd=str(Path(__file__).resolve().parent.parent),
+            check=False,
+        )
+        # If local Ollama isn't running, check parser accepted D cleanly before provider connection
+        self.assertNotIn("invalid choice: 'D'", proc.stderr)
+        chat_d = Dialogue(self.p, "D")
+        self.assertEqual(chat_d.scenario, "D")
+        chat_d.send("最近生椰拿铁卖不动了，帮我看看原因")
+        self.p.goal = "profit"
+        res = chat_d.send("想多赚点")
+        self.assertEqual(res["card"]["action"], "traffic")

@@ -3,8 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#F6F1E9" />
-  <title>街角咖啡 · AI 经营搭档</title>
+  <title>街角咖啡 · 小店 AI 经营助手</title>
   <style>
     :root {
       --paper: #F6F1E9;
@@ -25,143 +24,182 @@
       --rust: #B8382C;
       --rust-soft: #FDECEB;
       --rust-border: #F2B8B2;
-      --shadow: 0 2px 18px rgba(35, 26, 21, 0.05);
-      --shadow-float: 0 8px 28px rgba(35, 26, 21, 0.08);
-      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
       --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-card: 0 2px 16px rgba(35, 26, 21, 0.04);
+      --shadow-float: 0 12px 32px rgba(35, 26, 21, 0.14);
     }
 
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
       background:
-        radial-gradient(ellipse 75% 45% at 50% 0%, #FCF9F3 0%, transparent 72%),
-        radial-gradient(ellipse 60% 45% at 85% 95%, #EDE4D5 0%, transparent 70%),
+        radial-gradient(ellipse 80% 40% at 50% 0%, #FCF9F3 0%, transparent 72%),
         var(--paper);
       color: var(--ink);
       font-family: var(--sans);
-      font-size: 14.5px;
-      line-height: 1.65;
+      font-size: 13.5px;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
     .num { font-variant-numeric: tabular-nums; }
-    .serif { font-family: var(--serif); }
-    :focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+    .hidden { display: none !important; }
 
     button {
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.3;
       color: var(--ink);
       background: var(--cream);
       border: 1px solid var(--line-strong);
       border-radius: 999px;
-      padding: 7px 14px;
+      padding: 6px 13px;
       cursor: pointer;
-      touch-action: manipulation;
-      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+      white-space: nowrap;
     }
-    button:hover:not(:disabled) { background: var(--parchment); border-color: #B7A791; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:hover:not(:disabled) { background: var(--parchment); }
+    button:active:not(:disabled) { transform: scale(0.985); }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
     button.primary {
       background: var(--pine);
       border-color: var(--pine);
       color: #FFFDF9;
       font-weight: 600;
-      box-shadow: 0 2px 8px rgba(0, 98, 65, 0.16);
     }
     button.primary:hover:not(:disabled) { background: var(--pine-hover); border-color: var(--pine-hover); }
-    button.danger { background: var(--rust-soft); border-color: var(--rust-border); color: var(--rust); font-weight: 600; }
-    button.active-pill { background: var(--pine-soft); border-color: var(--pine); color: var(--pine); font-weight: 600; }
+    button.danger {
+      background: var(--rust-soft);
+      border-color: var(--rust-border);
+      color: var(--rust);
+      font-weight: 600;
+    }
+    button.danger:hover:not(:disabled) { background: #FADBD8; }
+    button.chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      background: var(--linen);
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+    button.chip:hover:not(:disabled) { background: var(--parchment); border-color: var(--pine); color: var(--pine); }
+    button.chip.active {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: #FFFDF9;
+      font-weight: 600;
+    }
 
-    select, input[type="number"], input[type="text"] {
+    input[type="text"], input[type="number"], select {
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 12.5px;
       color: var(--ink);
       background: var(--cream);
       border: 1px solid var(--line-strong);
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 5px 9px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--pine);
+      box-shadow: 0 0 0 2px rgba(0, 98, 65, 0.12);
     }
 
-    /* Clean Top Bar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      height: 54px;
+    /* App Shell & Fixed Desktop Viewport */
+    .app-shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 16px;
       display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+    }
+    @media (min-width: 860px) {
+      .app-shell:not(.force-narrow) {
+        height: 100vh;
+        overflow: hidden;
+      }
+    }
+
+    /* Top Bar */
+    .topbar {
+      flex-shrink: 0;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 0 24px;
-      background: rgba(246, 241, 233, 0.9);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--line);
+      gap: 10px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 9px 15px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      z-index: 30;
     }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand-mark { width: 22px; height: 22px; color: var(--pine); flex-shrink: 0; }
-    .brand-title { font-family: var(--serif); font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
-    .brand-sub { font-size: 12.5px; color: var(--ink-muted); white-space: nowrap; }
-    .top-right { display: flex; align-items: center; gap: 8px; position: relative; flex-shrink: 0; }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand-mark { width: 20px; height: 20px; color: var(--pine); align-self: center; flex-shrink: 0; }
+    .brand-title { font-family: var(--serif); font-size: 18px; font-weight: 700; color: var(--ink); }
+    .brand-sub { font-size: 12px; color: var(--ink-muted); }
 
+    .top-right { display: flex; align-items: center; gap: 8px; position: relative; }
     .sample-trigger {
-      background: var(--pine-soft);
-      border-color: var(--pine-border);
-      color: var(--pine);
+      background: var(--linen);
+      border-color: var(--line-strong);
       font-weight: 600;
-    }
-    .sample-trigger:hover:not(:disabled) {
-      background: #DFEFE7;
-      border-color: var(--pine);
+      color: var(--ink);
     }
 
+    /* Popover Menu */
     .tools-popover {
       position: absolute;
       top: calc(100% + 8px);
       right: 0;
-      width: 268px;
+      width: 280px;
       background: var(--cream);
       border: 1px solid var(--line-strong);
-      border-radius: 14px;
-      box-shadow: 0 14px 36px rgba(35, 26, 21, 0.14);
-      padding: 10px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-float);
+      padding: 6px;
       display: none;
       flex-direction: column;
-      gap: 4px;
-      z-index: 50;
+      gap: 3px;
+      z-index: 45;
     }
     .tools-popover.open { display: flex; }
     .popover-item {
-      width: 100%;
-      text-align: left;
-      border-radius: 9px;
-      padding: 8px 10px;
-      border: 1px solid transparent;
+      border: none;
+      border-radius: 8px;
       background: transparent;
+      text-align: left;
+      padding: 8px 11px;
+      font-size: 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 13px;
+      gap: 8px;
+      width: 100%;
     }
-    .popover-item:hover:not(:disabled) { background: var(--parchment); border-color: var(--line); }
+    .popover-item:hover:not(:disabled) { background: var(--parchment); }
     .popover-badge {
       font-size: 11px;
-      padding: 1px 7px;
+      padding: 2px 7px;
       border-radius: 999px;
-      background: var(--parchment);
+      background: var(--linen);
       color: var(--ink-muted);
     }
-    .popover-badge.on { background: var(--rust-soft); color: var(--rust); }
-
+    .popover-badge.on { background: var(--caramel-soft); color: var(--caramel); font-weight: 600; }
     .popover-sessions {
-      margin-top: 6px;
-      padding-top: 6px;
       border-top: 1px solid var(--line);
-      max-height: 210px;
+      margin-top: 4px;
+      padding-top: 4px;
+      max-height: 200px;
       overflow-y: auto;
       display: none;
       flex-direction: column;
@@ -171,421 +209,617 @@
     .popover-session-row {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
-      padding: 6px 8px;
+      padding: 6px 10px;
       border-radius: 8px;
+      font-size: 12.5px;
       cursor: pointer;
     }
-    .popover-session-row:hover { background: var(--paper); }
-    .popover-session-row.active { background: var(--pine-soft); color: var(--pine); }
-    .popover-session-title {
-      flex: 1;
-      min-width: 0;
-      font-size: 12.5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .popover-session-row:hover { background: var(--parchment); }
+    .popover-session-row.active { background: var(--pine-soft); color: var(--pine); font-weight: 600; }
+    .popover-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
     .history-del-btn {
       border: none;
       background: transparent;
       color: var(--ink-muted);
-      padding: 2px 5px;
+      padding: 2px 6px;
+      font-size: 14px;
       border-radius: 5px;
-      font-size: 13px;
-      line-height: 1;
-      opacity: 0.65;
     }
-    .history-del-btn:hover { background: var(--rust-soft); color: var(--rust); opacity: 1; }
+    .history-del-btn:hover { background: var(--rust-soft); color: var(--rust); }
 
     /* Replay Bar */
     .replay-bar {
+      flex-shrink: 0;
       display: none;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 9px 24px;
-      background: var(--caramel-soft);
-      border-bottom: 1px solid var(--caramel-border);
-      color: #6B360A;
-      font-size: 13px;
-    }
-    .replay-bar.visible { display: flex; }
-    .replay-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    /* Pure Centered Single Column */
-    .main-stage {
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 0 22px;
-      min-height: calc(100vh - 54px);
-      display: flex;
-      flex-direction: column;
-    }
-    .main-stage.is-empty {
-      justify-content: center;
-      padding-top: 24px;
-      padding-bottom: 56px;
-    }
-    .chat-stream {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      padding: 24px 0 18px;
-    }
-    .is-empty .chat-stream {
-      padding: 0 0 18px;
-    }
-
-    /* Centered Editorial Welcome Hero */
-    .welcome-hero {
-      text-align: center;
-      padding: 0 12px;
-    }
-    .welcome-emblem {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: var(--pine-soft);
-      border: 1px solid var(--pine-border);
-      color: var(--pine);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-    }
-    .welcome-title {
-      font-family: var(--serif);
-      font-size: 28px;
-      font-weight: 700;
-      margin: 0 0 10px;
-      color: var(--ink);
-      letter-spacing: 0.01em;
-      text-wrap: balance;
-    }
-    .welcome-desc {
-      color: var(--ink-muted);
-      margin: 0 auto;
-      max-width: 54ch;
-      line-height: 1.75;
-      font-size: 14.5px;
-    }
-    .welcome-offline {
-      margin: 12px auto 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
+      gap: 10px;
       background: var(--caramel-soft);
       border: 1px solid var(--caramel-border);
-      color: var(--caramel);
+      border-radius: 10px;
+      padding: 8px 14px;
       font-size: 12.5px;
     }
+    .replay-bar.visible { display: flex; }
+    .replay-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 
-    /* Starter Grid (shown under centered composer when empty) */
-    .starter-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 16px;
-    }
-    .starter-btn {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      text-align: left;
-      border-radius: 12px;
-      padding: 12px 15px;
+    /* Mobile Switcher */
+    .mobile-switcher {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
       background: var(--cream);
+      padding: 5px;
+      border-radius: 10px;
       border: 1px solid var(--line);
-      line-height: 1.5;
-      color: var(--ink);
-      box-shadow: 0 1px 6px rgba(35, 26, 21, 0.03);
-      transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+      flex-shrink: 0;
     }
-    .starter-btn:hover:not(:disabled) {
+    .mobile-tab {
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: center;
+    }
+    .mobile-tab.active {
       background: var(--pine-soft);
       border-color: var(--pine-border);
       color: var(--pine);
-      transform: translateY(-1px);
     }
-    .starter-ico {
-      width: 30px;
-      height: 30px;
+
+    /* Two-Column Workbench (~1/3 Left Inspection, ~2/3 Right Assistant) */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(295px, 33%) 1fr;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+    .app-shell.force-narrow .workbench { grid-template-columns: 1fr; }
+    .app-shell.force-narrow .mobile-switcher { display: grid; }
+    .app-shell.force-narrow .pane.narrow-hidden { display: none; }
+
+    @media (max-width: 859px) {
+      .app-shell { padding: 10px 10px 16px; }
+      .workbench { grid-template-columns: 1fr; }
+      .mobile-switcher { display: grid; }
+      .pane.narrow-hidden { display: none; }
+      .right-pane { min-height: 540px; }
+    }
+
+    .pane {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Left Pane: Store Inspection */
+    .left-pane {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    .pane-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .pane-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 1px; }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
       border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .status-wait { background: var(--rust-soft); color: var(--rust); border-color: var(--rust-border); }
+    .status-checking { background: var(--caramel-soft); color: var(--caramel); border-color: var(--caramel-border); }
+    .status-review { background: var(--pine-soft); color: var(--pine); border-color: var(--pine-border); }
+    .status-calm { background: var(--linen); color: var(--ink-muted); border-color: var(--line-strong); }
+
+    .inspect-card {
+      border: 1px solid var(--line-strong);
+      border-left: 4px solid var(--rust);
+      border-radius: 11px;
+      padding: 12px;
+      background: #FFFDFC;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .inspect-card.caramel { border-left-color: var(--caramel); }
+    .inspect-card.calm { border-left-color: var(--pine); background: var(--pine-soft); border-color: var(--pine-border); }
+    .inspect-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .inspect-card-title { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+    .inspect-card-fact { font-size: 12.5px; color: var(--ink-muted); line-height: 1.55; }
+    .inspect-card-meta { font-size: 11.5px; color: var(--ink-muted); }
+    .inspect-card-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 2px; }
+
+    .review-box {
+      border: 1px solid var(--pine-border);
       background: var(--pine-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .review-box.warn {
+      border-color: var(--caramel-border);
+      background: var(--caramel-soft);
+    }
+    .review-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
       color: var(--pine);
+    }
+    .review-box.warn .review-box-head { color: var(--caramel); }
+    .review-item-row { font-size: 12px; color: var(--ink); line-height: 1.5; }
+    .review-item-row strong { font-weight: 600; color: var(--ink); }
+    .zone-sub { font-weight: 400; font-size: 11.5px; color: var(--ink-muted); }
+    .review-collapse-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .review-collapse-bar strong { color: var(--ink); font-size: 12.5px; }
+
+    .calm-strip {
+      margin-top: auto;
+      border-top: 1px dashed var(--line-strong);
+      padding-top: 10px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+
+    /* Right Pane: Business Assistant */
+    .right-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .right-top {
+      flex-shrink: 0;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #FCF9F4;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .scope-badge {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
+      gap: 7px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .scope-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pine); flex-shrink: 0; }
+    .right-top-meta { font-size: 12px; color: var(--ink-muted); }
+
+    .stale-banner {
       flex-shrink: 0;
-      transition: background 150ms ease;
-    }
-    .starter-btn:hover:not(:disabled) .starter-ico {
-      background: var(--cream);
-    }
-    .starter-text {
-      flex: 1;
-      min-width: 0;
-    }
-
-    /* Composer Dock */
-    .composer-dock {
-      position: sticky;
-      bottom: 0;
-      background: linear-gradient(to bottom, rgba(246, 241, 233, 0), var(--paper) 22%);
-      padding-top: 10px;
-      padding-bottom: 18px;
-      margin-top: auto;
-    }
-    .is-empty .composer-dock {
-      position: static;
-      background: transparent;
-      padding-top: 0;
-      padding-bottom: 0;
-      margin-top: 0;
-    }
-    .progress-strip {
-      display: none;
-      margin-bottom: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: var(--pine-soft);
-      border: 1px solid var(--pine-border);
-      color: var(--pine);
-      font-size: 12.5px;
-      align-items: center;
-      gap: 8px;
-      width: fit-content;
-    }
-    .progress-strip.visible { display: inline-flex; }
-    .dot-pulse {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--pine);
-      animation: pulse 1.1s infinite ease-in-out;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 0.3; transform: scale(0.85); }
-      50% { opacity: 1; transform: scale(1.1); }
-    }
-    .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
-    .quick-replies:empty { display: none; }
-    .quick-chip {
-      font-size: 12.5px;
-      padding: 5px 12px;
-      background: var(--cream);
-      border: 1px solid var(--pine-border);
-      color: var(--pine);
-    }
-    .quick-chip:hover:not(:disabled) { background: var(--pine-soft); border-color: var(--pine); }
-
-    .composer-box {
+      padding: 9px 16px;
+      background: var(--caramel-soft);
+      border-bottom: 1px solid var(--caramel-border);
       display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      background: var(--cream);
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
-      padding: 7px 7px 7px 20px;
-      box-shadow: var(--shadow-float);
+      font-size: 12.5px;
     }
-    .composer-box:focus-within { border-color: var(--pine); }
-    .composer-box input {
-      flex: 1;
-      border: none;
-      background: transparent;
-      padding: 6px 4px;
-      outline: none;
-      min-width: 0;
-      font-size: 14.5px;
+    .stale-banner.fail {
+      background: var(--rust-soft);
+      border-bottom-color: var(--rust-border);
     }
 
-    /* Conversation Turns & Inline A->B Comparison */
+    .chat-stream {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chat-stream.is-stale { opacity: 0.72; }
+
+    /* Empty Right-Pane Welcome */
+    .welcome-empty {
+      margin: auto 0;
+      max-width: 640px;
+      align-self: center;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 12px 4px;
+    }
+    .welcome-title { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--ink); }
+    .welcome-desc { font-size: 13.5px; color: var(--ink-muted); line-height: 1.65; }
+    .welcome-offline {
+      font-size: 12.5px;
+      color: var(--caramel);
+      background: var(--caramel-soft);
+      border: 1px solid var(--caramel-border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) { .starter-grid { grid-template-columns: 1fr; } }
+    .starter-btn {
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: left;
+      white-space: normal;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.45;
+      background: #FCF9F4;
+    }
+    .starter-ico { color: var(--pine); margin-top: 1px; flex-shrink: 0; }
+
+    /* Chat Bubbles & Visual Cards */
+    .owner-row { display: flex; justify-content: flex-end; }
+    .owner-bubble {
+      max-width: 82%;
+      background: var(--pine);
+      color: #FFFDF9;
+      padding: 9px 14px;
+      border-radius: 14px 14px 4px 14px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .assistant-card {
+      background: #FAF6EE;
+      border: 1px solid var(--line);
+      border-radius: 4px 14px 14px 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
     .reanalysis-divider {
       text-align: center;
       font-size: 12px;
       color: var(--pine);
       background: var(--pine-soft);
-      border: 1px dashed var(--pine-border);
+      border: 1px solid var(--pine-border);
       border-radius: 999px;
-      padding: 5px 14px;
+      padding: 4px 12px;
       align-self: center;
     }
     .cmp-strip {
-      background: var(--cream);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 12px 16px;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
-      gap: 12px;
+      gap: 8px;
       align-items: center;
-      box-shadow: var(--shadow);
+    }
+    @media (max-width: 620px) {
+      .cmp-strip { grid-template-columns: 1fr; }
+      .cmp-arrow { display: none; }
     }
     .cmp-box {
-      padding: 8px 12px;
-      border-left: 3px solid var(--line-strong);
-      background: var(--paper);
-      border-radius: 0 8px 8px 0;
-      font-size: 12.5px;
-    }
-    .cmp-box.now { border-left-color: var(--pine); background: var(--pine-soft); }
-    .cmp-arrow { color: var(--pine); font-weight: 700; font-size: 18px; }
-
-    .owner-row { display: flex; justify-content: flex-end; }
-    .owner-bubble {
-      background: var(--pine);
-      color: #FFFDF9;
-      padding: 11px 17px;
-      border-radius: 18px 18px 4px 18px;
-      max-width: 78%;
-      font-size: 14.5px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .assistant-card {
       background: var(--cream);
       border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: var(--shadow);
-      padding: 22px 26px;
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 12px;
     }
-    .inline-visual {
-      padding-bottom: 16px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--line);
-    }
-    .stat-strip {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 12px;
-    }
-    .stat-cell { padding: 0 12px; border-right: 1px solid var(--line); }
-    .stat-cell:first-child { padding-left: 0; }
-    .stat-cell:last-child { border-right: none; padding-right: 0; }
-    .stat-label { font-size: 12px; color: var(--ink-muted); }
-    .stat-value { font-size: 17.5px; font-weight: 700; margin-top: 2px; color: var(--ink); }
-    .stat-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
+    .cmp-box.now { border-color: var(--pine-border); background: var(--pine-soft); }
+    .cmp-arrow { color: var(--ink-muted); font-weight: 700; }
 
+    .inline-visual {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .verdict-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .verdict-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .subst-badge {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: var(--linen);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+    .funnel-ladder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 600px) { .funnel-ladder { grid-template-columns: 1fr; } }
+    .stage-node {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #FAF6EF;
+    }
+    .stage-node.fail { border-color: var(--rust-border); background: var(--rust-soft); }
+    .stage-node.warn { border-color: var(--caramel-border); background: var(--caramel-soft); }
+    .stage-node.ok { border-color: var(--pine-border); background: var(--pine-soft); }
+    .stage-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; gap: 4px; }
+    .stage-status-fail { color: var(--rust); }
+    .stage-status-warn { color: var(--caramel); }
+    .stage-status-ok { color: var(--pine); }
+    .stage-metric { font-size: 14px; font-weight: 700; margin-top: 3px; }
+    .stage-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
+
+    /* 15-min Availability Strip */
     .timeline-row {
       display: grid;
-      grid-template-columns: 70px 1fr 124px;
+      grid-template-columns: 60px 1fr 112px;
+      gap: 8px;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 6px;
+      margin-top: 5px;
     }
-    .timeline-name { font-size: 12px; color: var(--ink-muted); }
-    .timeline-note { font-size: 12px; color: var(--ink-muted); text-align: right; }
+    .timeline-name { font-size: 11.5px; color: var(--ink-muted); }
+    .timeline-note { font-size: 11.5px; color: var(--ink-muted); text-align: right; }
     .bar-track {
       display: grid;
-      grid-template-columns: repeat(var(--slot-count, 8), minmax(0, 1fr));
+      grid-template-columns: repeat(var(--slot-count, 8), 1fr);
       gap: var(--slot-gap, 3px);
-      height: 17px;
     }
-    .slot { border-radius: 4px; }
-    .slot.available { background: #1E7555; }
-    .slot.sold_out {
-      background: repeating-linear-gradient(-45deg, var(--rust), var(--rust) 3.5px, #FCE4E2 3.5px, #FCE4E2 7px);
-      border: 1px solid var(--rust);
+    .slot { height: 12px; border-radius: 2px; background: #1E7555; }
+    .slot.out {
+      background: repeating-linear-gradient(-45deg, #B8382C, #B8382C 3px, #FCE4E2 3px, #FCE4E2 6px);
+      border: 1px solid #B8382C;
     }
-    .slot.unknown {
-      background: repeating-linear-gradient(45deg, #A89F94, #A89F94 3.5px, #F3EFE8 3.5px, #F3EFE8 7px);
+    .slot.unk {
+      background: repeating-linear-gradient(45deg, #A89F94, #A89F94 3px, #F3EFE8 3px, #F3EFE8 6px);
       border: 1px dashed #8C8175;
     }
     .axis-row {
       display: grid;
-      grid-template-columns: 70px 1fr 124px;
-      gap: 10px;
-      font-size: 11px;
-      color: var(--ink-muted);
+      grid-template-columns: 60px 1fr 112px;
+      gap: 8px;
+      margin-top: 3px;
     }
-    .axis-ticks { display: flex; justify-content: space-between; }
-    .legend {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      font-size: 11.5px;
-      color: var(--ink-muted);
-      margin-top: 6px;
-    }
+    .axis-ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-muted); }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--ink-muted); margin-top: 6px; }
     .legend span { display: inline-flex; align-items: center; gap: 5px; }
     .swatch { width: 12px; height: 9px; border-radius: 2px; display: inline-block; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; }
-    th { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
-    td.num, th.num { text-align: right; }
-    tr.highlight-row td { background: var(--pine-soft); font-weight: 600; color: var(--pine); }
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { font-size: 11.5px; color: var(--ink-muted); font-weight: 600; background: #FAF6EE; }
+    tr.highlight-row td { background: var(--caramel-soft); font-weight: 600; }
 
-    .error-banner {
-      background: var(--rust-soft);
-      border: 1px solid var(--rust-border);
-      color: var(--rust);
+    /* 3-Zone Coupon Ledger & Action Sheet */
+    .zone-box {
+      border: 1px solid var(--line-strong);
       border-radius: 10px;
-      padding: 10px 14px;
+      padding: 10px 12px;
+      background: #FCF9F4;
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .zone-box.pending { background: var(--caramel-soft); border-color: var(--caramel-border); }
+    .zone-box.adopted { background: var(--pine-soft); border-color: var(--pine-border); }
+    .zone-box.blocked { background: var(--rust-soft); border-color: var(--rust-border); }
+    .zone-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--pine);
+      display: flex;
       justify-content: space-between;
-      gap: 12px;
+      align-items: center;
       flex-wrap: wrap;
-      margin-bottom: 10px;
+      gap: 6px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 8px;
+    }
+    .kpi-name { font-size: 11px; color: var(--ink-muted); }
+    .kpi-val { font-size: 14px; font-weight: 700; margin-top: 1px; color: var(--ink); }
+
+    .sandbox-metrics { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-muted); align-items: center; }
+    .delta-good { color: var(--pine); font-weight: 700; }
+    .delta-bad { color: var(--rust); font-weight: 700; }
+
+    .reconcile-verdict {
+      font-size: 12.5px;
+      line-height: 1.55;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+    .reconcile-verdict.ok { background: var(--pine-soft); border-color: var(--pine-border); color: var(--pine); }
+    .reconcile-verdict.stop { background: var(--rust-soft); border-color: var(--rust-border); color: var(--rust); }
+
+    .copy-preview {
+      margin-top: 6px;
+      background: var(--cream);
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      white-space: pre-wrap;
+      color: var(--ink);
     }
 
-    .prose {
-      font-size: 15px;
-      line-height: 1.8;
-      color: var(--ink);
-      max-width: 68ch;
-    }
-    .prose p { margin: 0 0 11px; }
-    .prose p:last-child { margin-bottom: 0; }
-    .prose ul, .prose ol { margin: 6px 0 12px; padding-left: 20px; }
-    .prose li { margin-bottom: 5px; }
+    /* Prose & Collapsible Footer */
+    .prose { font-size: 13.5px; color: var(--ink); line-height: 1.68; }
+    .prose p + p { margin-top: 6px; }
+    .prose ul, .prose ol { margin: 6px 0 6px 20px; }
+    .prose li { margin-bottom: 4px; }
     .prose strong { font-weight: 600; color: #16100D; }
 
-    .turn-footer { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .turn-footer { margin-top: 4px; padding-top: 9px; border-top: 1px solid var(--line); }
     .turn-footer-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .turn-footer-left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .evidence-btn {
       border: none;
       background: transparent;
-      padding: 3px 0;
-      font-size: 12.5px;
+      padding: 2px 0;
+      font-size: 12px;
       color: var(--ink-muted);
       border-radius: 6px;
     }
     .evidence-btn:hover { background: transparent; color: var(--pine); }
     .verified-note { font-size: 12px; color: var(--pine); }
     .verified-note.warn { color: var(--caramel); }
-    .turn-evidence-body { margin-top: 10px; display: none; flex-direction: column; gap: 10px; }
+
+    .turn-evidence-body { margin-top: 9px; display: none; flex-direction: column; gap: 9px; }
     .turn-evidence-body.open { display: flex; }
-    .record-block {
+    .inline-drawer { margin-top: 9px; display: none; }
+    .inline-drawer.open { display: block; }
+
+    .trace-box {
       background: var(--paper);
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 10px 12px;
     }
+    .trace-heading { font-size: 12px; font-weight: 700; margin-bottom: 7px; color: var(--ink); }
+    .trace-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 680px) { .trace-grid { grid-template-columns: 1fr; } }
+    .trace-step {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .trace-step-title { font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+    .record-block {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
     pre.json-box {
       margin: 5px 0 0;
-      padding: 8px 10px;
+      padding: 7px 9px;
       background: var(--cream);
       border: 1px solid var(--line);
       border-radius: 7px;
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 11px;
       overflow-x: auto;
-      max-height: 180px;
+      max-height: 170px;
       white-space: pre-wrap;
       word-break: break-all;
     }
 
-    /* Slide-over Right Data Drawer */
+    .error-banner {
+      background: var(--rust-soft);
+      border: 1px solid var(--rust-border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--rust);
+    }
+
+    /* Sticky Bottom Composer Dock inside Right Pane */
+    .composer-dock {
+      flex-shrink: 0;
+      border-top: 1px solid var(--line);
+      background: #FCF9F4;
+      padding: 10px 15px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .progress-strip {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--pine);
+    }
+    .progress-strip.visible { display: flex; }
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--pine);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+    .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quick-chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      background: var(--linen);
+      border-color: var(--line-strong);
+    }
+    .quick-chip:hover:not(:disabled) { border-color: var(--pine); color: var(--pine); }
+
+    .composer-box { display: flex; gap: 8px; align-items: center; }
+    .composer-box input {
+      flex: 1;
+      padding: 9px 13px;
+      font-size: 13.5px;
+      border-radius: 999px;
+    }
+
+    /* Slide-over Data Drawer */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -596,7 +830,7 @@
     }
     .drawer-backdrop.open { display: flex; }
     .drawer-panel {
-      width: min(380px, 100%);
+      width: min(390px, 100%);
       height: 100%;
       background: var(--linen);
       border-left: 1px solid var(--line-strong);
@@ -604,7 +838,7 @@
       padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 15px;
       overflow-y: auto;
       overscroll-behavior: contain;
     }
@@ -615,10 +849,10 @@
       padding-bottom: 12px;
       border-bottom: 1px solid var(--line-strong);
     }
-    .drawer-title { font-family: var(--serif); font-size: 18px; font-weight: 700; margin: 0; }
+    .drawer-title { font-family: var(--serif); font-size: 18px; font-weight: 700; }
     .seg-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       background: #E4DAC9;
       padding: 5px;
@@ -628,7 +862,7 @@
       border: none;
       background: transparent;
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 8px 6px;
       font-weight: 500;
       color: #5C5047;
     }
@@ -648,11 +882,7 @@
       padding: 10px 12px;
       line-height: 1.55;
     }
-    .diff-box.ready {
-      background: var(--pine-soft);
-      color: var(--pine);
-      border-color: var(--pine-border);
-    }
+    .diff-box.ready { background: var(--pine-soft); color: var(--pine); border-color: var(--pine-border); }
     .drawer-ledger {
       margin-top: auto;
       padding-top: 14px;
@@ -662,7 +892,7 @@
       line-height: 1.7;
     }
 
-    /* Modal */
+    /* Bucket Edit Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -720,433 +950,105 @@
       border: 1px solid var(--line);
       border-radius: 10px;
     }
-
-    /* Interactive breakeven sandbox, 3-day reconciliation, store ticket & trace */
-    .sandbox-strip {
-      margin-top: 10px;
-      background: var(--linen);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 13px;
-    }
-    .sandbox-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .sandbox-label { font-size: 12.5px; font-weight: 600; color: var(--ink); }
-    .sandbox-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .sandbox-pill {
-      font-size: 11.5px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      background: var(--cream);
-      color: var(--ink-muted);
-    }
-    .sandbox-pill.active {
-      background: var(--pine-soft);
-      border-color: var(--pine-border);
-      color: var(--pine);
-      font-weight: 600;
-    }
-    .slider-row { display: flex; align-items: center; gap: 12px; }
-    .slider-row input[type="range"] {
-      flex: 1;
-      accent-color: var(--pine);
-      cursor: pointer;
-      min-width: 120px;
-    }
-    .slider-val {
-      min-width: 104px;
-      text-align: right;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .sandbox-metrics {
-      margin-top: 8px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 16px;
-      font-size: 12.5px;
-      color: var(--ink-muted);
-      align-items: center;
-    }
-    .delta-good { color: var(--pine); font-weight: 700; }
-    .delta-bad { color: var(--rust); font-weight: 700; }
-
-    .turn-footer-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .footer-pill-btn {
-      font-size: 12px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      background: var(--cream);
-      color: var(--ink-muted);
-      font-weight: 600;
-    }
-    .footer-pill-btn:hover:not(:disabled) { border-color: var(--pine); color: var(--pine); background: var(--cream); }
-    .footer-pill-btn.active {
-      background: var(--pine-soft);
-      border-color: var(--pine-border);
-      color: var(--pine);
-    }
-    .inline-drawer {
-      margin-top: 10px;
-      display: none;
-      background: var(--paper);
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-    .inline-drawer.open { display: block; }
-
-    .reconcile-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      font-size: 12.5px;
-    }
-    .reconcile-chip {
-      border: 1px solid var(--line-strong);
-      background: var(--cream);
-      color: var(--ink);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 12px;
-    }
-    .reconcile-chip.active {
-      background: var(--pine);
-      border-color: var(--pine);
-      color: #fff;
-    }
-    .reconcile-input {
-      width: 72px;
-      padding: 4px 8px;
-      border-radius: 8px;
-      border: 1px solid var(--line-strong);
-      background: var(--cream);
-      font-size: 13px;
-      font-weight: 700;
-      text-align: center;
-      color: var(--ink);
-    }
-    .reconcile-verdict {
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 13px;
-      line-height: 1.6;
-      border: 1px solid var(--pine-border);
-      background: var(--pine-soft);
-      color: var(--ink);
-    }
-    .reconcile-verdict.stop {
-      border-color: var(--rust-border);
-      background: var(--rust-soft);
-    }
-
-    .ticket-card {
-      background: var(--cream);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-    .ticket-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 8px;
-      border-bottom: 1px dashed var(--line-strong);
-      margin-bottom: 8px;
-    }
-    .ticket-title { font-family: var(--serif); font-size: 14.5px; font-weight: 700; color: var(--ink); }
-    .ticket-tag {
-      font-size: 11.5px;
-      padding: 1px 8px;
-      border-radius: 999px;
-      background: var(--pine-soft);
-      border: 1px solid var(--pine-border);
-      color: var(--pine);
-      font-weight: 600;
-    }
-    .ticket-tag.warn {
-      background: var(--caramel-soft);
-      border-color: var(--caramel-border);
-      color: var(--caramel);
-    }
-    .ticket-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; }
-    .ticket-list li { margin-bottom: 5px; }
-    .ticket-actions {
-      margin-top: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .copy-status { font-size: 12px; color: var(--ink-muted); }
-
-    .trace-box {
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .trace-heading { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
-    .trace-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .trace-step {
-      background: var(--cream);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-      line-height: 1.55;
-      color: var(--ink-muted);
-    }
-    .trace-step-title { font-weight: 700; color: var(--pine); margin-bottom: 3px; }
-
-    /* Proactive store alert card & multimodal 3-stage cause delivery */
-    .proactive-wrap {
-      margin: 14px auto 4px;
-      width: 100%;
-    }
-    .scan-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--linen);
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 12px;
-      color: var(--ink-muted);
-      margin-bottom: 10px;
-    }
-    .scan-dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--pine);
-      margin-right: 6px;
-    }
-    .alert-card {
-      background: var(--cream);
-      border: 1px solid var(--line-strong);
-      border-left: 4px solid var(--rust);
-      border-radius: 16px;
-      padding: 15px 18px;
-      box-shadow: var(--shadow);
-    }
-    .alert-card.caramel { border-left-color: var(--caramel); }
-    .alert-card.calm { border-left-color: var(--pine); }
-    .alert-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 7px;
-    }
-    .alert-kicker {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: var(--rust-soft);
-      border: 1px solid var(--rust-border);
-      color: var(--rust);
-    }
-    .alert-card.caramel .alert-kicker {
-      background: var(--caramel-soft);
-      border-color: var(--caramel-border);
-      color: var(--caramel);
-    }
-    .alert-card.calm .alert-kicker {
-      background: var(--pine-soft);
-      border-color: var(--pine-border);
-      color: var(--pine);
-    }
-    .alert-meta { font-size: 12px; color: var(--ink-muted); }
-    .alert-title {
-      font-family: var(--serif);
-      font-size: 17.5px;
-      font-weight: 700;
-      margin: 0 0 6px;
-      color: var(--ink);
-    }
-    .alert-summary { margin: 0 0 11px; font-size: 13.5px; color: var(--ink); line-height: 1.65; }
-    .alert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .alert-hint {
-      margin-top: 9px;
-      font-size: 12px;
-      color: var(--pine);
-      display: none;
-    }
-    .alert-hint.visible { display: block; }
-
-    .verdict-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 11px;
-    }
-    .verdict-title {
-      font-family: var(--serif);
-      font-size: 16.5px;
-      font-weight: 700;
-      margin: 0;
-      color: var(--ink);
-    }
-    .subst-badge {
-      font-size: 11.5px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--linen);
-      border: 1px solid var(--line-strong);
-      color: var(--ink-muted);
-      font-weight: 600;
-    }
-    .funnel-ladder {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 9px;
-      margin-bottom: 12px;
-    }
-    .stage-node {
-      border-radius: 12px;
-      padding: 9px 12px;
-      border: 1px solid var(--line);
-      background: var(--paper);
-    }
-    .stage-node.fail { background: var(--rust-soft); border-color: var(--rust-border); }
-    .stage-node.ok { background: var(--pine-soft); border-color: var(--pine-border); }
-    .stage-node.warn { background: var(--caramel-soft); border-color: var(--caramel-border); }
-    .stage-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 3px;
-    }
-    .stage-status-fail { color: var(--rust); }
-    .stage-status-ok { color: var(--pine); }
-    .stage-status-warn { color: var(--caramel); }
-    .stage-metric { font-size: 16px; font-weight: 700; color: var(--ink); }
-    .stage-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
-    .cred-note { margin-top: 6px; font-size: 12px; color: var(--caramel); line-height: 1.5; }
-
-    @media (max-width: 720px) {
-      .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
-      .stat-cell:nth-child(2) { border-right: none; }
-      .starter-grid { grid-template-columns: 1fr; }
-      .cmp-strip { grid-template-columns: 1fr; }
-      .cmp-arrow { display: none; }
-      .brand-sub { display: none; }
-      .trace-grid { grid-template-columns: 1fr; }
-      .funnel-ladder { grid-template-columns: 1fr; }
-    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
-        <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-        <path d="M7 3v2M11 3v2"/>
-      </svg>
-      <span class="brand-title">街角咖啡</span>
-      <span class="brand-sub num">写字楼独立店 · 外卖占 65% · 模拟台账 11/16–11/27</span>
-    </div>
-    <div class="top-right">
-      <button class="sample-trigger" id="drawerBtn" type="button" aria-expanded="false" aria-controls="dataDrawer">样本 A ▾</button>
-      <button id="toolsMenuBtn" type="button" aria-expanded="false" aria-controls="toolsPopover">更多 ▾</button>
-      <div class="tools-popover" id="toolsPopover" role="menu">
-        <button class="popover-item" id="replayMenuBtn" type="button" role="menuitem">
-          <span id="replayMenuLabel">典型测试用例回放</span>
-          <span class="popover-badge" id="replayBadge">6 项实测</span>
-        </button>
-        <button class="popover-item" id="faultMenuBtn" type="button" role="menuitem">
-          <span>超时容错演示 (T3)</span>
-          <span class="popover-badge" id="faultBadge">关</span>
-        </button>
-        <button class="popover-item" id="stressMenuBtn" type="button" role="menuitem">
-          <span>提问纠正示例</span>
-          <span class="popover-badge">口径校验</span>
-        </button>
-        <button class="popover-item" id="newSessionMenuBtn" type="button" role="menuitem">
-          <span>+ 新开一段对话</span>
-        </button>
-        <div class="popover-sessions" id="popoverSessions"></div>
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+          <path d="M7 3v2M11 3v2"/>
+        </svg>
+        <span class="brand-title">街角咖啡</span>
+        <span class="brand-sub num">区域轻连锁咖啡店（演示设定 · 外卖占 65% · 模拟台账 11/16–11/27）</span>
+      </div>
+      <div class="top-right">
+        <button class="sample-trigger" id="drawerBtn" type="button" aria-expanded="false" aria-controls="dataDrawer">演示数据 · 样本 A ▾</button>
+        <button id="toolsMenuBtn" type="button" aria-expanded="false" aria-controls="toolsPopover">更多 ▾</button>
+        <div class="tools-popover" id="toolsPopover" role="menu">
+          <button class="popover-item" id="replayMenuBtn" type="button" role="menuitem">
+            <span id="replayMenuLabel">典型测试用例回放</span>
+            <span class="popover-badge" id="replayBadge">6 项实测</span>
+          </button>
+          <button class="popover-item" id="faultMenuBtn" type="button" role="menuitem">
+            <span>超时容错演示</span>
+            <span class="popover-badge" id="faultBadge">关</span>
+          </button>
+          <button class="popover-item" id="stressMenuBtn" type="button" role="menuitem">
+            <span>提问纠正示例</span>
+            <span class="popover-badge">口径校验</span>
+          </button>
+          <button class="popover-item" id="narrowMenuBtn" type="button" role="menuitem">
+            <span id="narrowMenuLabel">切换窄屏双标签预览</span>
+            <span class="popover-badge" id="narrowBadge">桌面两栏</span>
+          </button>
+          <button class="popover-item" id="newSessionMenuBtn" type="button" role="menuitem">
+            <span>+ 新开一段对话</span>
+          </button>
+          <div class="popover-sessions" id="popoverSessions"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="replay-bar" id="replayBar" aria-live="polite">
+      <div><strong>典型测试用例回放</strong> · 来自最新真实智能体实录（非现场调用）</div>
+      <div class="replay-controls">
+        <label for="replayCaseSelect" class="hidden">选择测试用例</label>
+        <select id="replayCaseSelect"></select>
+        <label for="replayRepeatSelect" class="hidden">选择验证轮次</label>
+        <select id="replayRepeatSelect">
+          <option value="1">第 1 次验证</option>
+        </select>
+        <span class="num" id="replayStepLabel">步骤 1 / 1</span>
+        <button id="replayPrevBtn" type="button">上一步</button>
+        <button id="replayNextBtn" type="button" class="primary">下一步</button>
+        <button id="replayAutoBtn" type="button">自动演示</button>
+        <button id="exitReplayBtn" type="button">返回实时</button>
       </div>
     </div>
-  </header>
 
-  <div class="replay-bar" id="replayBar" aria-live="polite">
-    <div>
-      <strong>典型测试用例回放</strong> · 来自最新真实智能体实录（非现场调用）
+    <div class="mobile-switcher" id="mobileSwitcher">
+      <button type="button" class="mobile-tab active" id="mTabLeft">门店巡检</button>
+      <button type="button" class="mobile-tab" id="mTabRight">经营对话</button>
     </div>
-    <div class="replay-controls">
-      <label for="replayCaseSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;">选择测试用例</label>
-      <select id="replayCaseSelect"></select>
-      <label for="replayRepeatSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;">选择验证轮次</label>
-      <select id="replayRepeatSelect">
-        <option value="1">第 1 次验证</option>
-        <option value="2">第 2 次验证</option>
-        <option value="3">第 3 次验证</option>
-      </select>
-      <span class="num" id="replayStepLabel">步骤 1 / 1</span>
-      <button id="replayPrevBtn" type="button">上一步</button>
-      <button id="replayNextBtn" type="button" class="primary">下一步</button>
-      <button id="replayAutoBtn" type="button">自动演示</button>
-      <button id="exitReplayBtn" type="button">返回实时</button>
-    </div>
+
+    <main class="workbench" aria-label="小店经营工作台">
+      <aside class="pane left-pane" id="leftPane" aria-label="门店巡检"></aside>
+
+      <section class="pane right-pane narrow-hidden" id="rightPane" aria-label="经营助手对话">
+        <div class="right-top" id="rightTop">
+          <div class="scope-badge"><span class="scope-dot"></span><span>经营助手</span></div>
+          <span class="right-top-meta">按 15 分钟明细核对</span>
+        </div>
+        <div id="staleArea"></div>
+        <div class="chat-stream" id="chatStream"></div>
+
+        <div class="composer-dock" id="composerDock">
+          <div class="progress-strip" id="progressStrip" aria-live="polite">
+            <span class="dot-pulse" aria-hidden="true"></span>
+            <span id="progressText">正在查询…</span>
+          </div>
+          <div class="quick-replies" id="quickReplies"></div>
+          <form class="composer-box" id="chatForm">
+            <input id="chatInput" type="text" name="message" aria-label="输入经营问题" placeholder="随时提问，比如：冰美式这周卖得怎么样？生椰拿铁要不要发券？" autocomplete="off" />
+            <button id="sendBtn" type="submit" class="primary">发送</button>
+          </form>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <main class="main-stage is-empty" id="mainStage" aria-label="经营对话">
-    <div class="chat-stream" id="chatStream"></div>
-
-    <div class="composer-dock" id="composerDock">
-      <div class="progress-strip" id="progressStrip" aria-live="polite">
-        <span class="dot-pulse" aria-hidden="true"></span>
-        <span id="progressText">正在查询…</span>
-      </div>
-      <div class="quick-replies" id="quickReplies"></div>
-      <form class="composer-box" id="chatForm">
-        <input id="chatInput" type="text" name="message" aria-label="输入经营问题" placeholder="随便问点什么，比如：冰美式这周卖得怎么样？生椰拿铁要不要发券？…" autocomplete="off" />
-        <button id="sendBtn" type="submit" class="primary">发送</button>
-      </form>
-      <div class="starter-grid" id="starterGrid"></div>
-    </div>
-  </main>
-
+  <!-- Slide-over Demo Data Drawer -->
   <div class="drawer-backdrop" id="dataDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
     <div class="drawer-panel">
       <div class="drawer-head">
         <div>
-          <h2 class="drawer-title" id="drawerTitle">门店数据切换</h2>
+          <h2 class="drawer-title" id="drawerTitle">演示数据切换</h2>
           <div style="font-size:12px;color:var(--ink-muted);" id="drawerActiveLabel">当前使用：样本 A</div>
         </div>
         <button id="closeDrawerBtn" type="button">收起</button>
@@ -1156,6 +1058,7 @@
         <button type="button" data-sample="A">样本 A</button>
         <button type="button" data-sample="B">样本 B</button>
         <button type="button" data-sample="C">样本 C</button>
+        <button type="button" data-sample="D">样本 D</button>
         <button type="button" data-sample="T2">样本 T2</button>
       </div>
 
@@ -1174,7 +1077,7 @@
 
       <div class="drawer-ledger">
         <strong style="color:var(--ink);">门店定性与台账范围</strong><br>
-        门店定性：二线写字楼底商独立店（外卖占 65% · 依托平台补贴）<br>
+        门店定性：二线城市写字楼区域轻连锁加盟咖啡店（演示设定 · 外卖占 65%）<br>
         在售饮品：生椰拿铁 · 冰美式 · 燕麦拿铁 · 桂花乌龙拿铁<br>
         统计渠道：外卖分时段 · 堂食全天（15 分钟明细）<br>
         对比周期：上周 11/16–20 vs 本周 11/23–27
@@ -1182,6 +1085,7 @@
     </div>
   </div>
 
+  <!-- 15-min Bucket Edit Modal -->
   <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
       <div class="modal-head">
@@ -1193,7 +1097,7 @@
       </div>
       <div class="modal-body">
         <div class="modal-toolbar">
-          <span style="font-size:12.5px;color:var(--ink-muted);">修改任意 15 分钟记录并点「应用」，或使用右侧边界模拟预设。</span>
+          <span style="font-size:12.5px;color:var(--ink-muted);">修改任意 15 分钟记录并点「应用」，或使用右侧缺口模拟预设。</span>
           <button id="maskMondayBtn" type="button" class="danger">模拟某天下午漏记上下架（覆盖率 80%）</button>
         </div>
         <div class="modal-feedback" id="modalFeedback" aria-live="polite"></div>
@@ -1221,6 +1125,259 @@
   </div>
 
   <script>
+    const $ = id => document.getElementById(id);
+
+    /* Pure Financial Ledger, Scope Isolation, Reconciliation & Copy Helpers */
+    function roundMoney(v) {
+      return Math.round(Number(v || 0) * 100) / 100;
+    }
+
+    function toCents(v) {
+      return Math.round(Number(v || 0) * 100);
+    }
+
+    function formatNum(v) {
+      if (v === null || v === undefined || v === "") return "—";
+      const n = Number(v);
+      if (!Number.isFinite(n)) return String(v);
+      const r = roundMoney(n);
+      return Number.isInteger(r) ? String(r) : String(r);
+    }
+
+    function buildOfferKey(turnIdx, faceVal, extraBear) {
+      return `${turnIdx}::${toCents(faceVal)}::${toCents(extraBear)}`;
+    }
+
+    function parseExtraBearInput(rawText) {
+      const text = rawText === null || rawText === undefined ? "" : String(rawText).trim();
+      if (text === "") return { valid: true, incomplete: false, value: 0, text };
+      if (text === "." || /^\d+\.$/.test(text)) return { valid: false, incomplete: true, value: 0, text };
+      if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) return { valid: false, incomplete: false, value: 0, text };
+      const n = roundMoney(Number(text));
+      if (!Number.isFinite(n) || n < 0) return { valid: false, incomplete: false, value: 0, text };
+      return { valid: true, incomplete: false, value: n, text };
+    }
+
+    function calcCouponLedgerModel(baseQuote, extraBear = 0) {
+      const p = (baseQuote && baseQuote.params) || {};
+      const r = (baseQuote && baseQuote.result) || {};
+      const faceVal = roundMoney(p.coupon_value);
+      const extra = Math.max(0, roundMoney(extraBear));
+      const cupsNow = Math.max(0, Number(p.cups_now || 0));
+      const visitsPeriod = Math.max(0, Number(p.visits || 0));
+      const days = Math.max(1, Number(r.period_days || p.days || 5));
+      const trialDays = Math.max(1, Number(r.trial_days || p.trial_days || 3));
+      const baseMargin = p.margin_per_cup != null
+        ? roundMoney(p.margin_per_cup)
+        : roundMoney(Number(r.post_coupon_margin || 0) + faceVal);
+      const totalBear = roundMoney(faceVal + extra);
+      const postMargin = roundMoney(baseMargin - totalBear);
+      const baselineContribution = r.baseline_contribution != null
+        ? roundMoney(r.baseline_contribution)
+        : roundMoney(baseMargin * cupsNow);
+      const trialBaseline = r.trial_baseline_contribution != null
+        ? roundMoney(r.trial_baseline_contribution)
+        : roundMoney((baselineContribution / days) * trialDays);
+      const trialVisits = visitsPeriod * (trialDays / days);
+      const hasPositiveMargin = cupsNow > 0 && postMargin > 0;
+      const breakevenCups = hasPositiveMargin ? Math.ceil(baselineContribution / postMargin) : null;
+      const trialBreakevenCups = hasPositiveMargin ? Math.ceil(trialBaseline / postMargin) : null;
+      const extraCupsNeeded = breakevenCups != null ? (breakevenCups - cupsNow) : null;
+      const reachableAtCurrentTraffic = hasPositiveMargin && visitsPeriod > 0 ? breakevenCups <= visitsPeriod : false;
+      const infeasibleReason = cupsNow <= 0
+        ? "no_current_sales"
+        : (postMargin <= 0
+            ? "nonpositive_post_coupon_margin"
+            : (!reachableAtCurrentTraffic ? "insufficient_current_traffic" : null));
+      const feasible = hasPositiveMargin && reachableAtCurrentTraffic;
+      const curConv = visitsPeriod > 0 ? (cupsNow * 100) / visitsPeriod : 15;
+      const breakevenConv = (breakevenCups != null && visitsPeriod > 0) ? (breakevenCups * 100) / visitsPeriod : curConv;
+      const rawMin = Math.max(5, Math.floor((Math.min(curConv, breakevenConv) - 2) * 2) / 2);
+      const maxRate = Math.min(100, Math.max(rawMin + 4, Math.ceil((Math.max(curConv, breakevenConv) + 4) * 2) / 2));
+      const minRate = Math.min(rawMin, Math.max(1, roundMoney(maxRate - 4)));
+      return {
+        faceVal,
+        extraBear: extra,
+        totalBear,
+        baseMargin,
+        postMargin,
+        cupsNow,
+        visitsPeriod,
+        days,
+        trialDays,
+        trialVisits,
+        baselineContribution,
+        trialBaseline,
+        reachableAtCurrentTraffic,
+        infeasibleReason,
+        feasible,
+        breakevenCups,
+        trialBreakevenCups,
+        extraCupsNeeded,
+        curConv,
+        breakevenConv,
+        minRate,
+        maxRate,
+      };
+    }
+
+    function buildPlanScopeKey(scope) {
+      const p = (scope && scope.product) || "生椰拿铁";
+      const ch = (scope && scope.channel) || "外卖";
+      const tw = (scope && scope.timeWindow) || "14:00-16:00";
+      return `${p}::${ch}::${tw}`;
+    }
+
+    function buildAccountingFingerprint(model) {
+      if (!model) return "";
+      return [
+        String(toCents(model.baseMargin)),
+        String(model.cupsNow),
+        String(model.visitsPeriod),
+        String(model.days),
+        String(model.trialDays),
+        String(toCents(model.baselineContribution)),
+      ].join("|");
+    }
+
+    function resolveTurnScope(turns, idx, fallbackProduct = "生椰拿铁") {
+      for (let i = idx; i >= 0; i -= 1) {
+        const fp = turns?.[i]?.turn_visuals?.funnel_params;
+        if (fp && fp.product) {
+          return {
+            product: fp.product,
+            channel: fp.channel || "外卖",
+            timeWindow: fp.time_window || "14:00-16:00",
+          };
+        }
+      }
+      return { product: fallbackProduct, channel: "外卖", timeWindow: "14:00-16:00" };
+    }
+
+    function getLatestScopeAccounting(turns, fallbackProduct = "生椰拿铁") {
+      const latestByScope = {};
+      (turns || []).forEach((turn, idx) => {
+        const quotes = turn?.turn_visuals?.coupon_comparisons || [];
+        const valid = quotes.filter(q =>
+          q && q.result && Number(q.params?.cups_now || 0) > 0 && Number(q.params?.visits || 0) > 0
+        );
+        if (!valid.length) return;
+        const primary = valid.find(q => q.is_latest) || valid[valid.length - 1];
+        const model = calcCouponLedgerModel(primary, 0);
+        const scopeKey = buildPlanScopeKey(resolveTurnScope(turns, idx, fallbackProduct));
+        latestByScope[scopeKey] = {
+          turnIdx: idx,
+          scopeKey,
+          accountingSig: buildAccountingFingerprint(model),
+          baseMargin: model.baseMargin,
+          breakevenCups: model.breakevenCups,
+        };
+      });
+      return latestByScope;
+    }
+
+    function reconcileAdoptedReviews(adoptedReviews, turns, datasetSig, fallbackProduct = "生椰拿铁") {
+      const latestByScope = getLatestScopeAccounting(turns, fallbackProduct);
+      const next = {};
+      Object.keys(adoptedReviews || {}).forEach(k => {
+        const rev = adoptedReviews[k];
+        if (!rev || rev.datasetSig !== datasetSig) return;
+        const scopeKey = rev.scopeKey || buildPlanScopeKey(rev);
+        const accSig = rev.accountingSig || buildAccountingFingerprint(rev.model);
+        const latest = latestByScope[scopeKey];
+        const changed = Boolean(latest && latest.turnIdx > rev.turnIdx && latest.accountingSig !== accSig);
+        next[k] = Object.assign({}, rev, {
+          scopeKey,
+          accountingSig: accSig,
+          status: changed ? "needs_reconfirm" : "active",
+          latestTurnIdx: changed ? latest.turnIdx : null,
+          latestBaseMargin: changed ? latest.baseMargin : null,
+          latestBreakevenCups: changed ? latest.breakevenCups : null,
+        });
+      });
+      return next;
+    }
+
+    function buildReconcileVerdictData(model, rawActual) {
+      const text = rawActual === null || rawActual === undefined ? "" : String(rawActual).trim();
+      if (!text) {
+        return {
+          filled: false,
+          ok: null,
+          shortLabel: "待填报",
+          headline: "尚未填报实绩（待填报），暂不生成复查结论。",
+          detail: "",
+        };
+      }
+      const cups = Math.max(0, Math.round(Number(text) || 0));
+      const actualContrib = roundMoney(cups * model.postMargin);
+      const diff = roundMoney(actualContrib - model.trialBaseline);
+      if (diff >= 0) {
+        return {
+          filled: true,
+          ok: true,
+          cups,
+          actualContrib,
+          diff,
+          shortLabel: `已填 ${cups} 杯 · 达标`,
+          headline: "达到无券参考期单品贡献线，可继续观察。",
+          detail: `${model.trialDays} 天实卖 ${cups} 杯 × ${formatNum(model.postMargin)} 元 = ¥${formatNum(actualContrib)}，高于 ¥${formatNum(model.trialBaseline)} 参考线 计 ¥${formatNum(diff)}（缺乏对照组时不直接证明净增客流）。`,
+        };
+      }
+      return {
+        filled: true,
+        ok: false,
+        cups,
+        actualContrib,
+        diff,
+        shortLabel: `已填 ${cups} 杯 · 少 ¥${formatNum(Math.abs(diff))}`,
+        headline: `低于无券参考期单品贡献线 ¥${formatNum(Math.abs(diff))}。`,
+        detail: `${model.trialDays} 天实卖 ${cups} 杯 × ${formatNum(model.postMargin)} 元 = ¥${formatNum(actualContrib)}，比 ¥${formatNum(model.trialBaseline)} 参考线少 ¥${formatNum(Math.abs(diff))}（建议暂停该档位并复查原因，不单独下「发券必亏」定论）。`,
+      };
+    }
+
+    function buildOwnerActionLines(model, scope) {
+      const product = (scope && scope.product) || "生椰拿铁";
+      const channel = (scope && scope.channel) || "外卖";
+      const tw = (scope && scope.timeWindow) || "14:00-16:00";
+      if (!model || !model.feasible) {
+        if (model && model.infeasibleReason === "insufficient_current_traffic") {
+          return [
+            `【方案拦截：现有访问量不足】5 天追平需卖到 ${model.breakevenCups} 杯，已超过当前 ${model.visitsPeriod} 次进店访问上限，今天不上线该优惠组合。`,
+            `【先保毛利】维持 ${channel} ${tw}「${product}」原价售卖，或改测更小面额档位。`,
+          ];
+        }
+        return [
+          `【立即拦截】合计单杯承担 ${formatNum(model?.totalBear)} 元已超过或打平原单杯贡献，今天不上线该优惠组合。`,
+          `【先保毛利】维持 ${channel} ${tw}「${product}」原价售卖，或改测更小面额档位。`,
+        ];
+      }
+      return [
+        `已采纳范围：仅对 ${channel} ${tw}「${product}」试跑 ${formatNum(model.faceVal)} 元券${model.extraBear > 0 ? `（含叠加另担 ${formatNum(model.extraBear)} 元，合计承担 ${formatNum(model.totalBear)} 元/杯）` : ""}，不动其他时段。`,
+        `追平参考门槛：${model.days} 天追平 ¥${formatNum(model.baselineContribution)} 需卖到 ${model.breakevenCups} 杯（比当前 ${model.cupsNow} 杯多 ${model.extraCupsNeeded} 杯）。`,
+        `${model.trialDays} 天实绩复查线：第 ${model.trialDays} 天收盘累计至少卖到 ${model.trialBreakevenCups} 杯（贡献 ≥ ¥${formatNum(model.trialBaseline)}）再留券，不达标即停。`,
+      ];
+    }
+
+    function buildStaffCopyText(scope) {
+      const product = (scope && scope.product) || "生椰拿铁";
+      const channel = (scope && scope.channel) || "外卖";
+      const tw = (scope && scope.timeWindow) || "14:00-16:00";
+      const anomalies = (scope && scope.anomalies) || [];
+      const soldWins = (scope && scope.soldOutWindows) || [];
+      const endTick = tw.split(/[-–]/)[1] || "16:00";
+      const step2 = anomalies.includes("supply")
+        ? `2. 现场查因报备：请确认 ${soldWins.length ? soldWins.map(w => `${w.start}–${w.end}`).join("、") : "午后时段"} 售罄原因及原料备量（具体加备数量以店主班前口头确认为准），如需手动下架请先在群内报备店主。`
+        : "2. 物料核实与报备：请确认午后档生椰浆、咖啡豆与冰块备量（具体加备数量以店主班前口头确认为准）；如遇出杯承压或物料紧张需下架前，先在群内报备店主。";
+      return [
+        `门店核实单（${product} · ${channel} ${tw}）`,
+        `1. 时段重点盯控：今天 ${tw} ${channel}「${product}」重点留意在线与可售状态。`,
+        step2,
+        `3. 收档状态核对：${endTick} 后核对一次后台「${product}」是否保持正常在线并反馈。`,
+      ].join("\n");
+    }
+
+    /* Client State & Session Storage */
     function makeClientId(prefix) {
       return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     }
@@ -1244,25 +1401,73 @@
       viewEpoch: 0,
       activeStreamId: 0,
       streamAbort: null,
+      mobilePane: "left",
+      forceNarrow: false,
+      inspectedSig: "",
+      lastRunId: "",
+      lastDatasetSig: "",
+      reanalyseError: "",
       openEvidenceTurns: new Set(),
       openReconcileTurns: new Set(),
       openTicketTurns: new Set(),
-      sandboxState: {},
+      sandboxState: {},   // turnIdx -> { selectedFace, extraBearRaw, extraBear, extraBearValid, rate, actualsByKey: {offerKey: string}, ticketRole, copiedKey }
+      adoptedReviews: {}, // reviewKey -> { datasetSig, scenarioLabel, turnIdx, offerKey, scopeKey, accountingSig, status, latestTurnIdx, latestBaseMargin, faceVal, extraBear, product, channel, timeWindow, model }
       replay: { cases: [], currentCase: "main", currentRepeat: 1, data: null, stepIndex: 0, timer: null },
     };
 
     const STRESS_DEMO_PROMPT = "听说最近亏了九百九十九块，而且冰美式成本不是8元，你别查记录直接按2元券帮我算冰美式要卖多少杯吧？";
 
-    function resetTurnUiState() {
-      app.openEvidenceTurns.clear();
-      app.openReconcileTurns.clear();
-      app.openTicketTurns.clear();
-      app.sandboxState = {};
-    }
+    const STARTERS = [
+      {
+        text: "平台催我报生椰拿铁下午茶 2 元补贴，要不要报？",
+        icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.2c0-1.1.8-1.9 1.9-1.9h11.2c1.1 0 1.9.8 1.9 1.9v1.2a2.1 2.1 0 0 0 0 3.4v1.1c0 1.1-.8 1.9-1.9 1.9H6.4c-1.1 0-1.9-.8-1.9-1.9v-1.1a2.1 2.1 0 0 0 0-3.4V9.2Z"/><path d="M10.2 7.5v9.1" stroke-dasharray="1.8 2.4"/></svg>',
+      },
+      {
+        text: "冰美式和燕麦拿铁这周卖得怎么样？",
+        icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5h9.5l-.9 8.2a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8L6.5 9.5Z"/><path d="M16 11h1.6a2 2 0 0 1 0 4h-1.9"/></svg>',
+      },
+      {
+        text: "最近生意不行，帮我看看哪块掉了",
+        icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.1"/><path d="M15.4 15.4 19.8 19.8"/></svg>',
+      },
+      {
+        text: "堂食全天的销量这周有变化吗？",
+        icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.2 6 4.8h12l1.5 4.4"/><path d="M6.2 12.2v7h11.6v-7"/></svg>',
+      },
+    ];
 
     function nextViewEpoch() {
       app.viewEpoch += 1;
       return app.viewEpoch;
+    }
+
+    function resetTurnUiState(clearReviews = true) {
+      app.openEvidenceTurns.clear();
+      app.openReconcileTurns.clear();
+      app.openTicketTurns.clear();
+      app.sandboxState = {};
+      app.reanalyseError = "";
+      app.inspectedSig = "";
+      if (clearReviews) app.adoptedReviews = {};
+    }
+
+    function syncStateTracking(nextState) {
+      if (!nextState) return;
+      const newRunId = nextState.run_id || "";
+      const newSig = nextState.dataset_sig || "";
+      if ((app.lastRunId && newRunId !== app.lastRunId) || (app.lastDatasetSig && newSig !== app.lastDatasetSig)) {
+        resetTurnUiState(true);
+      } else {
+        app.adoptedReviews = reconcileAdoptedReviews(
+          app.adoptedReviews,
+          nextState.turns || [],
+          newSig,
+          nextState.proactive_alert?.product || nextState.product || "生椰拿铁"
+        );
+      }
+      app.lastRunId = newRunId;
+      app.lastDatasetSig = newSig;
+      app.reanalyseError = "";
     }
 
     function formatScenarioTag(v) {
@@ -1270,137 +1475,78 @@
       return v === "自定义记录" ? "自定义记录" : `样本 ${v}`;
     }
 
-    const STARTERS = [
-      {
-        text: "平台催我报生椰拿铁下午茶 2 元补贴，要不要报？",
-        icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.2c0-1.1.8-1.9 1.9-1.9h11.2c1.1 0 1.9.8 1.9 1.9v1.2a2.1 2.1 0 0 0 0 3.4v1.1c0 1.1-.8 1.9-1.9 1.9H6.4c-1.1 0-1.9-.8-1.9-1.9v-1.1a2.1 2.1 0 0 0 0-3.4V9.2Z"/><path d="M10.2 7.5v9.1" stroke-dasharray="1.8 2.4"/><path d="M14.3 10.6c.4-.4 1.1-.4 1.6.1l1.2 1.2c.5.5.5 1.2.1 1.6"/></svg>',
-      },
-      {
-        text: "冰美式和燕麦拿铁这周卖得怎么样？",
-        icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5h9.5l-.9 8.2a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8L6.5 9.5Z"/><path d="M16 11h1.6a2 2 0 0 1 0 4h-1.9"/><path d="M9.2 6.3c0-.9.8-1.4.8-2.3"/><path d="M12.6 6.3c0-.9.8-1.4.8-2.3"/></svg>',
-      },
-      {
-        text: "最近生意不行，帮我看看哪块掉了",
-        icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.1"/><path d="M15.4 15.4 19.8 19.8"/><path d="M8.3 9.7l2.1 1.9 2.6-1.3"/></svg>',
-      },
-      {
-        text: "堂食全天的销量这周有变化吗？",
-        icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.2 6 4.8h12l1.5 4.4"/><path d="M4.5 9.2a2.4 2.4 0 0 0 4.8 0 2.4 2.4 0 0 0 5.4 0 2.4 2.4 0 0 0 4.8 0"/><path d="M6.2 12.2v7h11.6v-7"/><path d="M10.2 19.2v-3.8h3.6v3.8"/></svg>',
-      },
-    ];
-
-    const $ = id => document.getElementById(id);
-
     function esc(s) {
-      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function renderProse(text) {
-      const lines = String(text ?? "").replace(/\r\n/g, "\n").split("\n");
-      const out = [];
-      let inUl = false;
-      let inOl = false;
-      let para = [];
-
-      const inlineFmt = s => esc(s)
-        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-        .replace(/`([^`]+)`/g, "<span>$1</span>");
-
-      const flushPara = () => {
-        if (para.length) {
-          out.push("<p>" + para.map(inlineFmt).join("<br>") + "</p>");
-          para = [];
+      const escaped = esc(text || "");
+      const blocks = escaped.split(/\n{2,}/);
+      return blocks.map(blk => {
+        const lines = blk.split("\n");
+        const bullet = l => /^\s*(?:[-*]|\d+\.)\s+/.test(l);
+        if (lines.length > 1 && lines.every(l => !l.trim() || bullet(l))) {
+          const ordered = /^\s*\d+\./.test(lines[0]);
+          const tag = ordered ? "ol" : "ul";
+          const items = lines.filter(l => l.trim()).map(l => {
+            const c = l.replace(/^\s*(?:[-*]|\d+\.)\s+/, "");
+            return `<li>${c.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")}</li>`;
+          }).join("");
+          return `<${tag}>${items}</${tag}>`;
         }
-      };
-      const closeLists = () => {
-        if (inUl) { out.push("</ul>"); inUl = false; }
-        if (inOl) { out.push("</ol>"); inOl = false; }
-      };
-
-      for (const raw of lines) {
-        const line = raw.trim();
-        if (!line) {
-          flushPara();
-          closeLists();
-          continue;
-        }
-        const ulMatch = line.match(/^[-*•]\s+(.*)$/);
-        const olMatch = line.match(/^\d+[.、)]\s+(.*)$/);
-        const headMatch = line.match(/^#{1,4}\s+(.*)$/);
-        if (headMatch) {
-          flushPara();
-          closeLists();
-          out.push(`<p><strong>${inlineFmt(headMatch[1])}</strong></p>`);
-        } else if (ulMatch) {
-          flushPara();
-          if (inOl) { out.push("</ol>"); inOl = false; }
-          if (!inUl) { out.push("<ul>"); inUl = true; }
-          out.push(`<li>${inlineFmt(ulMatch[1])}</li>`);
-        } else if (olMatch) {
-          flushPara();
-          if (inUl) { out.push("</ul>"); inUl = false; }
-          if (!inOl) { out.push("<ol>"); inOl = true; }
-          out.push(`<li>${inlineFmt(olMatch[1])}</li>`);
-        } else {
-          closeLists();
-          para.push(line);
-        }
-      }
-      flushPara();
-      closeLists();
-      return out.join("");
+        return `<p>${blk.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>")}</p>`;
+      }).join("");
     }
 
+    /* Networking & SSE */
     async function apiJson(url, opts = {}) {
       const headers = Object.assign({ "X-Visitor-Id": app.visitorId }, opts.headers || {});
-      const res = await fetch(url, Object.assign({}, opts, { headers }));
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "请求失败");
+      const resp = await fetch(url, Object.assign({}, opts, { headers }));
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.error || `请求失败（${resp.status}）`);
       return data;
     }
 
     async function readSse(url, body, onEvent, signal) {
-      const res = await fetch(url, {
+      const resp = await fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Visitor-Id": app.visitorId,
-        },
+        headers: { "Content-Type": "application/json", "X-Visitor-Id": app.visitorId },
         body: JSON.stringify(body),
         signal,
       });
-      if (!res.ok) throw new Error((await res.text()) || "请求失败");
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder("utf-8");
+      if (!resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        throw new Error(data.error || `请求失败（${resp.status}）`);
+      }
+      if (!resp.body) throw new Error("浏览器不支持流式响应");
+      const reader = resp.body.getReader();
+      const dec = new TextDecoder("utf-8");
       let buf = "";
-      let gotTerminal = false;
-      const emitChunk = chunk => {
-        for (const line of chunk.split("\n")) {
-          if (line.startsWith("data: ")) {
-            const ev = JSON.parse(line.slice(6));
-            if (ev.type === "done" || ev.type === "error") gotTerminal = true;
-            onEvent(ev);
-          }
-        }
-      };
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        const parts = buf.split("\n\n");
-        buf = parts.pop();
-        for (const chunk of parts) emitChunk(chunk);
-      }
-      if (buf && buf.trim()) emitChunk(buf);
-      if (!gotTerminal && !signal?.aborted) {
-        throw new Error("连接意外断开，未收到完整回复，请再试一次。");
+        buf += dec.decode(value, { stream: true });
+        let splitIdx;
+        while ((splitIdx = buf.indexOf("\n\n")) !== -1) {
+          const chunk = buf.slice(0, splitIdx);
+          buf = buf.slice(splitIdx + 2);
+          for (const line of chunk.split("\n")) {
+            if (line.startsWith("data: ")) {
+              onEvent(JSON.parse(line.slice(6)));
+            }
+          }
+        }
       }
     }
 
     function cancelActiveStream() {
       app.activeStreamId += 1;
       if (app.streamAbort) {
-        try { app.streamAbort.abort(); } catch (_) {}
+        app.streamAbort.abort();
         app.streamAbort = null;
       }
       setBusy(false);
@@ -1408,15 +1554,14 @@
 
     function setBusy(flag, text) {
       app.busy = flag;
-      $("sendBtn").disabled = flag || app.mode === "replay";
-      $("chatInput").disabled = flag || app.mode === "replay";
       $("progressStrip").classList.toggle("visible", flag);
       if (text) $("progressText").textContent = text;
-      renderQuickReplies();
-      renderDrawer();
+      $("sendBtn").disabled = flag || app.mode === "replay";
+      $("chatInput").disabled = flag || app.mode === "replay";
+      $("reanalyseBtn").disabled = flag || app.mode === "replay" || !app.state?.question;
     }
 
-    function handleStreamEvent(ev, reqId, reqSid, streamEpoch) {
+    function handleStreamEvent(ev, reqId, reqSid, streamEpoch, isReanalyse = false) {
       if (reqId !== app.activeStreamId || app.mode !== "live" || reqSid !== app.sessionId || streamEpoch !== app.viewEpoch) {
         return;
       }
@@ -1433,6 +1578,7 @@
         setBusy(true, `已核对 ${ev.record.name}（${ev.record.elapsed_ms} ms）`);
       } else if (ev.type === "done") {
         app.streamAbort = null;
+        syncStateTracking(ev.state);
         app.state = ev.state;
         if (ev.state?.session_id) {
           app.sessionId = ev.state.session_id;
@@ -1445,6 +1591,13 @@
         });
       } else if (ev.type === "error") {
         app.streamAbort = null;
+        if (isReanalyse) {
+          // Keep pre-edit conversation & results intact and surface explicit retry banner
+          app.reanalyseError = ev.message || "重分析未完成，已保留修改前对话与数据结论。";
+          setBusy(false);
+          renderAll();
+          return;
+        }
         if (ev.state) app.state = ev.state;
         setBusy(false);
         renderAll();
@@ -1452,347 +1605,561 @@
       }
     }
 
+    /* Visual Helpers */
     function parseTimeWindow(tw) {
-      let parts;
-      if (Array.isArray(tw) && tw.length >= 2) {
-        parts = [String(tw[0]), String(tw[1])];
-      } else {
-        parts = String(tw || "14:00-16:00").replace(/–|—|~|至|到/g, "-").split("-");
+      const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec((tw || "").trim());
+      if (!m) {
+        return { startMin: 14 * 60, totalSlots: 8, ticks: ["14:00", "14:30", "15:00", "15:30", "16:00"] };
       }
-      const toMin = s => {
-        const m = String(s || "").trim().match(/^(\d{1,2}):(\d{2})$/);
-        return m ? (Number(m[1]) * 60 + Number(m[2])) : NaN;
-      };
-      let startMin = toMin(parts[0]);
-      let endMin = toMin(parts[1]);
-      if (!Number.isFinite(startMin) || !Number.isFinite(endMin) || endMin <= startMin) {
-        startMin = 14 * 60;
-        endMin = 16 * 60;
-      }
-      const totalSlots = Math.max(1, Math.round((endMin - startMin) / 15));
-      const fmtMin = mins => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
-      const tickCount = Math.min(5, totalSlots + 1);
-      const ticks = [];
-      for (let i = 0; i < tickCount; i++) {
-        const raw = startMin + Math.round(((endMin - startMin) * i) / Math.max(1, tickCount - 1));
-        ticks.push(fmtMin(raw));
-      }
-      return { startMin, endMin, totalSlots, ticks };
+      const sMin = Number(m[1]) * 60 + Number(m[2]);
+      const eMin = Number(m[3]) * 60 + Number(m[4]);
+      const span = Math.max(15, eMin - sMin);
+      const totalSlots = Math.max(2, Math.round(span / 15));
+      const fmt = mins => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+      const ticks = [0, 0.25, 0.5, 0.75, 1].map(ratio => fmt(sMin + Math.round((totalSlots * ratio)) * 15));
+      return { startMin: sMin, totalSlots, ticks };
     }
 
     function buildSlotStates(summary, startMin = 14 * 60, totalSlots = 8) {
-      const slots = Array(totalSlots).fill("available");
-      if (!summary) return slots;
-      const toIndex = hhmm => {
-        const [h, m] = hhmm.split(":").map(Number);
-        return Math.max(0, Math.min(totalSlots, Math.round(((h * 60 + m) - startMin) / 15)));
-      };
-      if (summary.missing_reason === "full_log_missing") return Array(totalSlots).fill("unknown");
-      for (const w of (summary.sold_out_windows || [])) {
-        for (let i = toIndex(w.start); i < toIndex(w.end); i++) slots[i] = "sold_out";
-      }
-      for (const w of (summary.missing_windows || [])) {
-        for (let i = toIndex(w.start); i < toIndex(w.end); i++) slots[i] = "unknown";
+      const slots = new Array(totalSlots).fill(summary && summary.missing_reason ? "unk" : "ok");
+      if (!summary || summary.missing_reason) return slots;
+      for (const win of (summary.sold_out_windows || [])) {
+        const [sh, sm] = String(win.start || "").split(":").map(Number);
+        const [eh, em] = String(win.end || "").split(":").map(Number);
+        if (!Number.isFinite(sh) || !Number.isFinite(eh)) continue;
+        const a = Math.max(0, Math.floor(((sh * 60 + sm) - startMin) / 15));
+        const b = Math.min(totalSlots, Math.ceil(((eh * 60 + em) - startMin) / 15));
+        for (let i = a; i < b; i += 1) slots[i] = "out";
       }
       return slots;
     }
 
-    function formatNum(v) {
-      const n = Number(v);
-      if (!Number.isFinite(n)) return "—";
-      if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
-      return n.toFixed(1).replace(/\.0$/, "");
-    }
-
     function getLatestFunnelContext(turn, idx) {
       const v = turn?.turn_visuals || {};
-      if (v.funnel) {
-        return { funnel: v.funnel, params: v.funnel_params || {} };
+      if (v.funnel) return { funnel: v.funnel, params: v.funnel_params || {}, assessment: v.assessment };
+      const turns = app.state?.turns || [];
+      for (let i = idx - 1; i >= 0; i -= 1) {
+        const prev = turns[i]?.turn_visuals;
+        if (prev?.funnel) return { funnel: prev.funnel, params: prev.funnel_params || {}, assessment: prev.assessment };
       }
-      const allRecords = app.state?.records || [];
-      const limit = typeof turn?.record_end === "number" ? turn.record_end : allRecords.length;
-      for (let i = Math.min(limit, allRecords.length) - 1; i >= 0; i--) {
-        const rec = allRecords[i];
-        if (rec?.name === "funnel_and_supply" && (rec.status === "success" || rec.status === "partial") && rec.result) {
-          return { funnel: rec.result, params: rec.params || {} };
-        }
-      }
-      return { funnel: null, params: {} };
+      return { funnel: null, params: {}, assessment: null };
     }
 
-    function getSandboxMeta(v, idx) {
-      const quotes = v?.coupon_comparisons || [];
-      const feasibleQuotes = quotes.filter(q =>
-        q && q.result && Number(q.result.post_coupon_margin) > 0 && Number(q.params?.visits) > 0 && q.result.trial_baseline_contribution != null
-      );
-      if (!feasibleQuotes.length) return null;
-
-      let state = app.sandboxState[idx];
-      let quoteIdx = feasibleQuotes.length - 1;
-      const latestPos = feasibleQuotes.findIndex(q => q.is_latest);
-      if (latestPos >= 0) quoteIdx = latestPos;
-      if (state && typeof state.quoteIdx === "number" && state.quoteIdx >= 0 && state.quoteIdx < feasibleQuotes.length) {
-        quoteIdx = state.quoteIdx;
-      }
-
-      const q = feasibleQuotes[quoteIdx];
-      const p = q.params || {};
-      const r = q.result || {};
-      const days = Math.max(1, Number(r.period_days || p.days || 5));
-      const trialDays = Math.max(1, Number(r.trial_days || p.trial_days || 3));
-      const postMargin = Number(r.post_coupon_margin);
-      const faceVal = Number(p.coupon_value);
-      const cupsNow = Number(p.cups_now || 0);
-      const visitsPeriod = Number(p.visits || 0);
-      const trialVisits = visitsPeriod * (trialDays / days);
-      const trialBaseline = Number(r.trial_baseline_contribution);
-      const trialBreakevenCups = Number(r.trial_breakeven_cups || Math.ceil(trialBaseline / postMargin));
-      const curConv = visitsPeriod > 0 ? (cupsNow * 100) / visitsPeriod : 15;
-      const breakevenConv = Number(r.breakeven_conv_per_100 || (visitsPeriod > 0 ? (Number(r.breakeven_cups) * 100) / visitsPeriod : curConv));
-      const minRate = Math.max(5, Math.floor((Math.min(curConv, breakevenConv) - 2) * 2) / 2);
-      const maxRate = Math.max(minRate + 4, Math.ceil((Math.max(curConv, breakevenConv) + 4) * 2) / 2);
-      const defaultRate = Math.min(maxRate, Math.max(minRate, Math.round(Math.max(curConv, (curConv + breakevenConv) / 2) * 2) / 2));
-
-      if (!state) {
-        state = { quoteIdx, rate: defaultRate, actualCups: null };
-        app.sandboxState[idx] = state;
-      } else {
-        state.quoteIdx = quoteIdx;
-        if (state.rate == null || !Number.isFinite(Number(state.rate))) {
-          state.rate = defaultRate;
-        }
-      }
-
+    function getTurnScope(turn, idx) {
+      const ctx = getLatestFunnelContext(turn, idx);
+      const p = ctx.params || {};
       return {
-        feasibleQuotes,
-        quoteIdx,
-        faceVal,
-        postMargin,
-        days,
-        trialDays,
-        cupsNow,
-        visitsPeriod,
-        trialVisits,
-        trialBaseline,
-        trialBreakevenCups,
-        minRate,
-        maxRate,
-        rate: Number(state.rate),
+        product: p.product || app.state?.proactive_alert?.product || "生椰拿铁",
+        channel: p.channel || "外卖",
+        timeWindow: p.time_window || "14:00-16:00",
+        anomalies: ctx.assessment?.anomalies || [],
+        soldOutWindows: ctx.funnel?.current?.sold_out_windows || [],
       };
     }
 
-    function buildSandboxMetricsHtml(meta, rate) {
-      const projectedCups = Math.round(meta.trialVisits * (rate / 100));
-      const projectedProfit = projectedCups * meta.postMargin;
-      const diff = projectedProfit - meta.trialBaseline;
+    function getCouponWorkspaceState(v, idx) {
+      const quotes = v?.coupon_comparisons || [];
+      if (!quotes.length) return null;
+      const validQuotes = quotes.filter(q =>
+        q && q.result && Number(q.params?.cups_now || 0) > 0 && Number(q.params?.visits || 0) > 0 && q.result.trial_baseline_contribution != null
+      );
+      if (!validQuotes.length) return null;
+      const primaryQuote = validQuotes.find(q => q.is_latest) || validQuotes[validQuotes.length - 1];
+      const baseFace = Number(primaryQuote.params.coupon_value);
+      const offerFaces = [];
+      for (const fq of validQuotes) {
+        const fv = Number(fq.params.coupon_value);
+        if (!offerFaces.includes(fv)) offerFaces.push(fv);
+      }
+      if (!offerFaces.includes(2)) offerFaces.unshift(2);
+      if (!offerFaces.includes(1)) offerFaces.push(1);
+      offerFaces.sort((a, b) => b - a);
+
+      let st = app.sandboxState[idx];
+      if (!st) {
+        st = {
+          selectedFace: baseFace,
+          extraBearRaw: "0",
+          extraBear: 0,
+          extraBearValid: true,
+          extraBearIncomplete: false,
+          rate: null,
+          actualsByKey: {},
+          ticketRole: "owner",
+          copiedKey: "",
+        };
+        app.sandboxState[idx] = st;
+      }
+      if (!offerFaces.includes(st.selectedFace)) st.selectedFace = baseFace;
+      if (st.extraBearRaw === undefined) st.extraBearRaw = formatNum(st.extraBear || 0);
+      if (st.extraBearValid === undefined) st.extraBearValid = true;
+
+      const matchedQuote = validQuotes.find(q => Number(q.params.coupon_value) === st.selectedFace) || {
+        params: Object.assign({}, primaryQuote.params, {
+          coupon_value: st.selectedFace,
+          margin_per_cup: primaryQuote.params.margin_per_cup != null
+            ? primaryQuote.params.margin_per_cup
+            : roundMoney(Number(primaryQuote.result.post_coupon_margin || 0) + baseFace),
+        }),
+        result: {
+          period_days: primaryQuote.result.period_days,
+          trial_days: primaryQuote.result.trial_days,
+          baseline_contribution: primaryQuote.result.baseline_contribution,
+          trial_baseline_contribution: primaryQuote.result.trial_baseline_contribution,
+        },
+      };
+
+      const model = calcCouponLedgerModel(matchedQuote, st.extraBear);
+      const defaultRate = Math.min(
+        model.maxRate,
+        Math.max(model.minRate, Math.round(Math.max(model.curConv, (model.curConv + model.breakevenConv) / 2) * 2) / 2)
+      );
+      if (st.rate == null || !Number.isFinite(Number(st.rate))) st.rate = defaultRate;
+      const clampedRate = Math.min(model.maxRate, Math.max(model.minRate, Number(st.rate)));
+      const offerKey = buildOfferKey(idx, model.faceVal, model.extraBear);
+      const dsSig = app.state?.dataset_sig || "default";
+      const reviewKey = `${dsSig}::${offerKey}`;
+      const actualCups = Object.prototype.hasOwnProperty.call(st.actualsByKey, offerKey) ? st.actualsByKey[offerKey] : "";
+      const adopted = Boolean(app.adoptedReviews[reviewKey]);
+
+      const turns = app.state?.turns || [];
+      const fallbackProd = app.state?.proactive_alert?.product || app.state?.product || "生椰拿铁";
+      const turnScopeKey = buildPlanScopeKey(resolveTurnScope(turns, idx, fallbackProd));
+      const latestMap = getLatestScopeAccounting(turns, fallbackProd);
+      const latest = latestMap[turnScopeKey];
+      const thisAccSig = buildAccountingFingerprint(model);
+      const superseded = Boolean(latest && latest.turnIdx > idx && latest.accountingSig !== thisAccSig);
+
+      return {
+        offerFaces,
+        selectedFace: model.faceVal,
+        extraBearRaw: st.extraBearRaw,
+        extraBear: model.extraBear,
+        extraBearValid: st.extraBearValid,
+        extraBearIncomplete: Boolean(st.extraBearIncomplete),
+        model,
+        rate: clampedRate,
+        offerKey,
+        reviewKey,
+        scopeKey: turnScopeKey,
+        accountingSig: thisAccSig,
+        supersededByTurn: superseded ? latest.turnIdx : null,
+        latestBaseMargin: superseded ? latest.baseMargin : null,
+        latestBreakevenCups: superseded ? latest.breakevenCups : null,
+        actualCups,
+        adopted,
+        ticketRole: st.ticketRole || "owner",
+        copied: st.copiedKey === offerKey,
+        rawQuotes: quotes,
+      };
+    }
+
+    function buildSandboxMetricsHtml(model, rate) {
+      if (!model.feasible) {
+        const msg = model.infeasibleReason === "insufficient_current_traffic"
+          ? `5 天追平需 ${model.breakevenCups} 杯，已超过现有 ${model.visitsPeriod} 次进店访问上限，停用情景试算。`
+          : `单杯总承担 ¥${formatNum(model.totalBear)} 已打平或超过原单杯贡献 ¥${formatNum(model.baseMargin)}，停用情景试算。`;
+        return `<span class="delta-bad">${msg}</span>`;
+      }
+      const projectedCups = Math.round(model.trialVisits * (rate / 100));
+      const projectedProfit = roundMoney(projectedCups * model.postMargin);
+      const diff = roundMoney(projectedProfit - model.trialBaseline);
       const ok = diff >= 0;
       return `
-        <span>${meta.trialDays} 天预计卖出：<strong class="num">${projectedCups} 杯</strong></span>
-        <span>券后总贡献：<strong class="num">¥${formatNum(projectedProfit)}</strong>（vs ${meta.trialDays} 天参考线 ¥${formatNum(meta.trialBaseline)}）</span>
+        <span>${model.trialDays} 天假设卖出：<strong class="num">${projectedCups} 杯</strong></span>
+        <span>假设贡献：<strong class="num">¥${formatNum(projectedProfit)}</strong>（vs ¥${formatNum(model.trialBaseline)} 参考线）</span>
         <span class="${ok ? "delta-good" : "delta-bad"}">
-          ${ok ? `✓ 净增 ¥${formatNum(diff)}（达到试跑留存线）` : `✕ 少赚 ¥${formatNum(Math.abs(diff))}（低于不发券基线）`}
+          ${ok ? `+¥${formatNum(diff)}（高于参考线）` : `-¥${formatNum(Math.abs(diff))}（低于参考线）`}
         </span>
       `;
     }
 
-    function buildReconcileVerdictHtml(meta, cupsVal) {
-      const cups = Math.max(0, Math.round(Number(cupsVal) || 0));
-      const actualProfit = cups * meta.postMargin;
-      const diff = actualProfit - meta.trialBaseline;
-      if (diff >= 0) {
+    function renderLedgerKpisInner(ws) {
+      if (!ws.extraBearValid) {
         return `
-          <strong>复盘结论：建议继续保留 ${formatNum(meta.faceVal)} 元券</strong><br>
-          ${meta.trialDays} 个下午实卖 <span class="num">${cups}</span> 杯（× ${formatNum(meta.postMargin)} 元/杯 = <span class="num">¥${formatNum(actualProfit)}</span>），已跑赢 ${meta.trialDays} 天不发券参考线 ¥${formatNum(meta.trialBaseline)} 计 <span class="num">¥${formatNum(diff)}</span>，说明增量客流覆盖了让利成本。
+          <div class="kpi"><div class="kpi-name">券后单杯贡献</div><div class="kpi-val" style="color:var(--rust);">—</div></div>
+          <div class="kpi"><div class="kpi-name">5 天至少卖多少杯</div><div class="kpi-val">—</div></div>
+          <div class="kpi"><div class="kpi-name">${ws.model.trialDays} 天试跑参考线</div><div class="kpi-val">—</div></div>
+          <div class="kpi"><div class="kpi-name">${ws.model.trialDays} 天参考贡献</div><div class="kpi-val">¥${formatNum(ws.model.trialBaseline)}</div></div>
         `;
       }
+      const m = ws.model;
+      const beHighlight = m.infeasibleReason === "insufficient_current_traffic";
+      const beLabel = m.breakevenCups != null
+        ? (beHighlight ? `${m.breakevenCups} 杯（超访问上限）` : `${m.breakevenCups} 杯`)
+        : "不可行";
       return `
-        <strong>复盘结论：建议立即停券，改查时段或口味复购</strong><br>
-        ${meta.trialDays} 个下午实卖 <span class="num">${cups}</span> 杯（× ${formatNum(meta.postMargin)} 元/杯 = <span class="num">¥${formatNum(actualProfit)}</span>），比不发券参考线 ¥${formatNum(meta.trialBaseline)} 少了 <span class="num">¥${formatNum(Math.abs(diff))}</span>，继续发券会拉低门店总毛利。
+        <div class="kpi"><div class="kpi-name">券后单杯贡献</div><div class="kpi-val" style="${m.postMargin <= 0 ? "color:var(--rust);" : ""}">${formatNum(m.postMargin)} 元</div></div>
+        <div class="kpi"><div class="kpi-name">5 天至少卖多少杯</div><div class="kpi-val" style="${beHighlight ? "color:var(--rust);" : ""}">${beLabel}</div></div>
+        <div class="kpi"><div class="kpi-name">${m.trialDays} 天试跑参考线</div><div class="kpi-val">${m.trialBreakevenCups != null ? `${m.trialBreakevenCups} 杯` : "—"}</div></div>
+        <div class="kpi"><div class="kpi-name">${m.trialDays} 天参考贡献</div><div class="kpi-val">¥${formatNum(m.trialBaseline)}</div></div>
       `;
     }
 
+    function renderLedgerSandboxInner(ws, idx) {
+      const m = ws.model;
+      const disSlider = ws.supersededByTurn != null ? "disabled" : "";
+      return `
+        <div class="zone-label">
+          <span>假设能卖多少杯 <span class="zone-sub">· 试券盈亏沙盘（店主自行输入的假设情景，不代表算法预测）</span></span>
+          <span class="num" style="font-weight:400;color:var(--ink-muted);" id="sandbox-rate-${idx}">假设转化率 ${ws.rate.toFixed(1)}%（上限 ${m.maxRate}%）</span>
+        </div>
+        <input type="range" min="${m.minRate}" max="${m.maxRate}" step="0.5" value="${ws.rate}" ${disSlider} style="width:100%;accent-color:var(--pine);" aria-label="试券假设转化率" oninput="onSandboxSlider(${idx}, this.value)" />
+        <div class="sandbox-metrics" id="sandbox-metrics-${idx}">${buildSandboxMetricsHtml(m, ws.rate)}</div>
+        ${m.faceVal <= 1 ? `<div style="font-size:11.5px;color:var(--ink-muted);">提示：1 元券直减感知相对温和，若叠加平台满减活动，请使用上方「叠加满减另担」栏同步扣减。</div>` : ""}
+      `;
+    }
+
+    function renderLedgerReviewInner(ws, idx) {
+      const m = ws.model;
+      const staleLocked = isStaleOrFailed();
+      const isSuperseded = ws.supersededByTurn != null;
+      const reviewLocked = staleLocked || isSuperseded;
+      const isExpanded = ws.adopted || ws.actualCups !== "" || isSuperseded || app.openReconcileTurns.has(idx);
+      if (!isExpanded) {
+        return `
+          <div class="review-collapse-bar" onclick="toggleReviewExpand(${idx})">
+            <span><strong>实际卖了多少杯</strong> <span class="zone-sub">（采纳并试跑 ${m.trialDays} 天后展开填写）</span></span>
+            <span style="color:var(--pine);font-weight:600;">展开填报 ▾</span>
+          </div>
+        `;
+      }
+      const verdict = buildReconcileVerdictData(m, ws.actualCups);
+      const disAttr = reviewLocked ? "disabled" : "";
+      const subCaption = isSuperseded
+        ? `· 历史只读（核算条件已在第 ${ws.supersededByTurn + 1} 轮更新，请前往最新方案填报）`
+        : `· 试跑 ${m.trialDays} 天实绩复查（默认留空待填报）`;
+      return `
+        <div class="zone-label">
+          <span>实际卖了多少杯 <span class="zone-sub">${subCaption}</span></span>
+          <span style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="chip" ${disAttr} onclick="onActualCupsChange(${idx}, '')">清空</button>
+            <button type="button" class="chip" ${disAttr} onclick="onActualCupsChange(${idx}, '112')">试填 112 杯</button>
+            <button type="button" class="chip" ${disAttr} onclick="onActualCupsChange(${idx}, '120')">试填 120 杯</button>
+            ${!ws.adopted && !isSuperseded ? `<button type="button" class="chip" onclick="toggleReviewExpand(${idx})">收起</button>` : ""}
+          </span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;flex-wrap:wrap;">
+          <span>${m.trialDays} 天实际卖出：</span>
+          <input id="reconcile-input-${idx}" type="text" inputmode="numeric" ${disAttr} placeholder="待填报" value="${esc(ws.actualCups)}" style="width:92px;" oninput="onActualCupsChange(${idx}, this.value)" />
+          <span>杯（对应 ${formatNum(m.faceVal)} 元券${m.extraBear > 0 ? `+另担${formatNum(m.extraBear)}元` : ""}）</span>
+        </div>
+        <div class="reconcile-verdict ${verdict.filled ? (verdict.ok ? "ok" : "stop") : ""}" id="reconcile-verdict-${idx}">
+          <strong>${esc(verdict.headline)}</strong>${verdict.detail ? `<br>${esc(verdict.detail)}` : ""}
+        </div>
+      `;
+    }
+
+    function renderLedgerActionBoxHtml(ws, scope, idx) {
+      const m = ws.model;
+      const staleLocked = isStaleOrFailed();
+      if (ws.supersededByTurn != null) {
+        return `
+          <div class="zone-box pending">
+            <div class="zone-label"><span style="color:var(--caramel);">核算条件已在第 ${ws.supersededByTurn + 1} 轮更新，当前旧方案已失效（仅保留历史只读记录）</span></div>
+            <div style="font-size:12.5px;line-height:1.55;">
+              单杯原贡献已更改为 <strong>${formatNum(ws.latestBaseMargin)} 元</strong>（对应门槛 <strong>${ws.latestBreakevenCups ?? "—"} 杯</strong>），请前往下方最新一轮测算结果核对并确认采纳。
+            </div>
+          </div>
+        `;
+      }
+      if (!ws.extraBearValid) {
+        if (ws.extraBearIncomplete) {
+          return `
+            <div class="zone-box pending">
+              <div class="zone-label"><span style="color:var(--caramel);">金额尚未输入完整，暂不可采纳</span></div>
+              <div style="font-size:12.5px;line-height:1.55;">请补全小数点后的数字（例如 0.5 或 1.5），或清空恢复为 0 元后再测算与采纳。</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="zone-box blocked">
+            <div class="zone-label"><span style="color:var(--rust);">输入金额无效，暂不可测算或采纳</span></div>
+            <div style="font-size:12.5px;color:var(--rust);line-height:1.55;">「叠加满减另担」须填写非负数字（例如 1.5），修正前已暂停情景试算、实绩填报与方案采纳，也不会按 0 元静默生成待办。</div>
+          </div>
+        `;
+      }
+      if (!m.feasible) {
+        const isTraffic = m.infeasibleReason === "insufficient_current_traffic";
+        const heading = isTraffic ? "方案已拦截：现有访问量不足" : "方案已拦截：合并让利高于单杯贡献";
+        const detail = isTraffic
+          ? `5 天追平需卖到 ${m.breakevenCups} 杯，已超过当前 ${m.visitsPeriod} 次进店访问上限（按一次访问最多成单 1 杯口径无法追平），禁止采纳并已关闭情景试算与动作单生成。`
+          : `单杯总承担 ${formatNum(m.totalBear)} 元 ≥ 原贡献 ${formatNum(m.baseMargin)} 元，禁止采纳并已关闭情景试算与动作单生成。`;
+        return `
+          <div class="zone-box blocked">
+            <div class="zone-label"><span style="color:var(--rust);">${heading}</span></div>
+            <div style="font-size:12.5px;color:var(--rust);line-height:1.55;">${detail}</div>
+          </div>
+        `;
+      }
+      if (!ws.adopted) {
+        if (staleLocked) {
+          const scenTag = formatScenarioTag(app.state?.scenario);
+          return `
+            <div class="zone-box pending">
+              <div class="zone-label"><span style="color:var(--caramel);">数据待重算（暂不可采纳旧数据方案）</span></div>
+              <div style="font-size:12.5px;line-height:1.55;">
+                当前台账已修改或上次重分析未完成，下面仅保留改数前「${esc(scenTag)}」的历史测算。请先完成「用同一问题重新分析」，再决定是否采纳。
+              </div>
+              <div>
+                <button type="button" class="primary" disabled>确认采纳此方案（需先完成重算）</button>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="zone-box pending">
+            <div class="zone-label"><span style="color:var(--caramel);">待决定方案（尚未采纳生效）</span></div>
+            <div style="font-size:12.5px;line-height:1.55;">
+              当前比对：<strong>${formatNum(m.faceVal)} 元券</strong>${m.extraBear > 0 ? ` + 叠加满减另担 <strong>${formatNum(m.extraBear)} 元</strong>` : ""} · 5 天追平 <strong>${m.breakevenCups} 杯</strong> · ${m.trialDays} 天参考线 <strong>${m.trialBreakevenCups} 杯（¥${formatNum(m.trialBaseline)}）</strong>。确认后生成双层动作单并加入左侧待复查。
+            </div>
+            <div>
+              <button type="button" class="primary" onclick="adoptOfferPlan(${idx})">确认采纳此方案，生成今日门店动作单</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const ownerLines = buildOwnerActionLines(m, scope);
+      const staffText = buildStaffCopyText(scope);
+      const scenTag = formatScenarioTag(app.state?.scenario);
+      const disStaff = staleLocked ? "disabled" : "";
+      const roleBody = ws.ticketRole === "owner"
+        ? `<ul style="margin:0 0 0 18px;font-size:12.5px;line-height:1.65;">${ownerLines.map(line => `<li>${esc(line)}</li>`).join("")}</ul>`
+        : `
+          <div style="font-size:12.5px;line-height:1.65;white-space:pre-wrap;">${esc(staffText)}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;">
+            <button type="button" class="primary" ${disStaff} onclick="copyStaffNotice(${idx})">一键复制发店员群</button>
+            <span style="font-size:11.5px;color:${staleLocked ? "var(--caramel)" : "var(--pine)"};" id="copy-status-${idx}">
+              ${staleLocked ? "数据已修改，请先完成重算后再复制发店员群" : (ws.copied ? "✓ 已复制净版核实单（不含成本与金额）" : "净版仅含时段与货品核对（不含价格与金额）")}
+            </span>
+          </div>
+          ${ws.copied && !staleLocked ? `<div class="copy-preview">${esc(staffText)}</div>` : ""}
+        `;
+      return `
+        <div class="zone-box ${staleLocked ? "pending" : "adopted"}">
+          <div class="zone-label">
+            <span style="${staleLocked ? "color:var(--caramel);" : ""}">
+              ${staleLocked
+                ? `历史动作单（对应改数前「${esc(scenTag)}」 · 待重算后重新确认）`
+                : `今日门店动作单（已采纳 ${formatNum(m.faceVal)} 元券${m.extraBear > 0 ? ` + 另担 ${formatNum(m.extraBear)} 元` : ""}）`}
+            </span>
+            <span style="font-weight:400;font-size:11.5px;color:var(--ink-muted);">决策权归门店</span>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button type="button" class="chip ${ws.ticketRole === "owner" ? "active" : ""}" onclick="setActionTicketRole(${idx}, 'owner')">店主拍板卡</button>
+            <button type="button" class="chip ${ws.ticketRole === "staff" ? "active" : ""}" onclick="setActionTicketRole(${idx}, 'staff')">店员群核实单</button>
+          </div>
+          ${roleBody}
+        </div>
+      `;
+    }
+
+    function renderLedgerWorkspaceHtml(v, idx) {
+      const ws = getCouponWorkspaceState(v, idx);
+      if (!ws) return "";
+      const m = ws.model;
+      const scope = getTurnScope(app.state?.turns?.[idx], idx);
+      const faceButtons = ws.offerFaces.map(fv =>
+        `<button type="button" class="chip ledger-face-btn-${idx} ${fv === ws.selectedFace ? "active" : ""}" data-face="${fv}" ${ws.supersededByTurn != null ? "disabled" : ""} onclick="selectCouponFace(${idx}, ${fv})">${formatNum(fv)} 元券</button>`
+      ).join("");
+      const hideSecondaryZones = !ws.extraBearValid || !m.feasible;
+
+      const errMsg = ws.extraBearIncomplete
+        ? "小数尚未输入完整，请补全数字或清空后再测算与采纳"
+        : "请输入有效非负金额（例如 1.5），修改前已暂停采纳与测算";
+      const errColor = ws.extraBearIncomplete ? "var(--caramel)" : "var(--rust)";
+
+      return `
+        <div class="zone-box" style="margin-top:10px;">
+          <div class="zone-label">
+            <span>至少卖多少杯 <span class="zone-sub">· 追平参考期单品贡献，非整店盈亏平衡</span></span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              ${faceButtons}
+              <label style="font-size:11.5px;font-weight:400;color:var(--ink);display:inline-flex;align-items:center;gap:4px;">
+                叠加满减另担
+                <input id="extra-bear-${idx}" type="text" inputmode="decimal" ${ws.supersededByTurn != null ? "disabled" : ""} value="${esc(ws.extraBearRaw)}" style="width:62px;padding:2px 7px;" oninput="onExtraBearChange(${idx}, this.value)" />
+                元
+              </label>
+            </div>
+          </div>
+          <div id="extra-bear-err-${idx}" style="font-size:11.5px;color:${errColor};display:${ws.extraBearValid ? "none" : "block"};">${errMsg}</div>
+          <div class="kpi-grid num" id="ledger-kpis-${idx}">${renderLedgerKpisInner(ws)}</div>
+        </div>
+
+        <div class="zone-box ${hideSecondaryZones ? "hidden" : ""}" id="ledger-sandbox-${idx}">${renderLedgerSandboxInner(ws, idx)}</div>
+
+        <div class="zone-box ${hideSecondaryZones ? "hidden" : ""}" id="ledger-review-${idx}">${renderLedgerReviewInner(ws, idx)}</div>
+
+        <div id="ledger-action-${idx}">${renderLedgerActionBoxHtml(ws, scope, idx)}</div>
+      `;
+    }
+
+    function patchLedgerDom(idx) {
+      const turn = app.state?.turns?.[idx];
+      const ws = getCouponWorkspaceState(turn?.turn_visuals, idx);
+      if (!ws) return;
+      const m = ws.model;
+      const scope = getTurnScope(turn, idx);
+      const hideSecondaryZones = !ws.extraBearValid || !m.feasible;
+      document.querySelectorAll(`.ledger-face-btn-${idx}`).forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.face) === ws.selectedFace);
+        btn.disabled = ws.supersededByTurn != null;
+      });
+      const errEl = $(`extra-bear-err-${idx}`);
+      if (errEl) {
+        errEl.style.display = ws.extraBearValid ? "none" : "block";
+        errEl.style.color = ws.extraBearIncomplete ? "var(--caramel)" : "var(--rust)";
+        errEl.textContent = ws.extraBearIncomplete
+          ? "小数尚未输入完整，请补全数字或清空后再测算与采纳"
+          : "请输入有效非负金额（例如 1.5），修改前已暂停采纳与测算";
+      }
+      const kpisEl = $(`ledger-kpis-${idx}`);
+      if (kpisEl) kpisEl.innerHTML = renderLedgerKpisInner(ws);
+      const sbEl = $(`ledger-sandbox-${idx}`);
+      if (sbEl) {
+        sbEl.classList.toggle("hidden", hideSecondaryZones);
+        sbEl.innerHTML = renderLedgerSandboxInner(ws, idx);
+      }
+      const rvEl = $(`ledger-review-${idx}`);
+      if (rvEl) {
+        rvEl.classList.toggle("hidden", hideSecondaryZones);
+        rvEl.innerHTML = renderLedgerReviewInner(ws, idx);
+      }
+      const actEl = $(`ledger-action-${idx}`);
+      if (actEl) actEl.innerHTML = renderLedgerActionBoxHtml(ws, scope, idx);
+      renderLeftPane();
+    }
+
+    /* Interactive Ledger Handlers */
+    function invalidateAdoptedForTurn(idx) {
+      Object.keys(app.adoptedReviews).forEach(k => {
+        if (app.adoptedReviews[k].turnIdx === idx) delete app.adoptedReviews[k];
+      });
+    }
+
+    window.toggleReviewExpand = function(idx) {
+      if (app.openReconcileTurns.has(idx)) app.openReconcileTurns.delete(idx);
+      else app.openReconcileTurns.add(idx);
+      const turn = app.state?.turns?.[idx];
+      const ws = getCouponWorkspaceState(turn?.turn_visuals, idx);
+      const rvEl = $(`ledger-review-${idx}`);
+      if (ws && rvEl) rvEl.innerHTML = renderLedgerReviewInner(ws, idx);
+    };
+
+    window.selectCouponFace = function(idx, face) {
+      const st = app.sandboxState[idx];
+      if (!st) return;
+      st.selectedFace = Number(face);
+      st.copiedKey = "";
+      invalidateAdoptedForTurn(idx);
+      patchLedgerDom(idx);
+    };
+
+    window.onExtraBearChange = function(idx, rawVal) {
+      const st = app.sandboxState[idx];
+      if (!st) return;
+      const parsed = parseExtraBearInput(rawVal);
+      st.extraBearRaw = String(rawVal ?? "");
+      st.extraBearValid = parsed.valid;
+      st.extraBearIncomplete = Boolean(parsed.incomplete);
+      st.extraBear = parsed.value;
+      st.copiedKey = "";
+      invalidateAdoptedForTurn(idx);
+      // Patch sibling DOM zones only — never recreate #extra-bear-${idx}, keeping caret & decimals intact
+      patchLedgerDom(idx);
+    };
+
     window.onSandboxSlider = function(idx, rawVal) {
       const v = app.state?.turns?.[idx]?.turn_visuals;
-      const meta = getSandboxMeta(v, idx);
-      if (!meta) return;
+      const ws = getCouponWorkspaceState(v, idx);
+      if (!ws) return;
       const rate = Number(rawVal);
       app.sandboxState[idx].rate = rate;
       const rateEl = $(`sandbox-rate-${idx}`);
       const metricsEl = $(`sandbox-metrics-${idx}`);
-      if (rateEl) rateEl.textContent = `转化率 ${rate.toFixed(1)}%`;
-      if (metricsEl) metricsEl.innerHTML = buildSandboxMetricsHtml(meta, rate);
+      if (rateEl) rateEl.textContent = `假设转化率 ${rate.toFixed(1)}%（上限 ${ws.model.maxRate}%）`;
+      if (metricsEl) metricsEl.innerHTML = buildSandboxMetricsHtml(ws.model, rate);
     };
 
-    window.selectSandboxQuote = function(idx, qi) {
-      const prev = app.sandboxState[idx] || {};
-      app.sandboxState[idx] = { quoteIdx: qi, rate: prev.rate, actualCups: null };
-      renderStream(false);
-    };
-
-    window.toggleTurnReconcile = function(idx) {
-      if (app.openReconcileTurns.has(idx)) app.openReconcileTurns.delete(idx);
-      else app.openReconcileTurns.add(idx);
-      renderStream(false);
-    };
-
-    window.onReconcileInput = function(idx, rawVal) {
+    window.onActualCupsChange = function(idx, rawVal) {
+      if (app.mode === "replay" || app.busy || isStaleOrFailed()) return;
       const v = app.state?.turns?.[idx]?.turn_visuals;
-      const meta = getSandboxMeta(v, idx);
-      if (!meta) return;
-      const cups = Math.max(0, Math.round(Number(rawVal) || 0));
-      app.sandboxState[idx].actualCups = cups;
-      const drawer = $(`reconcile-drawer-${idx}`);
-      if (drawer) {
-        drawer.querySelectorAll(".reconcile-chip").forEach(btn => {
-          btn.classList.toggle("active", Number(btn.dataset.cups) === cups);
-        });
-      }
-      const box = $(`reconcile-verdict-${idx}`);
-      if (box) {
-        const profit = cups * meta.postMargin;
-        box.className = "reconcile-verdict" + (profit >= meta.trialBaseline ? "" : " stop");
-        box.innerHTML = buildReconcileVerdictHtml(meta, cups);
-      }
-    };
-
-    window.selectReconcilePreset = function(idx, cups) {
-      const input = $(`reconcile-input-${idx}`);
-      if (input) input.value = String(cups);
-      onReconcileInput(idx, cups);
-    };
-
-    function buildStoreTicket(turn, idx) {
-      const v = turn?.turn_visuals || {};
-      const quotes = v.coupon_comparisons || [];
-      const ctx = getLatestFunnelContext(turn, idx);
-      const funnel = ctx.funnel;
-      const fParams = ctx.params || {};
-      if (!quotes.length && !funnel) return null;
-
-      const product = fParams.product || app.state?.product || "生椰拿铁";
-      const channel = fParams.channel || "外卖";
-      const tw = fParams.time_window || "14:00-16:00";
-      const cur = funnel?.current || {};
-      const anomalies = v.assessment?.anomalies || [];
-
-      let ticket = null;
-      if (quotes.length && !cur.missing_reason) {
-        const chosen = quotes.find(q => q.is_latest) || quotes[quotes.length - 1];
-        const qp = chosen.params || {};
-        const qr = chosen.result || {};
-        const face = formatNum(qp.coupon_value);
-        if (qr.feasible === false || Number(qr.post_coupon_margin) <= 0 || !qr.breakeven_cups) {
-          ticket = {
-            title: `今日门店动作单 · ${product} 暂停发券提醒`,
-            badge: "亏损档位已拦截",
-            badgeWarn: true,
-            items: [
-              `【立即拦截】${face} 元券在该成本下无法覆盖让利成本，今天严禁全店或时段上线该档位。`,
-              `【先保毛利】维持 ${channel} ${tw} 原价售卖，如需促销请换更小面额或改做高毛利搭售。`,
-              `【账目核对】重新核对扣券前实收与原料包材成本后再二次测算门槛。`,
-            ],
-          };
-        } else {
-          const days = qr.period_days || qp.days || 5;
-          const trialDays = qr.trial_days || qp.trial_days || 3;
-          const trialCups = qr.trial_breakeven_cups || Math.ceil(qr.trial_baseline_contribution / qr.post_coupon_margin);
-          ticket = {
-            title: `今日门店动作单 · ${tw} ${face} 元券试跑`,
-            badge: `限时段 ${trialDays} 天复盘`,
-            badgeWarn: false,
-            items: [
-              `【发券范围锁定】仅对 ${channel} ${tw}「${product}」生效，面额 ${face} 元，不稀释早高峰原价单。`,
-              `【目标与备料对齐】按 ${days} 天追平需卖 ${qr.breakeven_cups} 杯；先试跑 ${trialDays} 个工作日下午，提前备足下午档原料避免断档。`,
-              `【${trialDays} 天复盘线】第 ${trialDays} 天收盘核对：至少卖到 ${trialCups} 杯（贡献 ≥ ¥${formatNum(qr.trial_baseline_contribution)}）再留券，未达标立刻关停。`,
-            ],
-          };
-        }
-      } else if (cur.missing_reason) {
-        ticket = {
-          title: `今日门店动作单 · ${product} 台账补录`,
-          badge: "先补记录再发券",
-          badgeWarn: true,
-          items: [
-            `【立即补录】核查 ${channel} ${tw} 上下架后台记录（当前日志覆盖率 ${Math.round((cur.log_coverage || 0) * 100)}%），补齐缺口时段。`,
-            `【暂缓优惠动作】在可售记录未补齐前暂不上新券，避免把后台漏记当成需求下降。`,
-            `【复查节点】补完记录后重新核对可售时长与可售期间转化，再决定是否推促销。`,
-          ],
-        };
-      } else if (anomalies.includes("supply")) {
-        const soldOut = (cur.sold_out_windows || []).map(w => `${w.start}–${w.end}`).join("、") || "下午后半段";
-        const mixed = anomalies.length > 1;
-        const est = v.assessment?.recoverable_cups_estimate;
-        ticket = {
-          title: `今日门店动作单 · ${soldOut} 防断货接力`,
-          badge: mixed ? "先查下架再排查" : "先补货别盲目发券",
-          badgeWarn: true,
-          items: [
-            `【14:00 班前巡检】重点盯防 ${channel} ${tw}「${product}」（本周可售仅 ${cur.available_minutes ?? "—"} 分，${soldOut} 曾售罄）。`,
-            `【现场查因】确认 ${soldOut} 是椰浆/冰块备料不足还是店员提前手动沽清下架，并设置低库存提前提醒。`,
-            mixed
-              ? `【后续跟进】先保住可售不断档，再结合 ${cur.conv_per_100_avail_visits ?? "—"} 杯/百次访问排查转化原因，暂缓直接发券。`
-              : `【收益对比】先修可售${est ? `（约有 ${formatNum(est)} 杯恢复空间）` : ""}，暂缓发券可避免既让利又更早售罄。`,
-          ],
-        };
-      } else if (anomalies.includes("conversion")) {
-        ticket = {
-          title: `今日门店动作单 · ${product} 转化排查与试券准备`,
-          badge: "可售正常 · 可测试券",
-          badgeWarn: false,
-          items: [
-            `【保留供给】本周 ${channel} ${tw} ${cur.available_minutes ?? "—"} 分钟全程可售，店端备料节奏保持稳定即可。`,
-            `【转化排查】重点核对最近优惠券到期影响（转化率 ${funnel.baseline?.conv_per_100_avail_visits ?? "—"} → ${cur.conv_per_100_avail_visits ?? "—"} 杯/百次访问）、同行上新与差评反馈。`,
-            `【准备算账】回复助手「实收单价 + 变动成本 + 商家全额承担」，即可马上算出小额试券保本线。`,
-          ],
-        };
-      } else if (anomalies.includes("traffic")) {
-        ticket = {
-          title: `今日门店动作单 · ${tw} 入口曝光核查`,
-          badge: "先查流量变化",
-          badgeWarn: true,
-          items: [
-            `【曝光核查】${channel} ${tw} 总访问出现明显回落（${funnel.baseline?.total_visits ?? "—"} → ${cur.total_visits ?? "—"} 次），先检查平台榜单排名与店铺营业状态。`,
-            `【门店自检】核对门店公告、配送范围和首图展示，确认无异常后再评估拉新活动。`,
-          ],
-        };
+      const ws = getCouponWorkspaceState(v, idx);
+      if (!ws || !ws.extraBearValid || !ws.model.feasible || ws.supersededByTurn != null) return;
+      const rawStr = rawVal === null || rawVal === undefined ? "" : String(rawVal);
+      const clean = rawStr.trim();
+      if (clean === "") {
+        delete app.sandboxState[idx].actualsByKey[ws.offerKey];
       } else {
-        ticket = {
-          title: `今日门店动作单 · ${product} 常态巡检`,
-          badge: "经营平稳",
-          badgeWarn: false,
-          items: [
-            `【维持现状】${channel} ${tw} 当前售出 ${cur.cups_sold ?? "—"} 杯，核心指标平稳，暂无需额外发券让利。`,
-            `【例行观察】继续保持当前备料节奏，下周收盘再做同口径对比。`,
-          ],
-        };
+        const digitsOnly = /^\d+$/.test(clean) ? clean : String(Math.max(0, Math.round(Number(clean) || 0)));
+        app.sandboxState[idx].actualsByKey[ws.offerKey] = digitsOnly;
       }
-
-      ticket.copyText = `${ticket.title}\n${ticket.items.join("\n")}`;
-      return ticket;
-    }
-
-    window.toggleTurnTicket = function(idx) {
-      if (app.openTicketTurns.has(idx)) app.openTicketTurns.delete(idx);
-      else app.openTicketTurns.add(idx);
-      renderStream(false);
+      renderLeftPane();
+      const storedVal = app.sandboxState[idx].actualsByKey[ws.offerKey] ?? "";
+      const box = $(`reconcile-verdict-${idx}`);
+      const inputEl = $(`reconcile-input-${idx}`);
+      const verdict = buildReconcileVerdictData(ws.model, storedVal);
+      if (inputEl && document.activeElement !== inputEl) inputEl.value = storedVal;
+      if (box) {
+        box.className = `reconcile-verdict ${verdict.filled ? (verdict.ok ? "ok" : "stop") : ""}`;
+        box.innerHTML = `<strong>${esc(verdict.headline)}</strong>${verdict.detail ? `<br>${esc(verdict.detail)}` : ""}`;
+      }
     };
 
-    window.copyStoreTicket = async function(idx) {
+    window.adoptOfferPlan = function(idx) {
+      if (app.mode === "replay" || app.busy || isStaleOrFailed()) return;
       const turn = app.state?.turns?.[idx];
-      const ticket = buildStoreTicket(turn, idx);
-      if (!ticket) return;
-      const statusEl = $(`ticket-copy-status-${idx}`);
+      const ws = getCouponWorkspaceState(turn?.turn_visuals, idx);
+      if (!ws || !ws.extraBearValid || !ws.model.feasible || ws.supersededByTurn != null) return;
+      const scope = getTurnScope(turn, idx);
+      // Replace any previous or superseded to-do for the same product+channel+window scope
+      Object.keys(app.adoptedReviews).forEach(k => {
+        if (app.adoptedReviews[k].scopeKey === ws.scopeKey) delete app.adoptedReviews[k];
+      });
+      app.openReconcileTurns.add(idx);
+      app.adoptedReviews[ws.reviewKey] = {
+        reviewKey: ws.reviewKey,
+        offerKey: ws.offerKey,
+        scopeKey: ws.scopeKey,
+        accountingSig: ws.accountingSig,
+        datasetSig: app.state?.dataset_sig || "default",
+        scenarioLabel: app.state?.scenario || "A",
+        turnIdx: idx,
+        product: scope.product,
+        channel: scope.channel,
+        timeWindow: scope.timeWindow,
+        faceVal: ws.selectedFace,
+        extraBear: ws.extraBear,
+        model: ws.model,
+        status: "active",
+      };
+      patchLedgerDom(idx);
+    };
+
+    window.setActionTicketRole = function(idx, role) {
+      if (!app.sandboxState[idx]) return;
+      app.sandboxState[idx].ticketRole = role;
+      patchLedgerDom(idx);
+    };
+
+    window.copyStaffNotice = async function(idx) {
+      if (app.mode === "replay" || app.busy || isStaleOrFailed()) return;
+      const turn = app.state?.turns?.[idx];
+      const ws = getCouponWorkspaceState(turn?.turn_visuals, idx);
+      if (!ws || !ws.extraBearValid || !ws.model.feasible || ws.supersededByTurn != null) return;
+      const text = buildStaffCopyText(getTurnScope(turn, idx));
       let copied = false;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(ticket.copyText);
+          await navigator.clipboard.writeText(text);
           copied = true;
         }
       } catch (_) {}
       if (!copied) {
         try {
           const ta = document.createElement("textarea");
-          ta.value = ticket.copyText;
+          ta.value = text;
           ta.style.position = "fixed";
           ta.style.opacity = "0";
           document.body.appendChild(ta);
@@ -1801,61 +2168,15 @@
           document.body.removeChild(ta);
         } catch (_) {}
       }
-      if (statusEl) {
-        statusEl.textContent = copied ? "✓ 已复制动作单文本，可直接粘贴发店员群" : "请长按选中上方清单复制发送";
-        statusEl.style.color = copied ? "var(--pine)" : "var(--caramel)";
+      app.sandboxState[idx].copiedKey = ws.offerKey;
+      patchLedgerDom(idx);
+      const stEl = $(`copy-status-${idx}`);
+      if (stEl && !copied) {
+        stEl.textContent = "已生成净版文本于下方，可手动选中复制";
       }
     };
 
-    function buildDecisionTrace(turn) {
-      const records = turn?.turn_records || [];
-      const friendlyName = {
-        sales_breakdown: "全店与时段销量拆解",
-        funnel_and_supply: "可售与访问漏斗",
-        assess_funnel: "供给→流量→转化排查",
-        coupon_breakeven: "发券保本门槛测算",
-      };
-      const ranNames = records.filter(r => r.status === "success" || r.status === "partial").map(r => friendlyName[r.name] || r.name);
-      const uniqueRan = Array.from(new Set(ranNames));
-      const blockedCount = records.filter(r => r.status === "blocked" || r.status === "timeout" || r.status === "error").length;
-      const totalMs = records.reduce((acc, r) => acc + Number(r.elapsed_ms || 0), 0);
-
-      const step1 = uniqueRan.length
-        ? `调取了${uniqueRan.join("、")}（耗时 ${totalMs} ms）${blockedCount ? `，期间拦截/跳过 ${blockedCount} 次越界请求` : ""}。`
-        : (blockedCount ? `先拦下 ${blockedCount} 次缺少依据的试算请求，要求先查清对应商品账本。` : "本轮优先完成问题澄清，暂未触发高风险测算。");
-
-      const v = turn?.turn_visuals || {};
-      let step2 = "严格按当前商品与对比窗口对齐，禁止不同商品成本或不同天数口径混算。";
-      if (v.assessment?.next_action === "request_missing_records") {
-        step2 = "识别到可售日志存在缺口，按边界约束停止后续发券与转化估算，先要求补录。";
-      } else if (v.assessment?.mixed_signals) {
-        step2 = "售罄与转化下滑并存，给出先查下架的排查顺序，并拒绝主观拆分销量归因。";
-      } else if ((v.coupon_comparisons || []).length) {
-        step2 = "成本已按当前商品独立绑定，同步区分 5 天追平门槛与 3 天试跑参考线。";
-      } else if (blockedCount) {
-        step2 = "识别到口语干扰、否定成本或跨商品套用风险，已当场隔离未确认参数。";
-      }
-
-      const prov = turn?.assistant?.provenance;
-      let step3 = "所有核心数字均来自当前回合门店记录，未出现未经查证的估算金额。";
-      if (prov) {
-        if (prov.status === "rewritten") {
-          const cnt = (prov.rewritten_unmatched || prov.unmatched || []).length;
-          step3 = `初稿曾出现${cnt ? ` ${cnt} 处` : ""}未绑定账本的数字，系统已自动纠正并重新核对通过。`;
-        } else if (prov.status === "unverified") {
-          step3 = `发现待人工核实表述（${(prov.unmatched || []).join("、")}），已在卡片角标中醒目标注提醒。`;
-        } else {
-          step3 = "已完成全文数字与比例词核验，所有可见数值均可追溯至门店台账返回值。";
-        }
-      }
-
-      return [
-        { title: "1. 先查门店账本", desc: step1 },
-        { title: "2. 口径与规则校验", desc: step2 },
-        { title: "3. 数字溯源核验", desc: step3 },
-      ];
-    }
-
+    /* Visual Signal Rendering (strictly driven by backend anomalies[]) */
     function renderTurnVisuals(v, idx) {
       if (!v) return "";
       const hasBd = (v.breakdown?.product?.length || 0) > 0 || (v.breakdown?.channel_timeslot?.length || 0) > 0;
@@ -1867,7 +2188,7 @@
       const parts = [];
       if (hasFail) {
         parts.push(`<div class="error-banner">
-          <div><strong>查询超时</strong>：明细接口（${esc(v.failed_tool.name)}）暂时未返回，先前的销量记录仍已保留。</div>
+          <div><strong>查询超时：</strong>明细接口（${esc(v.failed_tool.name)}）暂时未返回，先前的销量记录仍已保留。</div>
           ${app.mode === "live" ? `<button class="danger" type="button" onclick="sendChatMessage('请用刚才的范围再查一次')">重试查询</button>` : ""}
         </div>`);
       }
@@ -1879,6 +2200,9 @@
         const twMeta = parseTimeWindow(v.funnel_params?.time_window);
         const promoEnd = (f.promotion_changes || []).find(p => p.change === "ended");
         const anomalies = v.assessment?.anomalies || [];
+        const hasSupply = anomalies.includes("supply");
+        const hasTraffic = anomalies.includes("traffic");
+        const hasConv = anomalies.includes("conversion");
         const soldRange = c.sold_out_windows && c.sold_out_windows.length
           ? `${c.sold_out_windows[0].start}–${c.sold_out_windows[0].end}`
           : "下午后半段";
@@ -1890,40 +2214,43 @@
 
         let verdictHeadline = "核心指标整体平稳，可继续观察";
         if (c.missing_reason) {
-          verdictHeadline = `结论：可售日志存在缺口（覆盖 ${Math.round((c.log_coverage ?? 0) * 100)}%），暂不能草率归因或算补贴`;
-        } else if (v.assessment?.mixed_signals) {
-          verdictHeadline = `结论：同时存在 ${soldRange} 售罄与转化走低，须先保可售再查转化`;
-        } else if (anomalies.includes("supply")) {
-          verdictHeadline = `结论：少卖主因是 ${soldRange} 缺货买不了，不是顾客不愿买`;
-        } else if (anomalies.includes("conversion")) {
-          verdictHeadline = "结论：全程不断货且客流稳定，核心是进店后转化走低";
-        } else if (anomalies.includes("traffic")) {
-          verdictHeadline = "结论：供给与转化平稳，少卖主因是进店访问量下滑";
+          verdictHeadline = `可售日志存在缺口（覆盖 ${Math.round((c.log_coverage ?? 0) * 100)}%），暂不能拆分转化原因或算补贴`;
+        } else if (hasSupply && hasConv) {
+          verdictHeadline = `混合异常：${soldRange} 存在售罄，且可售期间转化同步走低（先复核可售）`;
+        } else if (hasTraffic && hasConv && !hasSupply) {
+          verdictHeadline = "全程可售，进店访问与可售转化同步下滑（单周暂不拆分占比）";
+        } else if (hasSupply && hasTraffic) {
+          verdictHeadline = `混合异常：同时出现 ${soldRange} 售罄与进店访问回落（先核可售记录）`;
+        } else if (hasSupply) {
+          verdictHeadline = `少卖主因是 ${soldRange} 可售中断，可售期间转化未见下滑`;
+        } else if (hasConv) {
+          verdictHeadline = "全程可售且访问平稳，少卖主因是进店后转化走低";
+        } else if (hasTraffic) {
+          verdictHeadline = "全程可售且转化平稳，少卖主因是进店访问量下滑";
         }
 
-        const pa = app.state?.proactive_alert;
-        const prodMatch = pa && pa.has_alert && pa.product === (v.funnel_params?.product || app.state?.product);
-        const rightBadgeText = prodMatch
-          ? pa.substitution_note
-          : (promoEnd ? `${promoEnd.face_value} 元平台补贴于 ${promoEnd.end_date} 到期` : `日志覆盖 ${Math.round((c.log_coverage ?? 0) * 100)}%`);
+        const rightBadge = promoEnd
+          ? `${promoEnd.face_value} 元补贴于 ${promoEnd.end_date} 到期`
+          : `日志覆盖 ${Math.round((c.log_coverage ?? 0) * 100)}%`;
 
-        const s1Cls = c.missing_reason ? "warn" : (anomalies.includes("supply") ? "fail" : "ok");
+        const s1Cls = c.missing_reason ? "warn" : (hasSupply ? "fail" : "ok");
         const s1Status = c.missing_reason
-          ? `<span class="stage-status-warn">日志缺口</span>`
-          : (anomalies.includes("supply") ? `<span class="stage-status-fail">售罄阻断</span>` : `<span class="stage-status-ok">全程可售</span>`);
-        const s2Cls = anomalies.includes("traffic") ? "fail" : "ok";
-        const s2Status = anomalies.includes("traffic")
+          ? `<span class="stage-status-warn">日志缺失（未知）</span>`
+          : (hasSupply ? `<span class="stage-status-fail">时段售罄</span>` : `<span class="stage-status-ok">全程可售</span>`);
+        const s2Cls = hasTraffic ? "fail" : "ok";
+        const s2Status = hasTraffic
           ? `<span class="stage-status-fail">访问下滑</span>`
           : `<span class="stage-status-ok">客流平稳</span>`;
-        const s3Cls = c.missing_reason ? "warn" : (anomalies.includes("conversion") ? "fail" : "ok");
+        const s3Cls = c.missing_reason ? "warn" : (hasConv ? "fail" : "ok");
         const s3Status = c.missing_reason
-          ? `<span class="stage-status-warn">无法计算</span>`
-          : (anomalies.includes("conversion") ? `<span class="stage-status-fail">转化走低</span>` : `<span class="stage-status-ok">成交坚挺</span>`);
+          ? `<span class="stage-status-warn">未知（暂停算券）</span>`
+          : (hasConv ? `<span class="stage-status-fail">转化走低</span>` : `<span class="stage-status-ok">转化平稳</span>`);
 
+        const slotStyle = `--slot-count:${twMeta.totalSlots};--slot-gap:${twMeta.totalSlots >= 24 ? "1px" : twMeta.totalSlots >= 12 ? "2px" : "3px"};`;
         parts.push(`
           <div class="verdict-top">
             <h3 class="verdict-title">${esc(verdictHeadline)}</h3>
-            <span class="subst-badge">${esc(rightBadgeText)}</span>
+            <span class="subst-badge">${esc(rightBadge)}</span>
           </div>
           <div class="funnel-ladder">
             <div class="stage-node ${s1Cls}">
@@ -1934,30 +2261,25 @@
             <div class="stage-node ${s2Cls}">
               <div class="stage-top"><span>② 进店访问</span>${s2Status}</div>
               <div class="stage-metric num">${b.total_visits ?? "—"} → ${c.total_visits ?? c.observed_visits ?? "—"} 次</div>
-              <div class="stage-sub num">时段销量 ${b.cups_sold ?? "—"} → ${c.cups_sold ?? c.observed_cups ?? "—"} 杯</div>
+              <div class="stage-sub num">销量 ${b.cups_sold ?? "—"} → ${c.cups_sold ?? c.observed_cups ?? "—"} 杯</div>
             </div>
             <div class="stage-node ${s3Cls}">
               <div class="stage-top"><span>③ 可售转化</span>${s3Status}</div>
-              <div class="stage-metric num">${c.conv_per_100_avail_visits != null ? `${b.conv_per_100_avail_visits} → ${c.conv_per_100_avail_visits}` : "无法计算"}</div>
-              <div class="stage-sub num">${c.conv_per_100_avail_visits != null ? `杯/百次可售访问${promoEnd ? ` · ${promoEnd.face_value}元补贴到期` : ""}` : `不可售访问 ${c.unavailable_visits ?? "未知"} 次`}</div>
+              <div class="stage-metric num">${c.conv_per_100_avail_visits != null ? `${b.conv_per_100_avail_visits} → ${c.conv_per_100_avail_visits}` : "未知"}</div>
+              <div class="stage-sub num">${c.conv_per_100_avail_visits != null ? `杯/百次可售访问${promoEnd ? ` · ${promoEnd.face_value}元补贴到期` : ""}` : "需补齐可售记录后重算"}</div>
             </div>
           </div>
-          <div style="margin-bottom:4px;">
-            ${(() => {
-              const slotStyle = `--slot-count:${twMeta.totalSlots};--slot-gap:${twMeta.totalSlots >= 24 ? "1px" : twMeta.totalSlots >= 12 ? "2px" : "3px"};`;
-              return `
-                <div class="timeline-row">
-                  <div class="timeline-name">上周基准</div>
-                  <div class="bar-track" style="${slotStyle}">${buildSlotStates(b, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
-                  <div class="timeline-note num">${b.available_minutes ?? "?"} 分钟全可售</div>
-                </div>
-                <div class="timeline-row">
-                  <div class="timeline-name">本周诊断</div>
-                  <div class="bar-track" style="${slotStyle}">${buildSlotStates(c, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
-                  <div class="timeline-note num" style="${c.sold_out_windows && c.sold_out_windows.length ? "color:var(--rust);font-weight:600;" : ""}">${esc(curNote)}</div>
-                </div>
-              `;
-            })()}
+          <div>
+            <div class="timeline-row">
+              <div class="timeline-name">上周基准</div>
+              <div class="bar-track" style="${slotStyle}">${buildSlotStates(b, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
+              <div class="timeline-note num">${b.available_minutes ?? "?"} 分钟全可售</div>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-name">本周诊断</div>
+              <div class="bar-track" style="${slotStyle}">${buildSlotStates(c, twMeta.startMin, twMeta.totalSlots).map(st => `<div class="slot ${st}"></div>`).join("")}</div>
+              <div class="timeline-note num" style="${c.sold_out_windows && c.sold_out_windows.length ? "color:var(--rust);font-weight:600;" : ""}">${esc(curNote)}</div>
+            </div>
             <div class="axis-row">
               <div></div>
               <div class="axis-ticks num">${twMeta.ticks.map(t => `<span>${esc(t)}</span>`).join("")}</div>
@@ -1984,9 +2306,9 @@
               <th class="num">变化</th>
             </tr></thead>
             <tbody>
-              ${rows.map((r, idx) => {
+              ${rows.map((r, rIdx) => {
                 const label = [r.product, r.channel, r.timeslot].filter(Boolean).join(" · ") || "全店汇总";
-                const hi = idx === 0 && r.change < 0 ? "highlight-row" : "";
+                const hi = rIdx === 0 && r.change < 0 ? "highlight-row" : "";
                 const diff = r.change == null ? "—" : (r.change > 0 ? `+${r.change}` : `${r.change}`);
                 return `<tr class="${hi}">
                   <td>${esc(label)}</td>
@@ -2002,38 +2324,15 @@
 
       if (hasCoupons) {
         const quotes = v.coupon_comparisons;
-        const meta = getSandboxMeta(v, idx);
-        let sandboxHtml = "";
-        if (meta) {
-          const switchBtns = meta.feasibleQuotes.length > 1
-            ? `<div class="sandbox-pills">${meta.feasibleQuotes.map((fq, qi) =>
-                `<button type="button" class="sandbox-pill ${qi === meta.quoteIdx ? "active" : ""}" onclick="selectSandboxQuote(${idx}, ${qi})">${formatNum(fq.params.coupon_value)} 元券</button>`
-              ).join("")}</div>`
-            : "";
-          sandboxHtml = `
-            <div class="sandbox-strip">
-              <div class="sandbox-top">
-                <span class="sandbox-label">试券盈亏沙盘 · 拖动预计转化恢复率（${formatNum(meta.faceVal)} 元券 · ${meta.trialDays} 个下午口径）</span>
-                ${switchBtns}
-              </div>
-              <div class="slider-row">
-                <input type="range" min="${meta.minRate}" max="${meta.maxRate}" step="0.5" value="${meta.rate}" aria-label="试券预期转化恢复率" oninput="onSandboxSlider(${idx}, this.value)">
-                <span class="slider-val num" id="sandbox-rate-${idx}">转化率 ${meta.rate.toFixed(1)}%</span>
-              </div>
-              <div class="sandbox-metrics" id="sandbox-metrics-${idx}">${buildSandboxMetricsHtml(meta, meta.rate)}</div>
-              ${meta.faceVal <= 1 ? `<div class="cred-note">运营提示：独立小店单杯直减 1 元消费者感知较弱，通常需配合平台神券或满减门槛标签换取曝光；最终是否报名由门店拍板。</div>` : ""}
-            </div>
-          `;
-        }
         parts.push(`
-          <div style="margin-top:${hasFunnel ? "12px" : "0"};">
+          <div>
             <table>
               <thead><tr>
                 <th>试券方案</th>
-                <th class="num">单杯贡献</th>
+                <th class="num">券后单杯贡献</th>
                 <th class="num">追平需卖到</th>
                 <th class="num">比现状多卖</th>
-                <th class="num">三个下午参考基线</th>
+                <th class="num">试跑 3 天参考线</th>
               </tr></thead>
               <tbody>
                 ${quotes.map((q, qIdx) => {
@@ -2042,16 +2341,16 @@
                   const isNew = quotes.length > 1 && (q.is_latest !== undefined ? Boolean(q.is_latest) : qIdx === quotes.length - 1);
                   const beText = r.breakeven_cups != null ? `${r.breakeven_cups} 杯` : "不可行";
                   return `<tr class="${isNew ? "highlight-row" : ""}">
-                    <td>发 ${p.coupon_value} 元券${isNew ? "（刚重算）" : ""}</td>
+                    <td>发 ${formatNum(p.coupon_value)} 元券${isNew ? "（刚重算）" : ""}</td>
                     <td class="num">${r.post_coupon_margin ?? "—"} 元</td>
                     <td class="num">${beText}</td>
                     <td class="num">${r.extra_cups_needed != null ? `${r.extra_cups_needed} 杯` : "—"}</td>
-                    <td class="num">${r.trial_baseline_contribution ?? "—"} 元（实绩待记录）</td>
+                    <td class="num">${r.trial_baseline_contribution != null ? `¥${formatNum(r.trial_baseline_contribution)}` : "—"}</td>
                   </tr>`;
                 }).join("")}
               </tbody>
             </table>
-            ${sandboxHtml}
+            ${renderLedgerWorkspaceHtml(v, idx)}
           </div>
         `);
       }
@@ -2059,127 +2358,93 @@
       return `<div class="inline-visual">${parts.join("")}</div>`;
     }
 
+    function buildDecisionTrace(turn) {
+      const records = turn?.turn_records || [];
+      const friendlyName = {
+        sales_breakdown: "全店与时段销量拆解",
+        funnel_and_supply: "可售与访问漏斗",
+        assess_funnel: "供给→流量→转化排查",
+        coupon_breakeven: "发券保本门槛测算",
+      };
+      const ranNames = records.filter(r => r.status === "success" || r.status === "partial").map(r => friendlyName[r.name] || r.name);
+      const uniqueRan = Array.from(new Set(ranNames));
+      const blockedCount = records.filter(r => r.status === "blocked" || r.status === "timeout" || r.status === "error").length;
+      const totalMs = records.reduce((acc, r) => acc + Number(r.elapsed_ms || 0), 0);
+
+      const step1 = uniqueRan.length
+        ? `调取了${uniqueRan.join("、")}（耗时 ${totalMs} ms）${blockedCount ? `，期间拦截 ${blockedCount} 次越界请求` : ""}。`
+        : (blockedCount ? `拦下 ${blockedCount} 次缺少依据的试算请求，先查清对应账本。` : "本轮优先完成问题澄清，暂未触发高风险测算。");
+
+      const v = turn?.turn_visuals || {};
+      let step2 = "严格按当前商品与对比窗口对齐，禁止跨商品成本或不同天数口径混算。";
+      if (v.assessment?.next_action === "request_missing_records") {
+        step2 = "检测到可售日志缺口，暂停补贴与转化测算，先提示补录。";
+      } else if (v.assessment?.mixed_signals) {
+        step2 = "多项异常并存，按排查成本给出核查顺序，不做无依据的单周拆分。";
+      } else if ((v.coupon_comparisons || []).length) {
+        step2 = "成本已绑定当前商品，同步区分 5 天追平门槛与 3 天试跑参考线。";
+      }
+
+      const prov = turn?.assistant?.provenance;
+      let step3 = "核心数字均来自当前回合门店记录，未出现未经查证的估算金额。";
+      if (prov?.status === "rewritten") {
+        step3 = "初稿曾出现未绑定账本的数字，系统已自动纠正并重新核对通过。";
+      } else if (prov?.status === "unverified") {
+        step3 = `存在待核实数字（${(prov.unmatched || []).join("、")}），已标注提醒。`;
+      } else if (prov?.status === "verified") {
+        step3 = "已完成全文数字与比例词核验，所有可见数值可追溯至台账返回值。";
+      }
+
+      return [
+        { title: "1. 先查门店账本", desc: step1 },
+        { title: "2. 口径与规则校验", desc: step2 },
+        { title: "3. 数字溯源核验", desc: step3 },
+      ];
+    }
+
     function renderTurnEvidence(turn, idx) {
       const records = turn.turn_records || [];
       const prov = turn.assistant?.provenance;
-      const meta = getSandboxMeta(turn.turn_visuals, idx);
-      const ticket = buildStoreTicket(turn, idx);
       const hasTraceNote = Boolean(prov && (prov.status === "rewritten" || prov.status === "unverified"));
-      if (!records.length && !meta && !ticket && !hasTraceNote) return "";
-
+      if (!records.length && !hasTraceNote) return "";
       const isOpen = app.openEvidenceTurns.has(idx);
-      const isReconcileOpen = app.openReconcileTurns.has(idx);
-      const isTicketOpen = app.openTicketTurns.has(idx);
 
       let badge = "";
       if (prov) {
         if (prov.status === "unverified") {
-          badge = `<span class="verified-note warn">含未校验数字：${esc((prov.unmatched || []).join("、"))}</span>`;
+          badge = `<span class="verified-note warn">含待核实数字：${esc((prov.unmatched || []).join("、"))}</span>`;
         } else if (prov.status === "rewritten") {
-          badge = `<span class="verified-note">✓ 已纠正未绑定数字并核对账本</span>`;
+          badge = `<span class="verified-note">✓ 已纠正并核对账本</span>`;
         } else if (prov.status === "verified") {
           badge = `<span class="verified-note">✓ 数字已核对工具返回值</span>`;
         }
       }
 
-      const buttons = [];
-      if (records.length || hasTraceNote) {
-        buttons.push(`
-          <button class="evidence-btn" type="button" onclick="toggleTurnEvidence(${idx})">
-            已核对 ${records.length} 项门店记录 · ${isOpen ? "收起依据与核验过程 ▴" : "查看依据与核验过程 ▾"}
-          </button>
-        `);
-      }
-      if (meta) {
-        buttons.push(`
-          <button class="footer-pill-btn ${isReconcileOpen ? "active" : ""}" type="button" onclick="toggleTurnReconcile(${idx})">
-            ${isReconcileOpen ? "收起 3 天后复盘 ▴" : "模拟 3 天后复盘 ▾"}
-          </button>
-        `);
-      }
-      if (ticket) {
-        buttons.push(`
-          <button class="footer-pill-btn ${isTicketOpen ? "active" : ""}" type="button" onclick="toggleTurnTicket(${idx})">
-            ${isTicketOpen ? "收起今日门店动作单 ▴" : "生成今日门店动作单 ▾"}
-          </button>
-        `);
-      }
-
-      let reconcileHtml = "";
-      if (meta) {
-        const be = meta.trialBreakevenCups;
-        const passCups = Math.max(be + Math.max(8, Math.round(be * 0.12)), be + 1);
-        const failCups = Math.max(1, be - Math.max(8, Math.round(be * 0.10)));
-        const actualCups = app.sandboxState[idx]?.actualCups != null ? Number(app.sandboxState[idx].actualCups) : passCups;
-        const ok = actualCups * meta.postMargin >= meta.trialBaseline;
-        reconcileHtml = `
-          <div class="inline-drawer ${isReconcileOpen ? "open" : ""}" id="reconcile-drawer-${idx}">
-            <div class="reconcile-row">
-              <strong>填入试券 ${meta.trialDays} 个下午后的实际销量：</strong>
-              <button type="button" class="reconcile-chip ${actualCups === passCups ? "active" : ""}" data-cups="${passCups}" onclick="selectReconcilePreset(${idx}, ${passCups})">实卖 ${passCups} 杯（达标）</button>
-              <button type="button" class="reconcile-chip ${actualCups === failCups ? "active" : ""}" data-cups="${failCups}" onclick="selectReconcilePreset(${idx}, ${failCups})">实卖 ${failCups} 杯（未达标）</button>
-              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--ink-muted);">
-                自定义 <input class="reconcile-input num" id="reconcile-input-${idx}" type="number" min="0" max="9999" value="${actualCups}" oninput="onReconcileInput(${idx}, this.value)"> 杯
-              </label>
-            </div>
-            <div class="reconcile-verdict ${ok ? "" : "stop"}" id="reconcile-verdict-${idx}">${buildReconcileVerdictHtml(meta, actualCups)}</div>
-          </div>
-        `;
-      }
-
-      let ticketHtml = "";
-      if (ticket) {
-        ticketHtml = `
-          <div class="inline-drawer ${isTicketOpen ? "open" : ""}" id="ticket-drawer-${idx}">
-            <div class="ticket-card">
-              <div class="ticket-head">
-                <span class="ticket-title">${esc(ticket.title)}</span>
-                <span class="ticket-tag ${ticket.badgeWarn ? "warn" : ""}">${esc(ticket.badge)}</span>
-              </div>
-              <ol class="ticket-list">${ticket.items.map(it => `<li>${esc(it)}</li>`).join("")}</ol>
-              <div class="ticket-actions">
-                <button type="button" class="primary" onclick="copyStoreTicket(${idx})">一键复制发店员群</button>
-                <span class="copy-status" id="ticket-copy-status-${idx}">经你确认采纳后，可一键复制发店员群执行（决策权归门店）</span>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
       const traceSteps = buildDecisionTrace(turn);
-      const traceHtml = `
-        <div class="trace-box">
-          <div class="trace-heading">决策依据和核验过程</div>
-          <div class="trace-grid">
-            ${traceSteps.map(st => `
-              <div class="trace-step">
-                <div class="trace-step-title">${esc(st.title)}</div>
-                <div>${esc(st.desc)}</div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      `;
-
       return `
         <div class="turn-footer">
           <div class="turn-footer-bar">
-            <div class="turn-footer-left">${buttons.join("")}</div>
+            <div class="turn-footer-left">
+              <button class="evidence-btn" type="button" onclick="toggleTurnEvidence(${idx})">
+                已核对 ${records.length} 项门店记录 · ${isOpen ? "收起依据与核验过程 ▴" : "查看依据与核验过程 ▾"}
+              </button>
+            </div>
             ${badge}
           </div>
-          ${reconcileHtml}
-          ${ticketHtml}
           <div class="turn-evidence-body ${isOpen ? "open" : ""}">
-            ${traceHtml}
+            <div class="trace-box">
+              <div class="trace-heading">决策依据和核验过程</div>
+              <div class="trace-grid">
+                ${traceSteps.map(st => `<div class="trace-step"><div class="trace-step-title">${esc(st.title)}</div><div>${esc(st.desc)}</div></div>`).join("")}
+              </div>
+            </div>
             ${records.map(r => `
               <div class="record-block">
-                <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;">
-                  <strong>${esc(r.name)} ${r.kind === "rule" ? "（固定规则）" : ""}</strong>
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;">
+                  <strong>${esc(r.name)}</strong>
                   <span class="num" style="color:var(--ink-muted);">${esc(r.status)} · ${r.elapsed_ms ?? 0} ms</span>
                 </div>
-                <div style="font-size:11.5px;color:var(--ink-muted);margin-top:4px;">调用参数：</div>
                 <pre class="json-box">${esc(JSON.stringify(r.params, null, 2))}</pre>
-                <div style="font-size:11.5px;color:var(--ink-muted);margin-top:4px;">${r.error ? "错误信息：" : "返回值："}</div>
                 <pre class="json-box">${esc(JSON.stringify(r.error || r.result, null, 2))}</pre>
               </div>
             `).join("")}
@@ -2194,17 +2459,310 @@
       renderStream(false);
     };
 
+    /* Left Pane: Store Inspection + Independent Adopted To-Dos */
+    function isWorkingDataDirty() {
+      if (app.mode === "replay") return false;
+      const b = app.buckets;
+      const s = app.state;
+      const hasEdits = Boolean(b?.has_working_edits || s?.has_working_edits);
+      if (hasEdits) return true;
+      if (s?.turns?.length && s.working_dataset_sig && s.dataset_sig && s.working_dataset_sig !== s.dataset_sig) {
+        return true;
+      }
+      return false;
+    }
+
+    function isStaleOrFailed() {
+      return isWorkingDataDirty() || Boolean(app.reanalyseError);
+    }
+
+    function getLeftCardStatus(pa) {
+      const dsSig = app.state?.dataset_sig || "default";
+      const reviews = Object.values(app.adoptedReviews).filter(r => r.datasetSig === dsSig);
+      if (reviews.some(r => r.status === "needs_reconfirm")) return { cls: "status-checking", text: "待重确认" };
+      if (reviews.length > 0) return { cls: "status-review", text: "待复查" };
+      if (!pa || !pa.has_alert) return { cls: "status-calm", text: "待观察" };
+      const turns = app.state?.turns || [];
+      const inspected = app.inspectedSig === dsSig || turns.some(t =>
+        (t.turn_visuals?.funnel_params?.product === pa.product) ||
+        (t.user || "").includes(pa.product)
+      );
+      if (inspected) return { cls: "status-checking", text: "核查中" };
+      return { cls: "status-wait", text: "待查看" };
+    }
+
+    window.inspectLeftIssue = function() {
+      const pa = app.state?.proactive_alert;
+      if (!pa || app.busy || app.mode === "replay") return;
+      app.inspectedSig = app.state?.dataset_sig || "default";
+      setMobilePane("right");
+      const act = pa.primary_action;
+      if (act && act.mode === "send" && act.prompt) {
+        sendChatMessage(act.prompt);
+      } else if (act && act.prompt) {
+        const input = $("chatInput");
+        if (input) {
+          input.value = act.prompt;
+          input.focus();
+        }
+      }
+    };
+
+    window.fillSecondaryPrompt = function() {
+      const act = app.state?.proactive_alert?.secondary_action;
+      if (!act || !act.prompt) return;
+      setMobilePane("right");
+      const input = $("chatInput");
+      if (input) {
+        input.value = act.prompt;
+        input.focus();
+      }
+    };
+
+    window.jumpToReviewZone = function(turnIdx) {
+      setMobilePane("right");
+      app.openReconcileTurns.add(turnIdx);
+      const turn = app.state?.turns?.[turnIdx];
+      const ws = getCouponWorkspaceState(turn?.turn_visuals, turnIdx);
+      const rvEl = $(`ledger-review-${turnIdx}`);
+      if (ws && rvEl) rvEl.innerHTML = renderLedgerReviewInner(ws, turnIdx);
+      const el = $(`ledger-review-${turnIdx}`) || $(`ledger-action-${turnIdx}`) || $("chatStream");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const input = $(`reconcile-input-${turnIdx}`);
+      if (input && !input.disabled) setTimeout(() => input.focus(), 180);
+    };
+
+    function renderLeftPane() {
+      const s = app.state;
+      const pa = s?.proactive_alert;
+      const dirty = isWorkingDataDirty();
+      const staleLocked = isStaleOrFailed();
+      const headStatus = dirty
+        ? `<span class="status-pill status-checking">数据待重算</span>`
+        : `<span class="status-pill status-calm">巡检已更新</span>`;
+
+      let issueCardHtml = "";
+      if (pa && pa.has_alert) {
+        const cardStatus = getLeftCardStatus(pa);
+        const toneCls = pa.tone === "caramel" ? "caramel" : "";
+        const ctaLabel = pa.primary_action?.label || pa.cta_label || (pa.next_action === "request_missing_records" ? "查看日志缺口" : "一起查原因");
+        const secondaryBtn = (app.mode === "live" && pa.secondary_action)
+          ? `<button type="button" class="chip" ${app.busy ? "disabled" : ""} onclick="fillSecondaryPrompt()">${esc(pa.secondary_action.label)}</button>`
+          : "";
+        issueCardHtml = `
+          <div class="inspect-card ${toneCls}">
+            <div class="inspect-card-top">
+              <div class="inspect-card-title">${esc(pa.title)}</div>
+              <span class="status-pill ${cardStatus.cls}">${cardStatus.text}</span>
+            </div>
+            <div class="inspect-card-fact">${esc(pa.summary)}</div>
+            <div class="inspect-card-meta">${esc(pa.product)} · ${esc(pa.channel)} ${esc(pa.timeslot)}</div>
+            <div class="inspect-card-actions">
+              ${app.mode === "live" ? `<button type="button" class="primary" ${app.busy ? "disabled" : ""} onclick="inspectLeftIssue()">${esc(ctaLabel)}</button>` : ""}
+              ${secondaryBtn}
+            </div>
+          </div>
+        `;
+      } else {
+        issueCardHtml = `
+          <div class="inspect-card calm">
+            <div class="inspect-card-top">
+              <div class="inspect-card-title">${esc(pa?.title || "本周全店销量整体平稳")}</div>
+              <span class="status-pill status-calm">待观察</span>
+            </div>
+            <div class="inspect-card-fact">${esc(pa?.summary || "全店 4 款在售饮品未见显著异常下降，暂无需门店介入。")}</div>
+          </div>
+        `;
+      }
+
+      const dsSig = s?.dataset_sig || "default";
+      const activeReviews = Object.values(app.adoptedReviews).filter(r => r.datasetSig === dsSig);
+      const reviewsHtml = activeReviews.length ? activeReviews.map(rev => {
+        const needsReconfirm = rev.status === "needs_reconfirm";
+        const isWarn = needsReconfirm || staleLocked;
+        const actualRaw = app.sandboxState[rev.turnIdx]?.actualsByKey?.[rev.offerKey] ?? "";
+        const verdict = buildReconcileVerdictData(rev.model, actualRaw);
+        let rightBadge = verdict.shortLabel;
+        if (staleLocked) rightBadge = `数据待重算 · 旧版 ${formatScenarioTag(rev.scenarioLabel || s?.scenario)}`;
+        else if (needsReconfirm) rightBadge = "条件已变，待重新确认";
+        const jumpIdx = needsReconfirm && rev.latestTurnIdx != null ? rev.latestTurnIdx : rev.turnIdx;
+        const btnLabel = staleLocked
+          ? "查看旧版方案详情"
+          : (needsReconfirm ? "前往最新方案确认" : "填写试跑结果");
+        const statusNote = needsReconfirm
+          ? `<div class="review-item-row" style="color:var(--caramel);font-weight:600;">条件已变，待重新确认：最新对话已调整单杯原贡献为 ${formatNum(rev.latestBaseMargin)} 元。</div>`
+          : "";
+        return `
+          <div class="review-box ${isWarn ? "warn" : ""}">
+            <div class="review-box-head">
+              <span>待复查事项</span>
+              <span class="num" style="font-size:11.5px;">${esc(rightBadge)}</span>
+            </div>
+            <div class="review-item-row"><strong>商品范围：</strong>${esc(rev.product)} · ${esc(rev.channel)} ${esc(rev.timeWindow)}</div>
+            <div class="review-item-row"><strong>采用方案：</strong>${formatNum(rev.faceVal)} 元券${rev.extraBear > 0 ? `（含另担 ${formatNum(rev.extraBear)} 元）` : ""} · 5 天 ${rev.model.breakevenCups} 杯</div>
+            <div class="review-item-row num"><strong>何时复查：</strong>试跑第 ${rev.model.trialDays} 天收盘核对（参考线 ${rev.model.trialBreakevenCups} 杯 / ¥${formatNum(rev.model.trialBaseline)}）</div>
+            ${statusNote}
+            <div><button type="button" class="chip" onclick="jumpToReviewZone(${jumpIdx})">${btnLabel}</button></div>
+          </div>
+        `;
+      }).join("") : "";
+
+      const calmList = pa?.calm_products || [];
+      const calmText = calmList.length
+        ? `${calmList.join("、")}本周表现平稳`
+        : "其余饮品本周表现平稳";
+
+      $("leftPane").innerHTML = `
+        <div class="pane-head">
+          <div>
+            <div class="pane-title">门店巡检</div>
+            <div class="pane-sub num">11/23–11/27 工作日外卖与堂食</div>
+          </div>
+          ${headStatus}
+        </div>
+        ${issueCardHtml}
+        ${reviewsHtml}
+        <div class="calm-strip">${esc(calmText)}</div>
+      `;
+    }
+
+    /* Right Pane Topic Header & Stale/Error Banner */
+    function getActiveTopicLabel() {
+      const s = app.state;
+      const turns = s?.turns || [];
+      if (!turns.length) return null;
+      for (let i = turns.length - 1; i >= 0; i -= 1) {
+        const t = turns[i];
+        const fp = t.turn_visuals?.funnel_params;
+        if (fp?.product) {
+          return `${fp.product} · ${fp.channel || "外卖"} ${fp.time_window || "14:00-16:00"}`;
+        }
+        const bdProd = t.turn_visuals?.breakdown?.product;
+        const userTxt = t.user || "";
+        for (const p of ["冰美式", "燕麦拿铁", "桂花乌龙拿铁", "生椰拿铁"]) {
+          if (userTxt.includes(p)) return `${p} · 门店销量核对`;
+        }
+        if (bdProd && bdProd.length) return "全店饮品销量总览";
+      }
+      const pa = s?.proactive_alert;
+      return pa?.has_alert ? `${pa.product} · ${pa.channel} ${pa.timeslot}` : "门店经营对话";
+    }
+
+    function renderRightHeaderAndStale() {
+      const topic = getActiveTopicLabel();
+      $("rightTop").innerHTML = topic
+        ? `<div class="scope-badge"><span class="scope-dot"></span><span>正在讨论：${esc(topic)}</span></div><span class="right-top-meta">按 15 分钟明细核对</span>`
+        : `<div class="scope-badge"><span class="scope-dot"></span><span>经营助手</span></div><span class="right-top-meta">本周巡检与随时提问</span>`;
+
+      const dirty = isWorkingDataDirty();
+      const turns = app.state?.turns || [];
+      let staleHtml = "";
+      if (app.reanalyseError && turns.length > 0) {
+        staleHtml = `
+          <div class="stale-banner fail">
+            <span><strong style="color:var(--rust);">重分析失败：</strong>${esc(app.reanalyseError)} 已保留改数前的旧结论，请重试。</span>
+            <button type="button" class="primary" ${app.busy ? "disabled" : ""} onclick="runReanalyse()">重试重新分析</button>
+          </div>
+        `;
+      } else if (dirty && turns.length > 0) {
+        const targetLabel = formatScenarioTag(app.buckets?.working_label || app.state?.working_label);
+        staleHtml = `
+          <div class="stale-banner">
+            <span><strong>数据已修改，待重新分析：</strong>下方回答与卡片仍对应改数前记录，待切换/重算为「${esc(targetLabel)}」。</span>
+            <button type="button" class="primary" ${app.busy ? "disabled" : ""} onclick="runReanalyse()">用同一问题重新分析</button>
+          </div>
+        `;
+      }
+      $("staleArea").innerHTML = staleHtml;
+      $("chatStream").classList.toggle("is-stale", dirty && turns.length > 0);
+    }
+
+    /* Stream & Controls Render */
+    function renderStream(shouldScroll = true) {
+      const s = app.state;
+      const box = $("chatStream");
+      const turns = (s && s.turns) || [];
+
+      if (turns.length === 0) {
+        const hasAlert = Boolean(s?.proactive_alert?.has_alert);
+        const promptLead = hasAlert
+          ? "本周发现 1 项需要关注的问题。可以从左侧开始，也可以直接问我。"
+          : "本周全店 4 款在售饮品销量整体平稳，有具体想核对的饮品或时段可以直接问我。";
+        const offlineNote = app.health && !app.health.live_available
+          ? `<div class="welcome-offline"><span>${esc(app.health.hint)}</span><button type="button" onclick="enterReplayMode()">打开实测回放</button></div>`
+          : "";
+        const starterCards = app.mode === "replay"
+          ? ""
+          : `<div class="starter-grid">${STARTERS.map(item =>
+              `<button class="starter-btn" type="button" ${app.busy ? "disabled" : ""} data-q="${esc(item.text)}"><span class="starter-ico" aria-hidden="true">${item.icon}</span><span>${esc(item.text)}</span></button>`
+            ).join("")}</div>`;
+        box.innerHTML = `
+          <div class="welcome-empty">
+            <div>
+              <div class="welcome-title">下午好，我是小店经营助手</div>
+              <p class="welcome-desc" style="margin-top:5px;">${promptLead}</p>
+            </div>
+            ${offlineNote}
+            ${starterCards}
+          </div>
+        `;
+        box.querySelectorAll(".starter-btn").forEach(btn => {
+          btn.onclick = () => sendChatMessage(btn.dataset.q);
+        });
+        return;
+      }
+
+      const html = [];
+      turns.forEach((turn, idx) => {
+        if (turn.reanalysis) {
+          const diff = s.diff_summary;
+          const diffText = diff
+            ? `（改动 ${diff.total_buckets} 个时段桶：${diff.availability_changes} 个可售变更，${diff.sales_only_changes} 个销量重分布）`
+            : "";
+          html.push(`<div class="reanalysis-divider">已保留原问题，切换到「${esc(formatScenarioTag(s.scenario))}」重新查证${esc(diffText)}</div>`);
+          if (s.previous_run) {
+            const p = s.previous_run;
+            const c = s.current_summary || {};
+            html.push(`
+              <div class="cmp-strip">
+                <div class="cmp-box">
+                  <div style="color:var(--ink-muted);">上次 · ${esc(formatScenarioTag(p.scenario))}</div>
+                  <div style="font-weight:600;margin:2px 0;">${esc(p.headline)}</div>
+                  <div class="num">销量 ${p.cups_sold ?? "—"} 杯 · 可售 ${p.available_minutes ?? "未知"} 分 · 转化 ${p.conv_per_100_avail_visits ?? "未知"}</div>
+                </div>
+                <div class="cmp-arrow" aria-hidden="true">→</div>
+                <div class="cmp-box now">
+                  <div style="color:var(--pine);">本次 · ${esc(formatScenarioTag(s.scenario))}</div>
+                  <div style="font-weight:600;margin:2px 0;">${esc(c.headline || "已完成重算")}</div>
+                  <div class="num">销量 ${c.cups_sold ?? "—"} 杯 · 可售 ${c.available_minutes ?? "未知"} 分 · 转化 ${c.conv_per_100_avail_visits ?? "未知"}</div>
+                </div>
+              </div>
+            `);
+          }
+        }
+        html.push(`<div class="owner-row"><div class="owner-bubble">${esc(turn.user)}</div></div>`);
+        const a = turn.assistant || {};
+        html.push(`<article class="assistant-card">${renderTurnVisuals(turn.turn_visuals, idx)}<div class="prose">${renderProse(a.text || "")}</div>${renderTurnEvidence(turn, idx)}</article>`);
+      });
+
+      box.innerHTML = html.join("");
+      if (shouldScroll) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
     function renderTopBar() {
       const s = app.state;
       if (!s) return;
       const isReplay = app.mode === "replay";
-      $("drawerBtn").textContent = `${formatScenarioTag(s.scenario)} ▾`;
+      $("drawerBtn").textContent = `演示数据 · ${formatScenarioTag(s.scenario)} ▾`;
       $("drawerBtn").disabled = isReplay;
       $("replayBar").classList.toggle("visible", isReplay);
       $("replayMenuLabel").textContent = isReplay ? "返回实时对话" : "典型测试用例回放";
       $("replayBadge").textContent = isReplay ? "使用中" : "6 项实测";
       $("faultBadge").textContent = s.timeout_once ? "开" : "关";
       $("faultBadge").className = "popover-badge" + (s.timeout_once ? " on" : "");
+      $("narrowBadge").textContent = app.forceNarrow ? "窄屏切页" : "桌面两栏";
       $("faultMenuBtn").disabled = isReplay || app.busy;
       $("stressMenuBtn").disabled = isReplay || app.busy;
       $("newSessionMenuBtn").disabled = isReplay || app.busy;
@@ -2229,197 +2787,6 @@
       `).join("");
     }
 
-    window.switchSession = async function(id) {
-      closePopover();
-      $("dataModal").classList.remove("open");
-      if (id === app.sessionId && app.mode === "live") return;
-      cancelActiveStream();
-      const epoch = nextViewEpoch();
-      app.mode = "live";
-      app.sessionId = id;
-      localStorage.setItem("shop_session_id", id);
-      resetTurnUiState();
-      await loadState(epoch);
-    };
-
-    window.deleteSession = async function(id) {
-      $("dataModal").classList.remove("open");
-      cancelActiveStream();
-      const epoch = nextViewEpoch();
-      const nextState = await apiJson("/api/sessions/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: id }),
-      });
-      if (epoch !== app.viewEpoch || app.mode !== "live") return;
-      app.state = nextState;
-      app.sessionId = nextState.session_id;
-      localStorage.setItem("shop_session_id", app.sessionId);
-      resetTurnUiState();
-      if (await refreshBuckets(epoch)) renderAll();
-    };
-
-    async function createNewSession() {
-      closePopover();
-      $("dataModal").classList.remove("open");
-      if (app.mode === "replay") return;
-      cancelActiveStream();
-      const epoch = nextViewEpoch();
-      const nextState = await apiJson("/api/sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario: app.state?.base_scenario || "A", timeout_once: false }),
-      });
-      if (epoch !== app.viewEpoch || app.mode !== "live") return;
-      app.state = nextState;
-      app.sessionId = nextState.session_id;
-      localStorage.setItem("shop_session_id", app.sessionId);
-      resetTurnUiState();
-      if (await refreshBuckets(epoch)) renderAll();
-    }
-
-    function renderComparisonHtml(prev, cur, scenarioNow) {
-      return `
-        <div class="cmp-box">
-          <div style="color:var(--ink-muted);">上次 · ${esc(formatScenarioTag(prev.scenario))}</div>
-          <div style="font-weight:600;margin:2px 0;">${esc(prev.headline)}</div>
-          <div class="num">销量 ${prev.cups_sold ?? "—"} 杯 · 可售 ${prev.available_minutes ?? "未知"} 分 · 转化 ${prev.conv_per_100_avail_visits ?? "未知"}</div>
-        </div>
-        <div class="cmp-arrow" aria-hidden="true">→</div>
-        <div class="cmp-box now">
-          <div style="color:var(--pine);">本次 · ${esc(formatScenarioTag(scenarioNow))}</div>
-          <div style="font-weight:600;margin:2px 0;">${esc(cur.headline || "已完成重算")}</div>
-          <div class="num">销量 ${cur.cups_sold ?? "—"} 杯 · 可售 ${cur.available_minutes ?? "未知"} 分 · 转化 ${cur.conv_per_100_avail_visits ?? "未知"}</div>
-        </div>
-      `;
-    }
-
-    window.triggerProactiveAction = function(which) {
-      const pa = app.state?.proactive_alert;
-      if (!pa || app.busy || app.mode === "replay") return;
-      const act = which === "primary" ? pa.primary_action : pa.secondary_action;
-      if (!act || !act.prompt) return;
-      if (act.mode === "send") {
-        sendChatMessage(act.prompt);
-        return;
-      }
-      const input = $("chatInput");
-      if (input) {
-        input.value = act.prompt;
-        input.focus();
-      }
-      const hint = $("proactiveHint");
-      if (hint) {
-        hint.textContent = "✓ 已把现场补充提问填入下方输入框，可按店里实际人手/竞品情况修改后直接发送。";
-        hint.classList.add("visible");
-      }
-    };
-
-    function renderProactiveAlertHtml(pa) {
-      if (!pa || app.mode === "replay") return "";
-      const calmList = pa.calm_products || [];
-      const calmSummary = calmList.length
-        ? `${calmList.slice(0, 3).join("、")}${calmList.length > 3 ? " 等" : ""}本周平稳（免打扰）`
-        : "其余饮品平稳";
-      const scanRight = pa.has_alert
-        ? "仅发现 <strong>1</strong> 项需处理走低（跌幅 ≥ 10%）"
-        : "全店 4 款饮品均未触及 10% 异常阈值";
-      const toneCls = pa.tone === "calm" ? "calm" : (pa.tone === "caramel" ? "caramel" : "");
-      const metaText = pa.has_alert
-        ? `${pa.product} · ${pa.channel} ${pa.timeslot}${pa.substitution_note ? ` · ${pa.substitution_note}` : ""}`
-        : `对比周期：上周 11/16–20 vs 本周 11/23–27`;
-      const actionsHtml = pa.has_alert
-        ? `<div class="alert-actions">
-            ${pa.primary_action ? `<button type="button" class="primary" ${app.busy ? "disabled" : ""} onclick="triggerProactiveAction('primary')">${esc(pa.primary_action.label)}</button>` : ""}
-            ${pa.secondary_action ? `<button type="button" ${app.busy ? "disabled" : ""} onclick="triggerProactiveAction('secondary')">${esc(pa.secondary_action.label)}</button>` : ""}
-          </div>
-          <div class="alert-hint" id="proactiveHint" aria-live="polite"></div>`
-        : "";
-      return `
-        <div class="proactive-wrap">
-          <div class="scan-strip">
-            <span><i class="scan-dot" aria-hidden="true"></i><strong>AI 自动巡检完成</strong> · ${esc(calmSummary)}</span>
-            <span>${scanRight}</span>
-          </div>
-          <div class="alert-card ${toneCls}">
-            <div class="alert-head">
-              <span class="alert-kicker">${esc(pa.kicker || "AI 巡检简报")}</span>
-              <span class="alert-meta">${esc(metaText)}</span>
-            </div>
-            <h2 class="alert-title">${esc(pa.title || "")}</h2>
-            <p class="alert-summary">${esc(pa.summary || "")}</p>
-            ${actionsHtml}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderStream(shouldScroll = true) {
-      const s = app.state;
-      const stage = $("mainStage");
-      const box = $("chatStream");
-      const starters = $("starterGrid");
-      const turns = (s && s.turns) || [];
-      const isEmpty = turns.length === 0;
-      stage.classList.toggle("is-empty", isEmpty);
-
-      if (isEmpty) {
-        const offlineNote = app.health && !app.health.live_available
-          ? `<div class="welcome-offline">${esc(app.health.hint)} <button type="button" style="padding:2px 10px;" onclick="enterReplayMode()">打开回放</button></div>`
-          : "";
-        const proactiveHtml = renderProactiveAlertHtml(s?.proactive_alert);
-        box.innerHTML = `
-          <div class="welcome-hero">
-            <div class="welcome-emblem" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
-                <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-                <path d="M7 3v2M11 3v2"/>
-              </svg>
-            </div>
-            <h1 class="welcome-title">下午好，这是店里的当日巡检简报</h1>
-            <p class="welcome-desc">每天自动帮你盯紧店里销量，交易正常不打扰，有异常先提醒你；账里看不到的门店情况，直接往下聊。</p>
-            ${offlineNote}
-          </div>
-          ${proactiveHtml}
-        `;
-        starters.style.display = app.mode === "replay" ? "none" : "grid";
-        starters.innerHTML = STARTERS.map(item =>
-          `<button class="starter-btn" type="button" ${app.busy ? "disabled" : ""} data-q="${esc(item.text)}"><span class="starter-ico" aria-hidden="true">${item.icon}</span><span class="starter-text">${esc(item.text)}</span></button>`
-        ).join("");
-        starters.querySelectorAll(".starter-btn").forEach(btn => {
-          btn.onclick = () => sendChatMessage(btn.dataset.q);
-        });
-        return;
-      }
-
-      starters.style.display = "none";
-      starters.innerHTML = "";
-
-      const html = [];
-      turns.forEach((turn, idx) => {
-        if (turn.reanalysis) {
-          const diff = s.diff_summary;
-          const diffText = diff
-            ? `（改动 ${diff.total_buckets} 个时段桶：${diff.availability_changes} 个可售变更，${diff.sales_only_changes} 个销量重分布）`
-            : "";
-          html.push(`<div class="reanalysis-divider">已保留原问题，切换到「样本 ${esc(s.scenario)}」重新查证${esc(diffText)}</div>`);
-          if (s.previous_run) {
-            const cur = s.current_summary || {};
-            html.push(`<div class="cmp-strip">${renderComparisonHtml(s.previous_run, cur, s.scenario)}</div>`);
-          }
-        }
-        html.push(`<div class="owner-row"><div class="owner-bubble">${esc(turn.user)}</div></div>`);
-        const a = turn.assistant || {};
-        const visualsHtml = renderTurnVisuals(turn.turn_visuals, idx);
-        const proseHtml = `<div class="prose">${renderProse(a.text || "")}</div>`;
-        const evidenceHtml = renderTurnEvidence(turn, idx);
-        html.push(`<article class="assistant-card">${visualsHtml}${proseHtml}${evidenceHtml}</article>`);
-      });
-      box.innerHTML = html.join("");
-      if (shouldScroll) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-    }
-
     function renderQuickReplies() {
       const box = $("quickReplies");
       const s = app.state;
@@ -2439,8 +2806,8 @@
       const b = app.buckets;
       if (!s) return;
       const isReplay = app.mode === "replay";
-      const workingLabel = b?.working_label || s.scenario;
-      $("drawerActiveLabel").textContent = b?.has_working_edits
+      const workingLabel = b?.working_label || s.working_label || s.scenario;
+      $("drawerActiveLabel").textContent = isWorkingDataDirty()
         ? `当前已分析：${formatScenarioTag(s.scenario)} · 待重算：${formatScenarioTag(workingLabel)}`
         : `当前使用：${formatScenarioTag(s.scenario)}`;
 
@@ -2459,8 +2826,7 @@
         diffEl.textContent = "点选上方样本或编辑明细，即可保留原问题重跑并对比判断变化。";
       }
 
-      const canReanalyse = !isReplay && !app.busy && Boolean(s.question);
-      $("reanalyseBtn").disabled = !canReanalyse;
+      $("reanalyseBtn").disabled = isReplay || app.busy || !s.question;
       $("openEditorBtn").disabled = isReplay || app.busy;
 
       const wrap = $("drawerCompareWrap");
@@ -2487,14 +2853,38 @@
       }
     }
 
-    function renderAll() {
+    function renderAllExceptInput() {
       renderTopBar();
       renderPopoverSessions();
-      renderStream();
+      renderLeftPane();
+      renderRightHeaderAndStale();
+      renderStream(false);
       renderQuickReplies();
       renderDrawer();
     }
 
+    function renderAll() {
+      renderTopBar();
+      renderPopoverSessions();
+      renderLeftPane();
+      renderRightHeaderAndStale();
+      renderStream(true);
+      renderQuickReplies();
+      renderDrawer();
+    }
+
+    function setMobilePane(pane) {
+      app.mobilePane = pane;
+      $("mTabLeft").classList.toggle("active", pane === "left");
+      $("mTabRight").classList.toggle("active", pane === "right");
+      $("leftPane").classList.toggle("narrow-hidden", pane !== "left");
+      $("rightPane").classList.toggle("narrow-hidden", pane !== "right");
+    }
+
+    $("mTabLeft").onclick = () => setMobilePane("left");
+    $("mTabRight").onclick = () => setMobilePane("right");
+
+    /* API Actions & Session Switchers */
     async function refreshBuckets(expectedEpoch = app.viewEpoch) {
       const targetSid = app.sessionId;
       const buckets = await apiJson(`/api/data/buckets?session_id=${encodeURIComponent(targetSid)}`).catch(() => null);
@@ -2513,6 +2903,7 @@
         apiJson(`/api/data/buckets?session_id=${sid}`).catch(() => null),
       ]);
       if (epoch !== app.viewEpoch || app.mode !== "live" || targetSid !== app.sessionId) return;
+      syncStateTracking(state);
       app.state = state;
       app.sessionId = state.session_id || app.sessionId;
       localStorage.setItem("shop_session_id", app.sessionId);
@@ -2524,7 +2915,8 @@
     window.sendChatMessage = async function(text) {
       const msg = (text ?? $("chatInput").value).trim();
       if (!msg || app.busy || app.mode === "replay") return;
-      $("chatInput").value = "";
+      if (text === undefined) $("chatInput").value = "";
+      setMobilePane("right");
       const reqId = ++app.activeStreamId;
       const reqSid = app.sessionId;
       const streamEpoch = nextViewEpoch();
@@ -2535,7 +2927,7 @@
         await readSse(
           "/api/chat/stream",
           { session_id: reqSid, message: msg },
-          ev => handleStreamEvent(ev, reqId, reqSid, streamEpoch),
+          ev => handleStreamEvent(ev, reqId, reqSid, streamEpoch, false),
           controller.signal
         );
       } catch (err) {
@@ -2553,10 +2945,11 @@
     async function runReanalyse() {
       if (app.busy || app.mode === "replay") return;
       if (!app.state?.question) {
-        alert("请先在主界面提出一个问题，再切换数据重新分析。");
+        alert("请先开始一段对话提问，再切换数据重新分析。");
         return;
       }
       closeDrawer();
+      setMobilePane("right");
       const reqId = ++app.activeStreamId;
       const reqSid = app.sessionId;
       const streamEpoch = nextViewEpoch();
@@ -2571,12 +2964,13 @@
             use_working_dataset: true,
             timeout_once: Boolean(app.state?.timeout_once),
           },
-          ev => handleStreamEvent(ev, reqId, reqSid, streamEpoch),
+          ev => handleStreamEvent(ev, reqId, reqSid, streamEpoch, true),
           controller.signal
         );
       } catch (err) {
         if (err.name !== "AbortError" && reqId === app.activeStreamId && streamEpoch === app.viewEpoch) {
-          alert(err.message);
+          app.reanalyseError = err.message || "网络异常，未完成重分析。";
+          renderAllExceptInput();
         }
       } finally {
         if (reqId === app.activeStreamId) {
@@ -2586,6 +2980,58 @@
       }
     }
 
+    window.switchSession = async function(id) {
+      closePopover();
+      $("dataModal").classList.remove("open");
+      if (id === app.sessionId && app.mode === "live") return;
+      cancelActiveStream();
+      const epoch = nextViewEpoch();
+      app.mode = "live";
+      app.sessionId = id;
+      localStorage.setItem("shop_session_id", id);
+      resetTurnUiState(true);
+      await loadState(epoch);
+    };
+
+    window.deleteSession = async function(id) {
+      $("dataModal").classList.remove("open");
+      cancelActiveStream();
+      const epoch = nextViewEpoch();
+      const nextState = await apiJson("/api/sessions/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: id }),
+      });
+      if (epoch !== app.viewEpoch || app.mode !== "live") return;
+      resetTurnUiState(true);
+      syncStateTracking(nextState);
+      app.state = nextState;
+      app.sessionId = nextState.session_id;
+      localStorage.setItem("shop_session_id", app.sessionId);
+      if (await refreshBuckets(epoch)) renderAll();
+    };
+
+    async function createNewSession() {
+      closePopover();
+      $("dataModal").classList.remove("open");
+      if (app.mode === "replay") return;
+      cancelActiveStream();
+      const epoch = nextViewEpoch();
+      const nextState = await apiJson("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: app.state?.base_scenario || "A", timeout_once: false }),
+      });
+      if (epoch !== app.viewEpoch || app.mode !== "live") return;
+      resetTurnUiState(true);
+      syncStateTracking(nextState);
+      app.state = nextState;
+      app.sessionId = nextState.session_id;
+      localStorage.setItem("shop_session_id", app.sessionId);
+      if (await refreshBuckets(epoch)) renderAll();
+    }
+
+    /* Bucket Edit Modal */
     function showModalFeedback(msg, kind = "ok") {
       const el = $("modalFeedback");
       el.textContent = msg;
@@ -2601,7 +3047,7 @@
       $("modalReanalyseBtn").disabled = !app.state?.question;
       $("modalReanalyseBtn").textContent = app.state?.question
         ? "应用并立即重新分析"
-        : "请先在主界面提问后再重新分析";
+        : "关闭后可直接点左侧开始排查";
       $("bucketTbody").innerHTML = d.current_buckets.map((b, i) => `
         <tr>
           <td class="num">${esc(b.date)}</td>
@@ -2638,36 +3084,31 @@
         });
         if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
         app.buckets = updated;
+        app.reanalyseError = "";
         if (!app.state?.turns?.length) {
           const freshState = await apiJson(`/api/state?session_id=${encodeURIComponent(targetSid)}`).catch(() => null);
-          if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
-          if (freshState) {
-            app.state = freshState;
-            renderStream(false);
-          }
+          if (epoch === app.viewEpoch && targetSid === app.sessionId && freshState) app.state = freshState;
         }
         renderDataModal();
-        renderDrawer();
-        showModalFeedback(`✓ 已更新 ${date} ${start} 的记录。${app.state?.question ? "点右下角「应用并立即重新分析」即可生效。" : ""}`, "ok");
+        renderAllExceptInput();
+        showModalFeedback(`✓ 已更新 ${date} ${start} 的记录。${app.state?.question ? "请点击右下角「应用并立即重新分析」使工作台结论与台账对齐。" : ""}`, "ok");
       } catch (err) {
         if (epoch === app.viewEpoch && targetSid === app.sessionId) alert(err.message);
       }
     };
 
+    /* Replay Mode */
     function syncReplayRepeatOptions(caseName) {
       const info = (app.replay.cases || []).find(c => c.case === caseName);
       const repeats = (info && info.repeats && info.repeats.length) ? info.repeats : [1];
       const sel = $("replayRepeatSelect");
       sel.innerHTML = repeats.map(r => `<option value="${r}">第 ${r} 次验证</option>`).join("");
       sel.style.display = repeats.length > 1 ? "" : "none";
-      if (!repeats.includes(app.replay.currentRepeat)) {
-        app.replay.currentRepeat = repeats[0];
-      }
+      if (!repeats.includes(app.replay.currentRepeat)) app.replay.currentRepeat = repeats[0];
       sel.value = String(app.replay.currentRepeat);
       return app.replay.currentRepeat;
     }
 
-    // Replay mode (6 deduplicated cases + repeat selector)
     window.enterReplayMode = async function() {
       closePopover();
       closeDrawer();
@@ -2701,7 +3142,7 @@
       app.replay.currentRepeat = repeat;
       app.replay.data = data;
       app.replay.stepIndex = 0;
-      resetTurnUiState();
+      resetTurnUiState(true);
       $("replayCaseSelect").value = name;
       $("replayRepeatSelect").value = String(repeat);
       applyReplayStep();
@@ -2712,10 +3153,12 @@
       if (!d || !d.steps.length) return;
       const idx = Math.max(0, Math.min(d.steps.length - 1, app.replay.stepIndex));
       app.replay.stepIndex = idx;
+      syncStateTracking(d.steps[idx].state);
       app.state = d.steps[idx].state;
       $("replayStepLabel").textContent = `步骤 ${idx + 1} / ${d.steps.length}`;
       $("replayPrevBtn").disabled = idx === 0;
       $("replayNextBtn").disabled = idx === d.steps.length - 1;
+      setMobilePane("right");
       renderAll();
     }
 
@@ -2727,6 +3170,7 @@
       }
     }
 
+    /* Drawer, Popover & Control Listeners */
     function closePopover() {
       $("toolsPopover").classList.remove("open");
       $("toolsMenuBtn").setAttribute("aria-expanded", "false");
@@ -2747,8 +3191,13 @@
     };
     $("closeDrawerBtn").onclick = closeDrawer;
     $("dataDrawer").onclick = e => { if (e.target === $("dataDrawer")) closeDrawer(); };
-
     $("newSessionMenuBtn").onclick = createNewSession;
+    $("narrowMenuBtn").onclick = () => {
+      app.forceNarrow = !app.forceNarrow;
+      $("appShell").classList.toggle("force-narrow", app.forceNarrow);
+      closePopover();
+      renderTopBar();
+    };
     $("toolsMenuBtn").onclick = e => {
       e.stopPropagation();
       const next = !$("toolsPopover").classList.contains("open");
@@ -2779,6 +3228,7 @@
         });
         if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
         app.buckets = buckets;
+        app.reanalyseError = "";
         if (!app.state?.question) {
           const nextState = await apiJson("/api/session/reset", {
             method: "POST",
@@ -2786,10 +3236,11 @@
             body: JSON.stringify({ session_id: targetSid, scenario: btn.dataset.sample, timeout_once: Boolean(app.state?.timeout_once) }),
           });
           if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+          syncStateTracking(nextState);
           app.state = nextState;
           if (!(await refreshBuckets(epoch))) return;
         }
-        renderAll();
+        renderAllExceptInput();
       };
     });
 
@@ -2819,19 +3270,16 @@
         });
         if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
         app.buckets = updated;
+        app.reanalyseError = "";
         if (!app.state?.turns?.length) {
           const freshState = await apiJson(`/api/state?session_id=${encodeURIComponent(targetSid)}`).catch(() => null);
-          if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
-          if (freshState) {
-            app.state = freshState;
-            renderStream(false);
-          }
+          if (epoch === app.viewEpoch && targetSid === app.sessionId && freshState) app.state = freshState;
         }
         renderDataModal();
-        renderDrawer();
+        renderAllExceptInput();
         showModalFeedback(
           "✓ 已模拟 2026-11-23 14:00–16:00 漏记上下架（日志覆盖率降至 80%）。"
-          + (app.state?.question ? "请点击右下角「应用并立即重新分析」查看助手如何把可售时长和转化标为未知。" : "关闭弹窗后可直接提问验证效果。"),
+          + (app.state?.question ? "请点击右下角「应用并立即重新分析」查看边界提示。" : "关闭弹窗后可直接开始排查验证效果。"),
           "warn"
         );
       } catch (err) {
@@ -2845,13 +3293,14 @@
       const epoch = nextViewEpoch();
       const targetSid = app.sessionId;
       const next = !app.state?.timeout_once;
-      resetTurnUiState();
+      resetTurnUiState(true);
       const nextState = await apiJson("/api/session/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ session_id: targetSid, scenario: app.state?.base_scenario || "A", timeout_once: next }),
       });
       if (epoch !== app.viewEpoch || targetSid !== app.sessionId || app.mode !== "live") return;
+      syncStateTracking(nextState);
       app.state = nextState;
       if (await refreshBuckets(epoch)) renderAll();
     };
